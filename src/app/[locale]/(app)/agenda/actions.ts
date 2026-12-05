@@ -8,8 +8,13 @@ import { recordAudit } from "@/lib/audit";
 import { wallTimeToUtc } from "@/lib/dates";
 import { bookAppointment, cancelAppointment, markAppointment, rescheduleAppointment } from "@/lib/appointments/book";
 import { findOrCreateClient } from "@/lib/appointments/clients";
-import { collectedFor, markDepositReceived, recordAppointmentPayment } from "@/lib/appointments/payments";
-import { afterDepositSettled, notifyClientChanged, notifyStaffBookedForYou } from "@/lib/appointments/notify";
+import { collectedFor, markDepositReceived, recordAppointmentPayment, waiveDeposit } from "@/lib/appointments/payments";
+import {
+  afterDepositSettled,
+  notifyAcceptedWithoutDeposit,
+  notifyClientChanged,
+  notifyStaffBookedForYou,
+} from "@/lib/appointments/notify";
 import { parseMoneyToCents } from "@/lib/money";
 import { bookingLocation } from "@/lib/locations";
 
@@ -240,4 +245,17 @@ export async function markDepositPaidAction(formData: FormData) {
   revalidatePath(PAGE, "page");
   revalidatePath("/[locale]/(app)/dashboard", "page");
   revalidatePath("/[locale]/(app)/payments", "page");
+}
+
+/**
+ * Accept the booking without its deposit. The client sees an ordinary
+ * confirmation; only the studio knows the seña was let go.
+ */
+export async function acceptWithoutDepositAction(formData: FormData) {
+  const user = await staffOnAppointmentStudio();
+  const id = String(formData.get("id") ?? "");
+  if (!(await appointmentYouMayTouch(user, id))) return;
+  const result = await waiveDeposit({ studioId: user.studioId, appointmentId: id });
+  if (result?.ok) await notifyAcceptedWithoutDeposit(id, result.waivedCents, user.name);
+  refresh();
 }

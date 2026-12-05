@@ -1290,6 +1290,7 @@
     "markPaid": "¿Ya la cobraste?",
     "paidTransfer": "Pagada por transferencia",
     "paidCash": "Pagada en efectivo",
+    "acceptWithoutDeposit": "Aceptar sin seña",
     "paidSoFar": "Pagado",
     "toCharge": "Falta cobrar",
     "fullyPaid": "Pagado completo",

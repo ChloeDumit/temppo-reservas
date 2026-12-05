@@ -304,6 +304,36 @@ export async function markDepositReceived(opts: {
 }
 
 /**
+ * Staff accept the booking without waiting for the deposit: a regular client,
+ * a favour, a seña they'd rather take at the chair. The appointment is
+ * confirmed with no deposit owed, and a transfer she announced is set aside.
+ * Returns the deposit that was waived, or null when there was nothing to accept.
+ */
+export async function waiveDeposit(opts: { studioId: string; appointmentId: string }) {
+  const appt = await db.appointment.findFirst({ where: { id: opts.appointmentId, studioId: opts.studioId } });
+  if (!appt || appt.depositCents <= 0 || appt.depositStatus === "PAID") return null;
+  if (appt.status !== "PENDING_PAYMENT" && appt.status !== "EXPIRED") return null;
+
+  try {
+    await db.$transaction([
+      db.appointment.update({
+        where: { id: appt.id },
+        data: { status: "CONFIRMED", depositCents: 0, depositStatus: "NONE", holdExpiresAt: null },
+      }),
+      db.payment.updateMany({
+        where: { appointmentId: appt.id, status: "PENDING", method: { not: "MERCADO_PAGO" } },
+        data: { status: "REJECTED", rejectedReason: "Aceptado sin seña" },
+      }),
+    ]);
+  } catch (error) {
+    // An expired hold whose time someone else has taken since.
+    if (isOverlapError(error)) return { ok: false as const };
+    throw error;
+  }
+  return { ok: true as const, waivedCents: appt.depositCents };
+}
+
+/**
  * What the platform holds for a studio: online deposits approved into the
  * platform's account and not yet handed over. Transfers, cash and deposits
  * paid into the studio's own Mercado Pago never pass through the platform.

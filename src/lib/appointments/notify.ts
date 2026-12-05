@@ -253,6 +253,53 @@ export async function afterDepositSettled(appointmentId: string, outcome: Settle
 }
 
 /**
+ * Staff accepted a booking without its deposit. To her it reads like any
+ * confirmed booking: no mention of the seña. Her original manage link stays
+ * valid, but its raw token is gone, so the message points her to the studio
+ * for changes instead.
+ */
+export async function notifyAcceptedWithoutDeposit(appointmentId: string, waivedCents: number, actorLabel: string) {
+  const appt = await load(appointmentId);
+  if (!appt) return;
+  const { studio } = appt;
+  const client = appt.client.user;
+  const en = studio.locale === "en";
+  const first = client.name.split(" ")[0];
+  const when = `${whenText(appt.startsAt, studio)}${appt.location ? ` · ${appt.location.name}` : ""}`;
+  const contact = studioContactFor(studio);
+
+  await recordAudit({
+    studioId: studio.id,
+    actorLabel,
+    action: "appointment.deposit_waived",
+    entityType: "Appointment",
+    entityId: appt.id,
+    metadata: { waivedCents },
+  });
+
+  if (client.email) {
+    await notify({
+      studioId: studio.id,
+      to: client.email,
+      template: "appointment_confirmed",
+      subject: en ? `${studio.name} — confirmed` : `${studio.name} — turno confirmado`,
+      body: `${confirmationText(appt, studio, client.name)}${whereLine(appt.location)}\n\n${
+        en ? `To change or cancel it, message ${studio.name}: ${contact}` : `Para cambiarlo o cancelarlo, escribile a ${studio.name}: ${contact}`
+      }`,
+      relatedType: "Appointment",
+      relatedId: appt.id,
+    });
+  }
+  await whatsappToClient({
+    studio,
+    phone: client.phone,
+    appointmentId: appt.id,
+    template: "appointment_booked",
+    params: [first, appt.serviceName, studio.name, when, contact],
+  });
+}
+
+/**
  * Someone at the studio booked a client in for another professional: she
  * should not find out by opening her agenda.
  */

@@ -10,6 +10,7 @@ import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { SheetCloseProvider, useSheetClose } from "@/components/app/sheet-form";
 import {
+  acceptWithoutDepositAction,
   cancelStaffAppointmentAction,
   chargeAppointmentAction,
   markAppointmentAction,
@@ -392,6 +393,12 @@ export function DepositPaid({ appt, compact }: { appt: Pick<AgendaAppointment, "
             </Button>
           </form>
         ))}
+        <form action={acceptWithoutDepositAction}>
+          <input type="hidden" name="id" value={appt.id} />
+          <Button type="submit" size="sm" variant="ghost">
+            {t("acceptWithoutDeposit")}
+          </Button>
+        </form>
       </div>
     </div>
   );
