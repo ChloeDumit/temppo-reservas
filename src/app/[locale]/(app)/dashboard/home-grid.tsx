@@ -110,7 +110,7 @@ export function HomeGrid({ layout, children }: { layout: HomeLayout; children: R
         )}
       </div>
 
-      <div className="grid gap-4 md:grid-flow-row-dense md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-flow-row-dense md:grid-cols-2 xl:grid-cols-3">
         {shown.map((id, index) => {
           const slot = byId.get(id)!;
           return (

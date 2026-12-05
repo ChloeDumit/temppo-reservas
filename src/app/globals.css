@@ -103,6 +103,29 @@
     }
   }
 
+  /* iOS Safari gives date and time fields a fixed minimum width and centres
+     the value, so they spill out of narrow columns. Let them fit their box
+     and line up with the other fields. */
+  input[type="date"],
+  input[type="time"],
+  input[type="datetime-local"] {
+    -webkit-appearance: none;
+    appearance: none;
+    min-width: 0;
+  }
+  @media (max-width: 639px) {
+    input[type="date"],
+    input[type="time"],
+    input[type="datetime-local"] {
+      /* Without native chrome an empty field would collapse; keep it as tall
+         as the others. */
+      min-height: 2.75rem;
+    }
+  }
+  input::-webkit-date-and-time-value {
+    text-align: left;
+  }
+
   /* Kill the 300ms tap delay and the grey flash on touch. */
   button, a, [role="button"], summary, label {
     touch-action: manipulation;

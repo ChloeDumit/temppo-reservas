@@ -231,22 +231,24 @@ export async function BeautyDashboard({ user, locale }: { user: SessionUser; loc
               {pendingDeposits.map((a) => {
                 const v = toAgendaView(a, studio, locale, now);
                 return (
-                  <li key={a.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-                    <AppointmentSheet appt={v} staff={staffOptions} className="min-w-0 flex-1 text-left">
-                      <span className="block truncate text-sm font-medium text-ink">{v.clientName}</span>
-                      <span className="block truncate text-xs text-muted">
-                        {new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short", timeZone: tz }).format(a.startsAt)},{" "}
-                        {formatTime(a.startsAt, tz, locale)} · {v.serviceName}
+                  <li key={a.id} className="flex flex-col gap-3 px-4 py-3 md:flex-row md:items-center md:gap-4">
+                    <div className="flex min-w-0 flex-1 items-start gap-3">
+                      <AppointmentSheet appt={v} staff={staffOptions} className="min-w-0 flex-1 text-left">
+                        <span className="block truncate text-sm font-medium text-ink">{v.clientName}</span>
+                        <span className="block truncate text-xs text-muted">
+                          {new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short", timeZone: tz }).format(a.startsAt)},{" "}
+                          {formatTime(a.startsAt, tz, locale)} · {v.serviceName}
+                        </span>
+                      </AppointmentSheet>
+                      <span className="flex shrink-0 flex-col items-end gap-1 text-sm tabular-nums text-ink md:flex-row md:items-center md:gap-2">
+                        {v.deposit}
+                        {v.transferCode ? (
+                          <span className="rounded bg-sunken px-1.5 py-0.5 font-mono text-xs text-ink-soft">{v.transferCode}</span>
+                        ) : (
+                          <span className="text-xs text-muted">{t("noMethodYet")}</span>
+                        )}
                       </span>
-                    </AppointmentSheet>
-                    <span className="text-sm tabular-nums text-ink">
-                      {v.deposit}
-                      {v.transferCode ? (
-                        <span className="ml-2 rounded bg-sunken px-1.5 py-0.5 font-mono text-xs text-ink-soft">{v.transferCode}</span>
-                      ) : (
-                        <span className="ml-2 text-xs text-muted">{t("noMethodYet")}</span>
-                      )}
-                    </span>
+                    </div>
                     <DepositPaid appt={v} compact />
                   </li>
                 );

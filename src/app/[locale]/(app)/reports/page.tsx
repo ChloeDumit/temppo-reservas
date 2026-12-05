@@ -107,20 +107,20 @@ export default async function ReportsPage({
 
       <Card className="mb-5">
         <CardBody>
-          <form className="flex flex-wrap items-end gap-3">
-            <div>
+          <form className="grid grid-cols-1 items-end gap-3 min-[360px]:grid-cols-2 sm:flex sm:flex-wrap">
+            <div className="min-w-0 sm:w-44">
               <label htmlFor="from" className="mb-1.5 block text-sm font-medium text-ink-soft">
                 {t("from")}
               </label>
               <Input id="from" name="from" type="date" defaultValue={fromValue} />
             </div>
-            <div>
+            <div className="min-w-0 sm:w-44">
               <label htmlFor="to" className="mb-1.5 block text-sm font-medium text-ink-soft">
                 {t("to")}
               </label>
               <Input id="to" name="to" type="date" defaultValue={toValue} />
             </div>
-            <Button type="submit" variant="secondary">
+            <Button type="submit" variant="secondary" className="min-[360px]:col-span-2 sm:col-span-1">
               {t("apply")}
             </Button>
           </form>

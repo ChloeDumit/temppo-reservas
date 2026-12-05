@@ -1290,6 +1290,8 @@
     "markPaid": "Received it?",
     "paidTransfer": "Paid by transfer",
     "paidCash": "Paid in cash",
+    "paidTransferShort": "Transfer",
+    "paidCashShort": "Cash",
     "acceptWithoutDeposit": "Accept without deposit",
     "paidSoFar": "Paid",
     "toCharge": "Left to charge",

@@ -374,7 +374,7 @@ function CancelForm({ appt, onBack }: { appt: AgendaAppointment; onBack: () => v
 export function DepositPaid({ appt, compact }: { appt: Pick<AgendaAppointment, "id" | "deposit" | "transferCode">; compact?: boolean }) {
   const t = useTranslations("agenda");
   return (
-    <div className={cn(!compact && "space-y-2 rounded-[var(--radius-md)] bg-caution-soft p-3")}>
+    <div className={cn("space-y-2", !compact && "rounded-[var(--radius-md)] bg-caution-soft p-3", compact && "md:space-y-0")}>
       {!compact && (
         <p className="text-sm text-caution">
           {appt.transferCode
@@ -382,20 +382,34 @@ export function DepositPaid({ appt, compact }: { appt: Pick<AgendaAppointment, "
             : t("depositMissing", { amount: appt.deposit ?? "" })}
         </p>
       )}
-      <div className="flex flex-wrap items-center gap-2">
-        {!compact && <span className="text-sm font-medium text-ink">{t("markPaid")}</span>}
+      <p className={cn("text-sm font-medium text-ink", compact && "text-xs font-normal text-muted md:hidden")}>{t("markPaid")}</p>
+      {/* Phone: the two ways it was paid side by side, the waiver on its own
+          row under them. Wider screens: one line. */}
+      <div className={cn("grid grid-cols-2 gap-2", compact && "md:flex md:items-center")}>
         {(["BANK_TRANSFER", "CASH"] as const).map((method) => (
-          <form key={method} action={markDepositPaidAction}>
+          <form key={method} action={markDepositPaidAction} className="min-w-0">
             <input type="hidden" name="id" value={appt.id} />
             <input type="hidden" name="method" value={method} />
-            <Button type="submit" size="sm" variant={method === "BANK_TRANSFER" ? "primary" : "secondary"}>
-              {method === "BANK_TRANSFER" ? t("paidTransfer") : t("paidCash")}
+            <Button
+              type="submit"
+              size="sm"
+              variant={method === "BANK_TRANSFER" ? "primary" : "secondary"}
+              className={cn("w-full whitespace-nowrap", compact && "md:w-auto")}
+            >
+              {/* Short on a phone, where two have to fit side by side. */}
+              <span className={cn(compact && "md:hidden")}>{method === "BANK_TRANSFER" ? t("paidTransferShort") : t("paidCashShort")}</span>
+              {compact && <span className="hidden md:inline">{method === "BANK_TRANSFER" ? t("paidTransfer") : t("paidCash")}</span>}
             </Button>
           </form>
         ))}
-        <form action={acceptWithoutDepositAction}>
+        <form action={acceptWithoutDepositAction} className="col-span-2 min-w-0">
           <input type="hidden" name="id" value={appt.id} />
-          <Button type="submit" size="sm" variant="ghost">
+          <Button
+            type="submit"
+            size="sm"
+            variant="ghost"
+            className={cn("w-full whitespace-nowrap underline decoration-line-strong underline-offset-4", compact && "md:w-auto")}
+          >
             {t("acceptWithoutDeposit")}
           </Button>
         </form>
