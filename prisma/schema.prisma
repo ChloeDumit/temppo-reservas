@@ -1006,6 +1006,9 @@ model Service {
   depositType  DepositType @default(NONE)
   /// Percent (0–100) for PERCENT, cents for FIXED.
   depositValue Int         @default(0)
+  /// A fixed amount of each appointment that goes to the business, whoever
+  /// does it; the professional keeps the rest. Null: all hers.
+  businessCutCents Int?
 
   /// Prep before and cleanup after. Not shown to the client, but it keeps the
   /// professional's chair blocked.

@@ -62,7 +62,8 @@
     "myPlan": "My plan",
     "rentals": "Agenda",
     "spaces": "Courts",
-    "coupons": "Coupons"
+    "coupons": "Coupons",
+    "earnings": "Earnings"
   },
   "auth": {
     "loginTitle": "Log in",
@@ -1023,7 +1024,10 @@
     "addOnAll": "All services",
     "extraTime": "Extra time",
     "extraPrice": "Extra price",
-    "bookingPageIs": "Your booking page:"
+    "bookingPageIs": "Your booking page:",
+    "businessCut": "For the business",
+    "businessCutHint": "How much of each appointment of this service stays with the business. The professional who does it keeps the rest. If you do it yourself, it all stays with the business.",
+    "businessCutInvalid": "The amount for the business cannot be more than the price."
   },
   "hours": {
     "title": "Hours",
@@ -1493,7 +1497,9 @@
     "hide": "Hide {name}",
     "emptyNow": "nothing right now",
     "hiddenWidgets": "Hidden — tap to show again",
-    "depositsWidget": "Pending deposits"
+    "depositsWidget": "Pending deposits",
+    "earned": "Earned this month",
+    "earnedHint": "{count, plural, one {# appointment} other {# appointments}} · see detail"
   },
   "inbox": {
     "label": "Notifications",
@@ -1671,5 +1677,29 @@
     "askOnWhatsapp": "Message the club",
     "hello": "Hi {studio}, I have the {space} booking on {when}.",
     "generic": "We could not complete that. Try again."
+  },
+  "earnings": {
+    "title": "Earnings by professional",
+    "subtitle": "What each one billed and how it splits with the business.",
+    "titleMine": "My earnings",
+    "subtitleMine": "Your share of the appointments you did.",
+    "from": "From",
+    "to": "To",
+    "apply": "Show",
+    "billed": "Billed",
+    "business": "For the business",
+    "professionals": "For the professionals",
+    "byProfessional": "By professional",
+    "byProfessionalHint": "Completed appointments, at what the client paid (with extras and coupons). What goes to the business is set on each service.",
+    "appointments": "{count, plural, one {# appointment} other {# appointments}}",
+    "ownerAll": "Owner: all for the business",
+    "forBusiness": "For the business",
+    "forHer": "For {name}",
+    "yours": "Your share",
+    "appointmentsDone": "Completed",
+    "splitMine": "Of what you billed, {business} stays with the business, as set on each service.",
+    "detail": "Detail",
+    "empty": "No completed appointments in these dates.",
+    "of": "of {amount}"
   }
 }

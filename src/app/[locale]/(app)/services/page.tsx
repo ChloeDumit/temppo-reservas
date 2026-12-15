@@ -48,6 +48,7 @@ export default async function ServicesPage({ params }: { params: Promise<{ local
     bufferBeforeMin: 0,
     bufferAfterMin: 0,
     rebookAfterDays: "",
+    businessCut: "",
     staffIds: [],
   };
 
@@ -139,6 +140,7 @@ export default async function ServicesPage({ params }: { params: Promise<{ local
                                 bufferBeforeMin: s.bufferBeforeMin,
                                 bufferAfterMin: s.bufferAfterMin,
                                 rebookAfterDays: s.rebookAfterDays ? String(s.rebookAfterDays) : "",
+                                businessCut: s.businessCutCents == null ? "" : String(s.businessCutCents / 100),
                                 staffIds: s.staff.map((x) => x.staffId),
                               }}
                             />

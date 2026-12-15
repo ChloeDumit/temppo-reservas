@@ -28,6 +28,7 @@ const serviceSchema = z.object({
   bufferBeforeMin: z.coerce.number().int().min(0).max(240),
   bufferAfterMin: z.coerce.number().int().min(0).max(240),
   rebookAfterDays: optionalInt,
+  businessCut: z.string().optional(),
 });
 
 export async function saveServiceAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -48,6 +49,13 @@ export async function saveServiceAction(_prev: ActionState, formData: FormData):
     const cents = parseMoneyToCents(v.depositValue ?? "");
     if (cents === null || cents <= 0 || cents > priceCents) return { error: "depositInvalid" };
     depositValue = cents;
+  }
+
+  // What of each appointment stays with the business; blank leaves it to her percentage.
+  let businessCutCents: number | null = null;
+  if (v.businessCut?.trim()) {
+    businessCutCents = parseMoneyToCents(v.businessCut);
+    if (businessCutCents === null || businessCutCents < 0 || businessCutCents > priceCents) return { error: "businessCutInvalid" };
   }
 
   const categoryId =
@@ -75,6 +83,7 @@ export async function saveServiceAction(_prev: ActionState, formData: FormData):
     bufferBeforeMin: v.bufferBeforeMin,
     bufferAfterMin: v.bufferAfterMin,
     rebookAfterDays: v.rebookAfterDays ?? null,
+    businessCutCents,
   };
 
   let id = v.id;

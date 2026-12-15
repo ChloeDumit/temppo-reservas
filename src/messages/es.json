@@ -62,7 +62,8 @@
     "myPlan": "Mi plan",
     "rentals": "Agenda",
     "spaces": "Canchas",
-    "coupons": "Cupones"
+    "coupons": "Cupones",
+    "earnings": "Ingresos"
   },
   "auth": {
     "loginTitle": "Iniciar sesión",
@@ -1023,7 +1024,10 @@
     "addOnAll": "Todos los servicios",
     "extraTime": "Tiempo extra",
     "extraPrice": "Precio extra",
-    "bookingPageIs": "Tu página de reservas:"
+    "bookingPageIs": "Tu página de reservas:",
+    "businessCut": "Para el negocio",
+    "businessCutHint": "Cuánto de cada turno de este servicio queda para el negocio. La profesional que lo hace se queda con el resto. Si lo hacés vos, todo queda para el negocio.",
+    "businessCutInvalid": "El monto para el negocio no puede ser mayor que el precio."
   },
   "hours": {
     "title": "Horarios",
@@ -1493,7 +1497,9 @@
     "hide": "Ocultar {name}",
     "emptyNow": "sin nada por ahora",
     "hiddenWidgets": "Ocultos — tocá para volver a mostrarlos",
-    "depositsWidget": "Señas pendientes"
+    "depositsWidget": "Señas pendientes",
+    "earned": "Ganaste este mes",
+    "earnedHint": "{count, plural, one {# turno} other {# turnos}} · ver detalle"
   },
   "inbox": {
     "label": "Notificaciones",
@@ -1671,5 +1677,29 @@
     "askOnWhatsapp": "Escribir al club",
     "hello": "Hola {studio}, soy de la reserva de {space} del {when}.",
     "generic": "No pudimos completar la operación. Probá de nuevo."
+  },
+  "earnings": {
+    "title": "Ingresos por profesional",
+    "subtitle": "Lo que facturó cada una y cómo se reparte con el negocio.",
+    "titleMine": "Mis ingresos",
+    "subtitleMine": "Lo que te corresponde por los turnos que hiciste.",
+    "from": "Desde",
+    "to": "Hasta",
+    "apply": "Ver",
+    "billed": "Facturado",
+    "business": "Para el negocio",
+    "professionals": "Para las profesionales",
+    "byProfessional": "Por profesional",
+    "byProfessionalHint": "Turnos realizados, al precio que pagó la clienta (con extras y cupones). Lo que va al negocio se define en cada servicio.",
+    "appointments": "{count, plural, one {# turno} other {# turnos}}",
+    "ownerAll": "Dueña: todo para el negocio",
+    "forBusiness": "Para el negocio",
+    "forHer": "Para {name}",
+    "yours": "Tu parte",
+    "appointmentsDone": "Turnos realizados",
+    "splitMine": "De lo que facturaste, {business} quedan para el negocio, según lo definido en cada servicio.",
+    "detail": "Detalle",
+    "empty": "No tenés turnos realizados en estas fechas.",
+    "of": "de {amount}"
   }
 }

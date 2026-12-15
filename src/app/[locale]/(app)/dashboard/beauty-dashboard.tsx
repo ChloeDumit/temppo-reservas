@@ -25,6 +25,7 @@ import { TimeOffForm } from "../hours/time-off-form";
 import { HomeGrid, HomeSlot, type HomeLayout } from "./home-grid";
 import { PlanBanner } from "./plan-banner";
 import { appointmentLocationScope, currentLocationId } from "@/lib/locations";
+import { staffEarnings } from "@/lib/appointments/earnings";
 
 const DAY = 86_400_000;
 
@@ -123,6 +124,8 @@ export async function BeautyDashboard({ user, locale }: { user: SessionUser; loc
     ]);
 
   const money = (cents: number) => formatMoney(cents, studio.currency, locale);
+  // A professional sees what she earned this month, as the owner sees the income.
+  const earned = isAdmin ? null : (await staffEarnings(studio.id, { from: monthStart, to: now }, user.id))[0] ?? null;
   const bookingUrl = `${appUrlFor(studio)}${localePath(studio.locale, `/b/${studio.slug}`)}`;
   const staffOptions = working.map((s) => ({ id: s.id, name: s.name }));
 
@@ -187,7 +190,7 @@ export async function BeautyDashboard({ user, locale }: { user: SessionUser; loc
       {user.role === "OWNER" && <PlanBanner studioId={studio.id} timezone={tz} locale={locale} />}
 
       {/* ---------------------------------------------------------- numbers */}
-      <div className={cn("mb-4 grid grid-cols-2 gap-3", isAdmin ? "md:grid-cols-4" : "md:grid-cols-3")}>
+      <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat
           label={t("today")}
           value={String(todays.length)}
@@ -199,6 +202,18 @@ export async function BeautyDashboard({ user, locale }: { user: SessionUser; loc
           hint={occupancy === null ? t("appointments", { count: week.length }) : t("occupancy", { count: week.length })}
           tone={occupancy !== null && occupancy >= 80 ? "positive" : undefined}
         />
+        {earned && (
+          <Stat
+            label={t("earned")}
+            value={money(earned.staffCents)}
+            tone="positive"
+            href={
+              <Link href="/earnings" className="mt-1 inline-block text-xs font-medium text-accent">
+                {t("earnedHint", { count: earned.appointments })} →
+              </Link>
+            }
+          />
+        )}
         {isAdmin && monthIncome && (
           <Stat label={t("income")} value={money(monthIncome._sum.amountCents ?? 0)} hint={t("incomeHint")} tone="positive" />
         )}

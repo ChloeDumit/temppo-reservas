@@ -54,10 +54,12 @@ const BEAUTY_STAFF_NAV: NavItem[] = [
   { href: "/payments", label: "payments", icon: "wallet" },
   { href: "/hours", label: "hours", icon: "clock" },
   { href: "/reports", label: "reports", icon: "chart" },
+  { href: "/earnings", label: "earnings", icon: "wallet" },
   { href: "/settings", label: "settings", icon: "settings" },
   { href: "/plan", label: "myPlan", icon: "card" },
 ];
 
+// Her earnings are on her home page, with the detail one tap away.
 const BEAUTY_INSTRUCTOR_ALLOWED = ["/dashboard", "/agenda", "/clients", "/hours"];
 
 /*

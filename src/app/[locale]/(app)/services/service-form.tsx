@@ -19,6 +19,8 @@ export type ServiceValues = {
   bufferBeforeMin: number;
   bufferAfterMin: number;
   rebookAfterDays: string;
+  /** Money, as typed; blank for her percentage. */
+  businessCut: string;
   staffIds: string[];
 };
 
@@ -118,6 +120,14 @@ export function ServiceForm({
         <Input name="rebookAfterDays" type="number" min={1} max={365} defaultValue={values.rebookAfterDays} placeholder="21" />
       </Field>
 
+      <Field
+        label={`${t("businessCut")} (${currency})`}
+        hint={t("businessCutHint")}
+        error={error === "businessCutInvalid" ? t("businessCutInvalid") : undefined}
+      >
+        <Input name="businessCut" inputMode="decimal" defaultValue={values.businessCut} placeholder="0" />
+      </Field>
+
       {staff.length > 1 && (
         <Field label={t("whoDoesIt")} hint={t("whoDoesItHint")}>
           <div className="flex flex-wrap gap-x-4 gap-y-2 pt-1">
@@ -141,7 +151,7 @@ export function ServiceForm({
         <Textarea name="description" maxLength={300} defaultValue={values.description} />
       </Field>
 
-      {error && error !== "priceInvalid" && error !== "depositInvalid" && (
+      {error && error !== "priceInvalid" && error !== "depositInvalid" && error !== "businessCutInvalid" && (
         <p className="text-sm text-critical">{te("generic")}</p>
       )}
       <SubmitButton pendingLabel={tc("saving")}>{tc("save")}</SubmitButton>
