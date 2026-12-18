@@ -524,7 +524,7 @@ export function BookingFlow({
               type="button"
               disabled={!picked}
               onClick={() => picked && pickService(picked)}
-              className="pressable sticky bottom-4 w-full rounded-full bg-accent px-5 py-3 font-medium text-white shadow-[var(--shadow-soft)] disabled:opacity-50"
+              className="pressable w-full rounded-full bg-accent px-5 py-3 font-medium text-white shadow-[var(--shadow-soft)] disabled:opacity-50"
             >
               {picked ? t("continue") : t("pickServiceFirst")}
             </button>
