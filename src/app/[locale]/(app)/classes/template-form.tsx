@@ -43,8 +43,7 @@ export function TemplateForm({
   const closeSheet = useSheetClose();
   const [state, submit] = useActionState<ActionState, FormData>(async (prev, formData) => {
     const result = await saveTemplateAction(prev, formData);
-    // A clash with appointments stays open, so the warning is read.
-    if (result?.ok && !result.warning) closeSheet();
+    if (result?.ok) closeSheet();
     return result;
   }, null);
 
@@ -53,7 +52,9 @@ export function TemplateForm({
       ? t("selectWeekday")
       : state.error === "capacityTooLow"
         ? te("capacityTooLow")
-        : te("generic")
+        : state.error === "classClash"
+          ? undefined
+          : te("generic")
     : undefined;
 
   return (
@@ -167,8 +168,8 @@ export function TemplateForm({
         </Field>
       </div>
 
-      {state?.warning && (
-        <p className="rounded-md bg-caution-soft px-3 py-2 text-xs text-caution">{state.warning}</p>
+      {state?.error === "classClash" && state.detail && (
+        <p role="alert" className="rounded-md bg-critical-soft px-3 py-2 text-sm text-critical">{state.detail}</p>
       )}
       <SubmitButton pendingLabel={tc("saving")}>{tc("save")}</SubmitButton>
     </form>

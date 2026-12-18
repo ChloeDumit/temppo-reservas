@@ -216,6 +216,8 @@ export function errorKey(code?: string) {
       return "errOverlap";
     case "BLOCKED_TIME":
       return "errBlockedTime";
+    case "CLASS_TIME":
+      return "errClassTime";
     case "UNAVAILABLE":
       return "errUnavailable";
     case "ALREADY_CANCELLED":
@@ -267,7 +269,7 @@ function ChargeForm({ appt }: { appt: AgendaAppointment }) {
           </Select>
         </Field>
       </div>
-      {state?.error && <p className="text-sm text-critical">{t(errorKey(state.error))}</p>}
+      {state?.error && <p className="text-sm text-critical">{state.detail ?? t(errorKey(state.error))}</p>}
       <SubmitButton size="sm" className="w-full">
         {t("charge")}
       </SubmitButton>
@@ -307,7 +309,7 @@ function MoveForm({ appt, staff, onBack }: { appt: AgendaAppointment; staff: { i
       ) : (
         <input type="hidden" name="staffId" value={appt.staffId} />
       )}
-      {state?.error && <p className="text-sm text-critical">{t(errorKey(state.error))}</p>}
+      {state?.error && <p className="text-sm text-critical">{state.detail ?? t(errorKey(state.error))}</p>}
       <div className="flex flex-wrap gap-2">
         <SubmitButton size="sm">{t("moveConfirm")}</SubmitButton>
         {state?.error === "BLOCKED_TIME" && (
@@ -357,7 +359,7 @@ function CancelForm({ appt, onBack }: { appt: AgendaAppointment; onBack: () => v
       {appt.depositStatus === "PAID" && (
         <p className="text-sm text-muted">{whoCancels === "client" ? t("cancelClientDeposit") : t("cancelKeepsDeposit")}</p>
       )}
-      {state?.error && <p className="text-sm text-critical">{t(errorKey(state.error))}</p>}
+      {state?.error && <p className="text-sm text-critical">{state.detail ?? t(errorKey(state.error))}</p>}
       <div className="flex gap-2">
         <SubmitButton size="sm" variant="danger">
           {t("cancelConfirm")}

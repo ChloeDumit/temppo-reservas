@@ -18,6 +18,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { AppointmentSheet, STATUS_TONE } from "./appointment-sheet";
 import { NewAppointmentForm } from "./new-appointment-form";
 import { appointmentLocationScope, currentLocationId, listLocations } from "@/lib/locations";
+import { isMixedNow } from "@/lib/verticals-server";
 
 const PX_PER_MIN = 1.1;
 const HIDDEN = ["CANCELLED", "LATE_CANCELLED", "EXPIRED"];
@@ -87,8 +88,16 @@ export default async function AgendaPage({
   const date = /^\d{4}-\d{2}-\d{2}$/.test(query.date ?? "") ? query.date! : today;
   const view: View = query.view === "week" || query.view === "month" ? query.view : "day";
 
+  /*
+    In a business with turnos and clases this is the one calendar: each
+    person's classes sit in her column beside her appointments, so the time
+    she teaches is plainly taken (and the app refuses to book over it).
+  */
+  const mixed = await isMixedNow(studio);
+  const tClasses = mixed ? await getTranslations("verticals") : null;
+
   // A professional sees her own column; whoever runs the place sees everyone.
-  const working = await workingStaff(studio.id);
+  const working = await workingStaff(studio.id, { teachers: mixed });
   const mine = isAdmin ? working : working.filter((s) => s.id === user.id);
   const visibleStaff = mine.filter((s) => !query.staff || s.id === query.staff);
   const staffIds = visibleStaff.map((s) => s.id);
@@ -117,7 +126,7 @@ export default async function AgendaPage({
 
   // The sucursal chosen up top: its appointments, and the shifts worked there.
   const [locations, locationId] = await Promise.all([listLocations(studio.id), currentLocationId(studio.id)]);
-  const [appointments, blocks, hours, options] = await Promise.all([
+  const [appointments, blocks, hours, options, classes] = await Promise.all([
     db.appointment.findMany({
       where: {
         studioId: studio.id,
@@ -144,7 +153,31 @@ export default async function AgendaPage({
       },
     }),
     newAppointmentOptions(studio.id),
+    mixed
+      ? db.classInstance.findMany({
+          where: {
+            studioId: studio.id,
+            status: "SCHEDULED",
+            instructor: { userId: { in: staffIds } },
+            startsAt: { gte: rangeStart, lt: rangeEnd },
+            ...(locationId ? { OR: [{ locationId }, { locationId: null }] } : {}),
+          },
+          select: {
+            id: true,
+            name: true,
+            colorHex: true,
+            startsAt: true,
+            endsAt: true,
+            capacity: true,
+            instructor: { select: { userId: true } },
+            _count: { select: { bookings: { where: { status: "BOOKED" } } } },
+          },
+          orderBy: { startsAt: "asc" },
+        })
+      : Promise.resolve([]),
   ]);
+  const teacherOf = (c: (typeof classes)[number]) => c.instructor?.userId ?? "";
+  const classSeats = (c: (typeof classes)[number]) => `${tClasses?.("classTag") ?? ""} · ${c._count.bookings}/${c.capacity}`;
 
   const bookingUrl = `${appUrlFor(studio)}${localePath(studio.locale, `/b/${studio.slug}`)}`;
   const toView = (a: (typeof appointments)[number]) => toAgendaView(a, studio, locale, now);
@@ -316,6 +349,11 @@ export default async function AgendaPage({
       const key = dateKeyInZone(a.startsAt, tz);
       byDay.set(key, [...(byDay.get(key) ?? []), a]);
     }
+    const classesByDay = new Map<string, typeof classes>();
+    for (const c of classes) {
+      const key = dateKeyInZone(c.startsAt, tz);
+      classesByDay.set(key, [...(classesByDay.get(key) ?? []), c]);
+    }
     const closed = (key: string) =>
       blocks.some((b) => b.staffId === null && b.startsAt <= wallTimeToUtc(key, "09:00", tz) && b.endsAt >= wallTimeToUtc(key, "18:00", tz));
 
@@ -334,6 +372,8 @@ export default async function AgendaPage({
           <div className="grid grid-cols-7">
             {keys.map((key) => {
               const items = byDay.get(key) ?? [];
+              const dayClasses = classesByDay.get(key) ?? [];
+              const total = items.length + dayClasses.length;
               const outside = key.slice(0, 7) !== month;
               const isToday = key === today;
               return (
@@ -359,9 +399,9 @@ export default async function AgendaPage({
                     {Number(key.slice(8))}
                   </span>
                   {/* Phones: a count. Tablets and up: the first few, by time. */}
-                  {items.length > 0 && (
+                  {total > 0 && (
                     <span className="relative mt-1 block text-center text-[11px] font-semibold text-accent sm:hidden">
-                      {items.length}
+                      {total}
                     </span>
                   )}
                   <ul className="pointer-events-none relative mt-1 hidden space-y-0.5 sm:block">
@@ -375,7 +415,16 @@ export default async function AgendaPage({
                         {a.client.user.name.split(" ")[0]}
                       </li>
                     ))}
-                    {items.length > 3 && <li className="px-1 text-[11px] text-muted">{t("more", { count: items.length - 3 })}</li>}
+                    {dayClasses.slice(0, Math.max(0, 3 - items.length)).map((c) => (
+                      <li
+                        key={c.id}
+                        className="truncate rounded border border-dashed border-line-strong bg-surface px-1 py-px text-[11px] text-ink"
+                        style={{ borderLeft: `2px solid ${c.colorHex}` }}
+                      >
+                        <span className="tabular-nums text-ink-soft">{formatTime(c.startsAt, tz, locale)}</span> {c.name}
+                      </li>
+                    ))}
+                    {total > 3 && <li className="px-1 text-[11px] text-muted">{t("more", { count: total - 3 })}</li>}
                   </ul>
                 </div>
               );
@@ -391,8 +440,17 @@ export default async function AgendaPage({
   const gridBounds = (days: string[]) => {
     const weekdays = new Set(days.map((k) => new Date(`${k}T12:00:00Z`).getUTCDay()));
     const shifts = hours.filter((h) => weekdays.has(h.weekday));
-    const starts = [...shifts.map((h) => h.startMin), ...visible.map((a) => minutesOf(a.startsAt, tz))];
-    const ends = [...shifts.map((h) => h.endMin), ...visible.map((a) => minutesOf(a.endsAt, tz) || 24 * 60)];
+    const onDays = classes.filter((c) => days.includes(dateKeyInZone(c.startsAt, tz)));
+    const starts = [
+      ...shifts.map((h) => h.startMin),
+      ...visible.map((a) => minutesOf(a.startsAt, tz)),
+      ...onDays.map((c) => minutesOf(c.startsAt, tz)),
+    ];
+    const ends = [
+      ...shifts.map((h) => h.endMin),
+      ...visible.map((a) => minutesOf(a.endsAt, tz) || 24 * 60),
+      ...onDays.map((c) => minutesOf(c.endsAt, tz) || 24 * 60),
+    ];
     const start = Math.floor((starts.length ? Math.min(...starts) : 9 * 60) / 60) * 60;
     const end = Math.min(24 * 60, Math.ceil((ends.length ? Math.max(...ends) : 19 * 60) / 60) * 60);
     return { start, end };
@@ -442,8 +500,12 @@ export default async function AgendaPage({
                   (b.staffId === null || (col.staffId ? b.staffId === col.staffId : staffIds.includes(b.staffId))),
               );
 
-              // Side by side only where appointments actually overlap.
-              const layout = overlapLayout(items);
+              const colClasses = classes.filter(
+                (c) => dateKeyInZone(c.startsAt, tz) === col.date && (!col.staffId || teacherOf(c) === col.staffId),
+              );
+
+              // Side by side only where things actually overlap.
+              const layout = overlapLayout([...items, ...colClasses]);
 
               return (
                 <div key={col.key} className="min-w-0 flex-1 border-r border-line last:border-r-0" style={{ minWidth: `${minWidth}rem` }}>
@@ -506,6 +568,32 @@ export default async function AgendaPage({
                         </AppointmentSheet>
                       );
                     })}
+                    {colClasses.map((c) => {
+                      const top = pos(minutesOf(c.startsAt, tz));
+                      const h = Math.max(pos(minutesOf(c.endsAt, tz) || 24 * 60) - top, 26);
+                      const { lane, lanes } = layout.get(c.id)!;
+                      const laneWidth = 100 / lanes;
+                      return (
+                        <Link
+                          key={c.id}
+                          href={`/schedule/${c.id}`}
+                          className="absolute overflow-hidden rounded-md border border-dashed border-line-strong bg-surface px-1.5 py-1 text-left shadow-[var(--shadow-soft)] hover:z-10"
+                          style={{
+                            top,
+                            height: h,
+                            left: `calc(${lane * laneWidth}% + 2px)`,
+                            width: `calc(${laneWidth}% - 4px)`,
+                            borderLeft: `3px solid ${c.colorHex}`,
+                          }}
+                        >
+                          <span className="block truncate text-[12px] font-semibold text-ink">{c.name}</span>
+                          <span className="block truncate text-[11px] text-ink-soft">
+                            {formatTime(c.startsAt, tz, locale)} · {classSeats(c)}
+                            {!col.staffId && staffIds.length > 1 ? ` · ${staffName(teacherOf(c))}` : ""}
+                          </span>
+                        </Link>
+                      );
+                    })}
                     {col.date === today && nowMin >= bounds.start && nowMin <= bounds.end && (
                       <div className="pointer-events-none absolute inset-x-0 z-20 border-t-2 border-critical" style={{ top: pos(nowMin) }} />
                     )}
@@ -546,6 +634,7 @@ export default async function AgendaPage({
         <div className="space-y-4 md:hidden">
           {days.map((key) => {
             const items = visible.filter((a) => dateKeyInZone(a.startsAt, tz) === key);
+            const dayClasses = classes.filter((c) => dateKeyInZone(c.startsAt, tz) === key);
             const dayBlocks = blocksOn(key);
             return (
               <section key={key}>
@@ -565,31 +654,55 @@ export default async function AgendaPage({
                     {b.reason ? ` · ${b.reason}` : ""}
                   </p>
                 ))}
-                {items.length === 0 ? (
+                {items.length + dayClasses.length === 0 ? (
                   dayBlocks.length === 0 && <p className="px-1 text-sm text-muted">{t("nothing")}</p>
                 ) : (
                   <Card>
                     <ul className="divide-y divide-line">
-                      {items.map((a) => {
-                        const v = toView(a);
-                        return (
-                          <li key={a.id}>
-                            <AppointmentSheet appt={v} staff={allStaffOptions} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-sunken">
-                              <span className="w-24 shrink-0 text-sm tabular-nums text-ink-soft">{v.timeLabel}</span>
-                              <span className="min-w-0 flex-1">
-                                <span className="block truncate text-sm font-medium text-ink">{v.clientName}</span>
-                                <span className="block truncate text-xs text-muted">
-                                  {v.serviceName}
-                                  {showStaffColour ? ` · ${v.staffName}` : ""}
+                      {/* Appointments and classes in one list, by time. */}
+                      {[
+                        ...items.map((a) => ({ at: a.startsAt.getTime(), appt: a, cls: null })),
+                        ...dayClasses.map((c) => ({ at: c.startsAt.getTime(), appt: null, cls: c })),
+                      ]
+                        .sort((x, y) => x.at - y.at)
+                        .map(({ appt: a, cls: c }) => {
+                          if (c) {
+                            return (
+                              <li key={c.id}>
+                                <Link href={`/schedule/${c.id}`} className="flex w-full items-center gap-3 px-4 py-3 hover:bg-sunken" style={{ borderLeft: `3px solid ${c.colorHex}` }}>
+                                  <span className="w-24 shrink-0 text-sm tabular-nums text-ink-soft">
+                                    {formatTime(c.startsAt, tz, locale)}–{formatTime(c.endsAt, tz, locale)}
+                                  </span>
+                                  <span className="min-w-0 flex-1">
+                                    <span className="block truncate text-sm font-medium text-ink">{c.name}</span>
+                                    <span className="block truncate text-xs text-muted">
+                                      {classSeats(c)}
+                                      {showStaffColour ? ` · ${staffName(teacherOf(c))}` : ""}
+                                    </span>
+                                  </span>
+                                </Link>
+                              </li>
+                            );
+                          }
+                          const v = toView(a!);
+                          return (
+                            <li key={a!.id}>
+                              <AppointmentSheet appt={v} staff={allStaffOptions} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-sunken">
+                                <span className="w-24 shrink-0 text-sm tabular-nums text-ink-soft">{v.timeLabel}</span>
+                                <span className="min-w-0 flex-1">
+                                  <span className="block truncate text-sm font-medium text-ink">{v.clientName}</span>
+                                  <span className="block truncate text-xs text-muted">
+                                    {v.serviceName}
+                                    {showStaffColour ? ` · ${v.staffName}` : ""}
+                                  </span>
                                 </span>
-                              </span>
-                              {a.status !== "CONFIRMED" && (
-                                <Badge tone={STATUS_TONE[a.status]}>{t(`status${a.status}` as "statusCONFIRMED")}</Badge>
-                              )}
-                            </AppointmentSheet>
-                          </li>
-                        );
-                      })}
+                                {a!.status !== "CONFIRMED" && (
+                                  <Badge tone={STATUS_TONE[a!.status]}>{t(`status${a!.status}` as "statusCONFIRMED")}</Badge>
+                                )}
+                              </AppointmentSheet>
+                            </li>
+                          );
+                        })}
                     </ul>
                   </Card>
                 )}

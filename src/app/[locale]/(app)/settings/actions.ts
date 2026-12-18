@@ -616,7 +616,11 @@ export async function setVerticalsAction(_prev: ActionState, formData: FormData)
   if (!(await isOn(studio, "mixed"))) return { error: "generic" };
 
   const chosen = new Set(formData.getAll("verticals").map(String));
-  const next = VERTICALS.filter((v) => v === studio.vertical || chosen.has(v));
+  // Turnos and clases combine. Canchas is its own product: it can be kept or
+  // switched off where it was already on, never added here.
+  if (studio.vertical === "VENUES") return { error: "generic" };
+  const had = studioVerticals(studio);
+  const next = VERTICALS.filter((v) => v === studio.vertical || (chosen.has(v) && (v !== "VENUES" || had.includes(v))));
   const dropped = studioVerticals(studio).filter((v) => !next.includes(v));
 
   const now = new Date();

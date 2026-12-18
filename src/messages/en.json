@@ -1328,6 +1328,8 @@
     "methodOTHER": "Other",
     "noteSaved": "Note saved.",
     "errBlockedTime": "That time is blocked (time off, holiday or a block).",
+    "errClassTime": "They teach a class at that time. Pick another time or someone else.",
+    "errClassTimeAt": "{name} teaches {className} at {time}. Pick another time or someone else.",
     "errUnavailable": "That professional doesn't do this service.",
     "errAlreadyCancelled": "That appointment was already cancelled.",
     "errAmount": "Check the amount.",
@@ -2065,8 +2067,9 @@
     "gbpHint": "In your Google Business Profile, go to Edit profile, Contact, and paste this link as the booking link. Google's Book button will then open your calendar."
   },
   "verticals": {
+    "classTag": "Class",
     "title": "What you offer",
-    "intro": "Appointments, classes and courts in one business: one agenda, one booking link and one client list.",
+    "intro": "Appointments and classes in one business: one agenda, one booking link and one client list. When someone does both, one blocks the other.",
     "nameAPPOINTMENTS": "Appointments",
     "nameCLASSES": "Classes",
     "nameVENUES": "Courts and spaces",

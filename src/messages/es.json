@@ -1328,6 +1328,8 @@
     "methodOTHER": "Otro",
     "noteSaved": "Nota guardada.",
     "errBlockedTime": "Ese horario está bloqueado (vacaciones, feriado o bloqueo).",
+    "errClassTime": "A esa hora da una clase. Elegí otro horario u otra persona.",
+    "errClassTimeAt": "{name} da {className} a las {time}. Elegí otro horario u otra persona.",
     "errUnavailable": "Esa profesional no hace este servicio.",
     "errAlreadyCancelled": "Ese turno ya estaba cancelado.",
     "errAmount": "Revisá el monto.",
@@ -2065,8 +2067,9 @@
     "gbpHint": "En tu Perfil de Empresa de Google, entrá a Editar perfil, Contacto, y pegá este link como enlace para reservas. Así el botón Reservar de Google abre tu agenda."
   },
   "verticals": {
+    "classTag": "Clase",
     "title": "Qué ofrecés",
-    "intro": "Turnos, clases y canchas en un mismo negocio: una agenda, un link de reservas y una sola lista de clientes.",
+    "intro": "Turnos y clases en un mismo negocio: una agenda, un link de reservas y una sola lista de clientes. Si alguien atiende turnos y da clases, una cosa bloquea a la otra.",
     "nameAPPOINTMENTS": "Turnos",
     "nameCLASSES": "Clases",
     "nameVENUES": "Canchas y espacios",
