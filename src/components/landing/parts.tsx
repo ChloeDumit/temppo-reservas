@@ -97,7 +97,7 @@ export function H2({ children, className }: { children: ReactNode; className?: s
 
 /** The landings' big call to action: larger than the app's buttons at every width. */
 export const bigCta =
-  "pressable inline-flex min-h-13 select-none items-center justify-center whitespace-nowrap rounded-full bg-accent px-7 text-base font-bold text-white shadow-[0_6px_24px_rgba(79,127,192,0.28)] active:bg-accent-hover sm:hover:bg-accent-hover";
+  "pressable inline-flex min-h-13 select-none items-center justify-center whitespace-nowrap rounded-full bg-accent px-7 text-base font-bold text-white shadow-[0_6px_24px_color-mix(in_srgb,var(--color-accent)_30%,transparent)] active:bg-accent-hover sm:hover:bg-accent-hover";
 
 /**
  * Temppo's lockup in the rebrand's colours, for the marketing pages only:

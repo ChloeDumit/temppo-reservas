@@ -433,33 +433,37 @@ html[data-brand="beauty"] :is(h1, h2, h3, .font-display) {
   Deliberately outside any @layer so it beats the body's accent-scope.
 */
 .landing {
-  /* Soft blue on warm paper, butter and sage beside it, deep navy for dark bands. */
-  --color-accent: #4f7fc0;
-  --color-accent-hover: #3a64a0;
-  --color-accent-soft: #e7eef8;
-  --color-accent-ink: #1b2f4d;
+  /*
+    Ink green and paper, with raspberry only where we want a tap: the call to
+    action is the one strong colour on the page, so it stands out. Green for
+    money (señas cobradas), a soft pistachio for highlights.
+  */
+  --color-accent: #b8325e;
+  --color-accent-hover: #94264b;
+  --color-accent-soft: #f8e1e8;
+  --color-accent-ink: #142423;
 
-  --color-paper: #fbf9f6;
-  --color-blush: #edf2f9;
-  --color-sunken: #f3f1ed;
+  --color-paper: #f9f7f1;
+  --color-blush: #f1eee5;
+  --color-sunken: #efece3;
   --color-surface: #ffffff;
-  --color-ink: #222831;
-  --color-ink-soft: #545c68;
-  --color-muted: #848b96;
-  --color-line: #e7e5e1;
-  --color-line-strong: #d6d3cd;
+  --color-ink: #142423;
+  --color-ink-soft: #46534f;
+  --color-muted: #7b8783;
+  --color-line: #e4e1d7;
+  --color-line-strong: #d3cfc2;
 
-  --color-money: #4a8a72;
-  --color-money-soft: #e6f1ec;
-  --color-sun: #f2d38f;
-  --color-cocoa: #243447;
+  --color-money: #2f7f6a;
+  --color-money-soft: #e2f0eb;
+  --color-sun: #cfe0a0;
+  --color-cocoa: #17302f;
 
   /* The mascot in the same colours. */
-  --mascot-body: #6f98d1;
-  --mascot-shade: #4f7fc0;
-  --mascot-tail: #4f7fc0;
-  --mascot-blush: #f2a7b5;
-  --mascot-ink: #1b2f4d;
+  --mascot-body: #e2789c;
+  --mascot-shade: #b8325e;
+  --mascot-tail: #b8325e;
+  --mascot-blush: #f9c6d3;
+  --mascot-ink: #17302f;
 
   --font-display: var(--font-landing-display), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-landing-body), ui-sans-serif, system-ui, sans-serif;
