@@ -35,6 +35,7 @@ import { hasSeo, publicUrl } from "@/lib/seo/business";
 import { flagModes, isOn } from "@/lib/flags";
 import { StampCard } from "@/components/app/stamp-card";
 import { rewardLabel } from "@/lib/loyalty";
+import { RUBRO_ACCENT } from "@/lib/brand/registry";
 import { isMercadoPagoOAuthConfigured } from "@/lib/payments/mercadopago-oauth";
 
 export default async function SettingsPage({
@@ -52,6 +53,7 @@ export default async function SettingsPage({
   const studio = user.studio;
   // An appointment business has no classes, fixed spots or teachers on pay.
   const beauty = studio.vertical === "APPOINTMENTS";
+  const venues = studio.vertical === "VENUES";
   const t = await getTranslations("settings");
   const tc = await getTranslations("common");
   const tpush = await getTranslations("push");
@@ -129,12 +131,13 @@ export default async function SettingsPage({
           <SectionLabel>{t("groupBusiness")}</SectionLabel>
           <SettingsPanel
             id="studio"
-            title={t(beauty ? "studioBeauty" : "studio")}
+            title={t(beauty || venues ? "studioBeauty" : "studio")}
             hint={t("studioHint")}
           >
             <CardBody>
               <StudioForm
-                beauty={beauty}
+                beauty={beauty || venues}
+                rubroAccent={venues ? { color: RUBRO_ACCENT.VENUES, label: t("useVenueColor") } : undefined}
                 values={{
                   name: studio.name,
                   timezone: studio.timezone,
@@ -219,9 +222,10 @@ export default async function SettingsPage({
             </CardBody>
           </SettingsPanel>
           {!beauty && (
-            <SettingsPanel id="rules" title={t("rules")} hint={t("rulesHint")}>
+            <SettingsPanel id="rules" title={t("rules")} hint={t(venues ? "rulesHintVenues" : "rulesHint")}>
               <CardBody>
                 <RulesForm
+                  venues={venues}
                   values={{
                     cancellationCutoffHours: studio.cancellationCutoffHours,
                     reminderHoursBefore: studio.reminderHoursBefore,
@@ -239,7 +243,7 @@ export default async function SettingsPage({
         {/* Cobros y avisos: how money comes in and how people hear from her. */}
         <section className="space-y-3">
           <SectionLabel>{t("groupMoney")}</SectionLabel>
-          {studio.vertical === "APPOINTMENTS" &&
+          {(studio.vertical === "APPOINTMENTS" || studio.vertical === "VENUES") &&
             isMercadoPagoOAuthConfigured() && (
               <MercadoPagoCard
                 studioId={studio.id}
@@ -251,7 +255,7 @@ export default async function SettingsPage({
           <SettingsPanel id="push" title={tpush("title")} hint={t("pushHint")}>
             <CardBody className="space-y-2">
               <p className="text-xs text-muted">
-                {tpush(beauty ? "hintBeauty" : "hint")}
+                {tpush(beauty ? "hintBeauty" : venues ? "hintVenues" : "hint")}
               </p>
               <PushToggle
                 publicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""}

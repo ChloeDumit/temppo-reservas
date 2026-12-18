@@ -10,6 +10,8 @@ import { priceRange } from "@/lib/venues/pricing";
 import { depositFor } from "@/lib/appointments/deposit";
 import { BrandFooter } from "@/components/brand-footer";
 import { RentalFlow, type FlowSpace } from "./rental-flow";
+import { VENUE_ICONS } from "@/lib/venues/icons";
+import { nounFor } from "@/lib/venues/noun";
 
 export async function generateMetadata({
   params,
@@ -20,8 +22,9 @@ export async function generateMetadata({
   const studio = await db.studio.findUnique({ where: { slug } });
   if (!studio) return {};
   // With the Google extra: a title, description and card made to be found.
-  if (await hasSeo(studio)) return seoMetadata(await seoProfile(studio));
+  if (await hasSeo(studio)) return { ...(await seoMetadata(await seoProfile(studio))), ...VENUE_ICONS };
   return {
+    ...VENUE_ICONS,
     title: `${studio.name} — reservá tu cancha`,
     description: `Reservá online en ${studio.name}: elegí día, horario y duración.`,
   };
@@ -40,11 +43,20 @@ export default async function RentPage({
 
   const t = await getTranslations("rentPublic");
 
-  const spaces = await db.space.findMany({
-    where: { studioId: studio.id, isActive: true },
-    include: { hours: true, bands: true },
-    orderBy: [{ position: "asc" }, { createdAt: "asc" }],
-  });
+  const [spaces, locations] = await Promise.all([
+    db.space.findMany({
+      where: { studioId: studio.id, isActive: true },
+      include: { hours: true, bands: true },
+      orderBy: [{ position: "asc" }, { createdAt: "asc" }],
+    }),
+    db.location.findMany({
+      where: { studioId: studio.id, isActive: true },
+      select: { address: true },
+      orderBy: { createdAt: "asc" },
+    }),
+  ]);
+  // Where to go, when there is one place: players need it more than anyone.
+  const address = locations.length === 1 ? locations[0].address : null;
 
   /*
     A space with no opening hours can never return a time, so listing it would
@@ -71,6 +83,7 @@ export default async function RentPage({
       ),
     }));
 
+  const noun = nounFor(spaces.map((s) => s.kind || s.name));
   const contact = waLink(studio.whatsappNumber, t("hello", { studio: studio.name }));
 
   // Resolved here so the client component carries no translation machinery.
@@ -83,13 +96,14 @@ export default async function RentPage({
     from: t("from"),
     today: t("today"),
     freeCount: t.raw("freeCount"),
-    pickCourt: t("pickCourt"),
-    courtChosen: t.raw("courtChosen"),
+    pickCourt: t("pickCourt", { noun }),
+    // The name is filled in the browser: the placeholder goes through as text.
+    courtChosen: t("courtChosen", { noun, name: "{name}" }),
     anySpace: t("anySpace"),
     summaryWhen: t("summaryWhen"),
     summaryWhat: t("summaryWhat"),
     summaryTotal: t("summaryTotal"),
-    depositWarning: t("depositWarning"),
+    depositWarning: t("depositWarning", { noun }),
     holdAndPay: t("holdAndPay"),
     phoneHint: t("phoneHint"),
     back: t("back"),
@@ -103,7 +117,7 @@ export default async function RentPage({
     taken: t("taken"),
     generic: t("generic"),
     doneTitle: t("doneTitle"),
-    heldTitle: t("heldTitle"),
+    heldTitle: t("heldTitle", { noun }),
     /*
       Raw on purpose: the amount is only known once the booking comes back, so
       the flow fills {amount} in the browser. Asking t() for it here would be
@@ -112,6 +126,10 @@ export default async function RentPage({
     payToHold: t.raw("payToHold"),
     payNow: t("payNow"),
     manageLink: t("manageLink"),
+    email: t("email"),
+    emailHint: t("emailHint"),
+    saveLink: t("saveLink"),
+    savedText: t("savedText", { studio: studio.name }),
   };
 
   // One line per kind of space, from its cheapest hour.
@@ -127,7 +145,7 @@ export default async function RentPage({
       vertical="VENUES"
       locale={locale}
       contact={contact}
-      address={null}
+      address={address}
       offers={kinds}
       footer={<BrandFooter />}
       classicHeader={
@@ -137,7 +155,17 @@ export default async function RentPage({
           <img src={studio.logoUrl} alt={studio.name} className="mx-auto mb-3 h-16 object-contain" />
         ) : null}
         <h1 className="text-[28px] leading-tight">{studio.name}</h1>
-        <p className="mt-1 text-sm text-muted">{t("subtitle")}</p>
+        <p className="mt-1 text-sm text-muted">{t("subtitle", { noun })}</p>
+        {address && (
+          <a
+            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-1 inline-block text-sm text-ink-soft underline-offset-4 hover:underline"
+          >
+            📍 {address}
+          </a>
+        )}
         {contact && (
           <a
             href={contact}
@@ -151,7 +179,7 @@ export default async function RentPage({
     >
       {bookable.length === 0 ? (
         <p className="rounded-[var(--radius-lg)] bg-surface p-6 text-center text-sm text-muted shadow-[var(--shadow-soft)]">
-          {t("notReady")}
+          {t("notReady", { noun })}
         </p>
       ) : (
         <RentalFlow

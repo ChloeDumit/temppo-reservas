@@ -7,8 +7,9 @@ import { wallTimeToUtc } from "@/lib/dates";
 import { recordAudit } from "@/lib/audit";
 import { requireVenueStaff } from "@/lib/venues/guards";
 import { rentSpace, cancelRental } from "@/lib/venues/book";
+import { createSeries, endSeriesFrom } from "@/lib/venues/series";
 
-export type ActionState = { error?: string; ok?: boolean } | null;
+export type ActionState = { error?: string; ok?: boolean; booked?: number; skipped?: string[] } | null;
 
 function revalidate() {
   revalidatePath("/[locale]/(app)/rentals", "page");
@@ -24,6 +25,13 @@ const newRental = z.object({
   notes: z.string().trim().max(400).optional(),
   /** The counter may put a booking on a closed court; the public page may not. */
   force: z.string().optional(),
+  /** A standing booking: the same time every week. */
+  repeat: z.string().optional(),
+  until: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional()
+    .or(z.literal("")),
 });
 
 /**
@@ -41,8 +49,38 @@ export async function createRentalAction(
   const parsed = newRental.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: "generic" };
 
-  const { date, time, force, ...rest } = parsed.data;
+  const { date, time, force, repeat, until, ...rest } = parsed.data;
   const startsAt = wallTimeToUtc(date, time, user.studio.timezone);
+
+  if (repeat === "on") {
+    // The space must be this club's: the id comes from the form.
+    const owned = await db.space.findFirst({ where: { id: rest.spaceId, studioId: user.studioId }, select: { id: true } });
+    if (!owned) return { error: "generic" };
+    if (until && until < date) return { error: "generic" };
+    const [h, m] = time.split(":").map(Number);
+    const series = await createSeries(user.studio, {
+      spaceId: rest.spaceId,
+      firstDate: date,
+      startMin: h * 60 + m,
+      durationMin: rest.durationMin,
+      contactName: rest.contactName,
+      contactPhone: rest.contactPhone || null,
+      notes: rest.notes || null,
+      endsOn: until || null,
+    });
+    if (!series.ok) return { error: "unavailable" };
+    await recordAudit({
+      studioId: user.studioId,
+      actorId: user.id,
+      actorLabel: user.name,
+      action: "rental.series_create",
+      entityType: "RentalSeries",
+      entityId: series.seriesId,
+      metadata: { date, time, booked: series.booked, skipped: series.skipped },
+    });
+    revalidate();
+    return { ok: true, booked: series.booked, skipped: series.skipped };
+  }
 
   const result = await rentSpace(user.studio, {
     spaceId: rest.spaceId,
@@ -87,6 +125,25 @@ export async function cancelRentalAction(formData: FormData): Promise<void> {
       entityType: "Rental",
       entityId: id,
       metadata: { reason },
+    });
+  }
+  revalidate();
+}
+
+/** Ends a standing booking from this week on. Earlier weeks stay. */
+export async function endSeriesAction(formData: FormData): Promise<void> {
+  const user = await requireVenueStaff();
+  const id = String(formData.get("id") ?? "");
+  const cancelled = await endSeriesFrom(user.studioId, id);
+  if (cancelled > 0) {
+    await recordAudit({
+      studioId: user.studioId,
+      actorId: user.id,
+      actorLabel: user.name,
+      action: "rental.series_end",
+      entityType: "Rental",
+      entityId: id,
+      metadata: { cancelled },
     });
   }
   revalidate();

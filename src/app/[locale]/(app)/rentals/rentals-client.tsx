@@ -40,6 +40,7 @@ export function RentalsClient({
   const router = useRouter();
   const [picked, setPicked] = useState<{ spaceId: string; time: string } | null>(null);
   const [blocking, setBlocking] = useState(false);
+  const [repeat, setRepeat] = useState(false);
 
   const [bookState, bookAction] = useActionState(createRentalAction, null);
   const [blockState, blockFormAction] = useActionState(blockSpaceAction, null);
@@ -50,8 +51,16 @@ export function RentalsClient({
     while rendering is how a component ends up re-rendering itself forever.
   */
   useEffect(() => {
-    if (bookState?.ok) setPicked(null);
+    if (bookState?.ok) {
+      setPicked(null);
+      setRepeat(false);
+    }
   }, [bookState]);
+
+  const shortDay = (key: string) =>
+    new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(
+      new Date(`${key}T12:00:00Z`),
+    );
 
   useEffect(() => {
     if (blockState?.ok) setBlocking(false);
@@ -62,6 +71,17 @@ export function RentalsClient({
 
   return (
     <>
+      {bookState?.ok && bookState.booked !== undefined && (
+        <div className="mb-4 rounded-[var(--radius-md)] bg-accent-soft px-4 py-3 text-sm text-ink" role="status">
+          <p className="font-medium">{copy.seriesBooked.replace("{count}", String(bookState.booked))}</p>
+          {bookState.skipped && bookState.skipped.length > 0 && (
+            <p className="mt-1 text-ink-soft">
+              {copy.seriesSkipped} {bookState.skipped.map(shortDay).join(", ")}
+            </p>
+          )}
+        </div>
+      )}
+
       <div className="mb-4 flex items-center justify-end">
         <Button variant="secondary" size="sm" onClick={() => setBlocking(true)}>
           <Icon name="alert" className="size-4" />
@@ -112,6 +132,27 @@ export function RentalsClient({
           <Field label={copy.notes}>
             <Textarea name="notes" rows={2} />
           </Field>
+
+          <div className="rounded-[var(--radius-md)] border border-line px-3 py-2.5">
+            <label className="flex items-center gap-2 text-sm font-medium text-ink">
+              <input
+                type="checkbox"
+                name="repeat"
+                className="size-4"
+                checked={repeat}
+                onChange={(e) => setRepeat(e.target.checked)}
+              />
+              {copy.repeat}
+            </label>
+            <p className="mt-1 pl-6 text-xs text-muted">{copy.repeatHint}</p>
+            {repeat && (
+              <div className="mt-3 pl-6">
+                <Field label={copy.until}>
+                  <Input name="until" type="date" min={date} />
+                </Field>
+              </div>
+            )}
+          </div>
 
           <label className="flex items-center gap-2 text-sm text-ink-soft">
             <input type="checkbox" name="force" className="size-4" />

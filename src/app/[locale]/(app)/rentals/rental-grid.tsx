@@ -6,7 +6,7 @@ import { formatMoney } from "@/lib/money";
 import { Icon } from "@/components/app/icon";
 import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
-import { cancelRentalAction, markNoShowAction } from "./actions";
+import { cancelRentalAction, endSeriesAction, markNoShowAction } from "./actions";
 
 export type GridSpace = {
   id: string;
@@ -31,6 +31,12 @@ export type GridRental = {
   status: string;
   source: string;
   notes: string | null;
+  /** One week of a standing booking. */
+  series: boolean;
+  /** "Seña pagada", "Seña pendiente", or nothing when none was asked. */
+  depositLabel: string | null;
+  /** wa.me with the reminder already written, when there is a phone. */
+  reminderLink: string | null;
 };
 
 export type GridBlock = {
@@ -191,8 +197,9 @@ export function RentalGrid({
                         )}
                         style={{ top: top(r.fromMin), height: height(r.fromMin, r.toMin) }}
                       >
-                        <span className="block truncate text-[11px] font-medium leading-tight">
-                          {r.contactName}
+                        <span className="flex items-center gap-1 text-[11px] font-medium leading-tight">
+                          {r.series && <Icon name="repeat" className="size-3 shrink-0" />}
+                          <span className="truncate">{r.contactName}</span>
                         </span>
                         <span className="block truncate text-[10px] leading-tight opacity-80">
                           {r.label}
@@ -214,7 +221,16 @@ export function RentalGrid({
               <p className="text-base font-medium text-ink">
                 {spaces.find((s) => s.id === open.spaceId)?.name} · {open.label}
               </p>
-              <p>{money(open.priceCents)}</p>
+              <p className="whitespace-nowrap">
+                {money(open.priceCents)}
+                {open.depositLabel && <span className="text-muted"> · {open.depositLabel}</span>}
+              </p>
+              {open.series && (
+                <p className="flex items-center gap-1.5 text-accent">
+                  <Icon name="repeat" className="size-4" />
+                  {copy.standing}
+                </p>
+              )}
               {open.contactPhone && (
                 <p>
                   <a href={`tel:${open.contactPhone}`} className="text-accent">
@@ -227,6 +243,18 @@ export function RentalGrid({
                 {open.source === "ONLINE" ? copy.sourceOnline : copy.sourceCounter}
               </p>
             </div>
+
+            {open.reminderLink && open.status !== "NO_SHOW" && (
+              <a
+                href={open.reminderLink}
+                target="_blank"
+                rel="noreferrer"
+                className="flex min-h-10 items-center justify-center gap-2 rounded-full border border-line px-4 text-sm font-medium text-ink hover:bg-sunken"
+              >
+                <Icon name="whatsapp" className="size-4" />
+                {copy.remindWa}
+              </a>
+            )}
 
             {open.status === "CONFIRMED" && (
               <div className="flex flex-wrap gap-2">
@@ -243,6 +271,14 @@ export function RentalGrid({
                     {copy.cancel}
                   </Button>
                 </form>
+                {open.series && (
+                  <form action={endSeriesAction} onSubmit={() => setOpen(null)}>
+                    <input type="hidden" name="id" value={open.id} />
+                    <Button type="submit" variant="ghost" size="sm">
+                      {copy.endSeries}
+                    </Button>
+                  </form>
+                )}
               </div>
             )}
 

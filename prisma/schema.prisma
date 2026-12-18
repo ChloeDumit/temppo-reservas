@@ -173,6 +173,7 @@ model Studio {
   rentals           Rental[]
   courses           Course[]
   courseEnrollments CourseEnrollment[]
+  rentalSeries      RentalSeries[]
   subscription      Subscription?
   coupons           Coupon[]
   loyaltyProgram    LoyaltyProgram?
@@ -348,6 +349,7 @@ model StudentProfile {
   appointments      Appointment[]
   rentals           Rental[]
   courseEnrollments CourseEnrollment[]
+  rentalSeries      RentalSeries[]
   loyaltyRewards    LoyaltyReward[]
 }
 
@@ -1525,6 +1527,7 @@ model Space {
   hours   SpaceHours[]
   bands   SpacePriceBand[]
   rentals Rental[]
+  series  RentalSeries[]
   blocks  TimeOff[]
 
   @@index([studioId, isActive])
@@ -1617,6 +1620,10 @@ model Rental {
 
   remindersSentAt DateTime?
 
+  /// Set when this booking is one week of a standing booking.
+  seriesId String?
+  series   RentalSeries? @relation(fields: [seriesId], references: [id], onDelete: SetNull)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -1626,6 +1633,52 @@ model Rental {
   @@index([spaceId, startsAt])
   @@index([clientId, startsAt])
   @@index([status, holdExpiresAt])
+  @@index([seriesId, startsAt])
+}
+
+/**
+ * A standing booking: the same court, the same weekday and time, every week.
+ * Most of a five-a-side or padel club's week is these ("los martes a las
+ * 21"), so the counter sets it once and the weeks are booked ahead as real
+ * Rental rows, kept a booking horizon ahead by the cron. A week that clashes
+ * with a block or another booking is skipped, not forced.
+ */
+model RentalSeries {
+  id       String @id @default(cuid())
+  studioId String
+  studio   Studio @relation(fields: [studioId], references: [id], onDelete: Cascade)
+
+  spaceId String
+  space   Space  @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+
+  clientId String?
+  client   StudentProfile? @relation(fields: [clientId], references: [id], onDelete: SetNull)
+
+  contactName  String
+  contactPhone String?
+  notes        String?
+
+  /// 0=Sunday..6=Saturday, studio time.
+  weekday     Int
+  /// Minutes since local midnight.
+  startMin    Int
+  durationMin Int
+
+  /// The first week, as YYYY-MM-DD in studio time.
+  startsOn String
+  /// The last week it may run, inclusive. Null: until it is stopped.
+  endsOn   String?
+  /// The last date already written as a Rental, YYYY-MM-DD.
+  generatedThrough String
+
+  isActive Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  rentals Rental[]
+
+  @@index([studioId, isActive])
 }
 
 /**

@@ -10,6 +10,9 @@ import { BarChart } from "@/components/ui/bar-chart";
 import { Input } from "@/components/ui/field";
 import { Button, buttonClass } from "@/components/ui/button";
 import { PageHeader, EmptyState } from "@/components/ui/page-header";
+import { occupancySummary } from "@/lib/venues/occupancy";
+import { dateKeyInZone } from "@/lib/dates";
+import { venueNoun } from "@/lib/venues/noun";
 
 const EXPORTS = [
   ["payments", "exportPayments"],
@@ -17,6 +20,14 @@ const EXPORTS = [
   ["bookings", "exportBookings"],
   ["payroll", "exportPayroll"],
   ["students", "exportStudents"],
+  ["audit", "exportAudit"],
+] as const;
+
+/** A club exports its money and its bookings; it has no classes or payroll. */
+const VENUE_EXPORTS = [
+  ["payments", "exportPayments"],
+  ["transactions", "exportTransactions"],
+  ["rentals", "exportRentals"],
   ["audit", "exportAudit"],
 ] as const;
 
@@ -44,6 +55,9 @@ export default async function ReportsPage({
   const studio = user.studio;
   // Teacher payroll is paid per class taught; an appointment business has none.
   const beauty = studio.vertical === "APPOINTMENTS";
+  const venues = studio.vertical === "VENUES";
+  // Neither has classes, so neither has attendance or a teacher to pay.
+  const noClasses = beauty || venues;
   const t = await getTranslations("reports");
   const tp = await getTranslations("payments");
 
@@ -67,8 +81,8 @@ export default async function ReportsPage({
   */
   const [finance, attendance, payroll, visits, incomeRows] = await Promise.all([
     financialSummary(studio.id, range),
-    beauty ? Promise.resolve({ booked: 0, attended: 0, noShow: 0, cancelled: 0 }) : attendanceSummary(studio.id, range),
-    beauty ? Promise.resolve([]) : instructorPayroll(studio.id, range),
+    noClasses ? Promise.resolve({ booked: 0, attended: 0, noShow: 0, cancelled: 0 }) : attendanceSummary(studio.id, range),
+    noClasses ? Promise.resolve([]) : instructorPayroll(studio.id, range),
     beauty ? appointmentSummary(studio.id, range) : Promise.resolve(null),
     db.transaction.findMany({
       where: { studioId: studio.id, type: "INCOME", occurredAt: { gte: from, lt: to } },
@@ -94,7 +108,18 @@ export default async function ReportsPage({
     value: cents,
   }));
 
+  const occupancy = venues
+    ? await occupancySummary(
+        studio,
+        isDate(query.from) ? query.from! : dateKeyInZone(defaultFrom, studio.timezone),
+        isDate(query.to) ? query.to! : dateKeyInZone(now, studio.timezone),
+      )
+    : null;
+  const noun = venues ? await venueNoun(studio.id) : "court";
+
   const money = (cents: number) => formatMoney(cents, studio.currency, locale);
+  const hours = (min: number) => (min / 60).toLocaleString(locale, { maximumFractionDigits: 1 });
+  const pct = (value: number | null) => (value === null ? "—" : `${value}%`);
   const payrollTotal = payroll.reduce((sum, row) => sum + row.payCents, 0);
 
   const fromValue = query.from ?? from.toISOString().slice(0, 10);
@@ -103,7 +128,7 @@ export default async function ReportsPage({
 
   return (
     <>
-      <PageHeader title={t("title")} description={t(beauty ? "subtitleBeauty" : "subtitle")} />
+      <PageHeader title={t("title")} description={t(venues ? "subtitleVenues" : beauty ? "subtitleBeauty" : "subtitle")} />
 
       <Card className="mb-5">
         <CardBody>
@@ -129,7 +154,13 @@ export default async function ReportsPage({
 
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label={tp("balance")} value={money(finance.net)} tone={finance.net >= 0 ? "positive" : "critical"} />
-        {visits ? (
+        {occupancy ? (
+          <>
+            <Stat label={t("occupancy")} value={pct(occupancy.percent)} />
+            <Stat label={t("rentalsHeld")} value={occupancy.bookings} />
+            <Stat label={t("noShow")} value={occupancy.noShow} tone={occupancy.noShow > 0 ? "accent" : undefined} />
+          </>
+        ) : visits ? (
           <>
             <Stat label={t("billed")} value={money(visits.billedCents)} />
             <Stat label={t("completedAppointments")} value={visits.completed} />
@@ -155,7 +186,115 @@ export default async function ReportsPage({
         </CardBody>
       </Card>
 
-      {!beauty && (
+      {occupancy && (
+        <Card className="mb-5">
+          <CardHeader title={t("occupancyBySpace", { noun })} description={t("occupancyHint")} />
+          {occupancy.spaces.length === 0 ? (
+            <EmptyState message={t("occupancyEmpty", { noun })} mascot={false} />
+          ) : (
+            <>
+              <ul className="divide-y divide-line lg:hidden">
+                {occupancy.spaces.map((row) => (
+                  <li key={row.id} className="px-4 py-3">
+                    <div className="flex items-center gap-3">
+                      <p className="min-w-0 flex-1 truncate text-[15px] font-medium text-ink">{row.name}</p>
+                      <p className="shrink-0 whitespace-nowrap text-[15px] font-semibold tabular-nums text-ink">
+                        {money(row.incomeCents)}
+                      </p>
+                    </div>
+                    <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-sunken">
+                      <div className="h-full rounded-full bg-accent" style={{ width: `${row.percent ?? 0}%` }} />
+                    </div>
+                    <p className="mt-1.5 text-xs text-muted">
+                      {pct(row.percent)} · {t("bookingsCount", { count: row.bookings })} · {hours(row.bookedMin)} h
+                    </p>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="hidden lg:block">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-line text-left text-xs uppercase tracking-wide text-muted">
+                      <th className="px-5 py-2 font-medium">{t("space", { noun })}</th>
+                      <th className="px-4 py-2 font-medium">{t("occupancy")}</th>
+                      <th className="px-4 py-2 font-medium">{t("rentalsHeld")}</th>
+                      <th className="px-4 py-2 font-medium">{t("hoursBooked")}</th>
+                      <th className="px-4 py-2 text-right font-medium">{t("income")}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-line">
+                    {occupancy.spaces.map((row) => (
+                      <tr key={row.id}>
+                        <td className="px-5 py-2.5 font-medium">{row.name}</td>
+                        <td className="px-4 py-2.5">
+                          <div className="flex items-center gap-2">
+                            <div className="h-1.5 w-24 overflow-hidden rounded-full bg-sunken">
+                              <div className="h-full rounded-full bg-accent" style={{ width: `${row.percent ?? 0}%` }} />
+                            </div>
+                            <span className="tabular-nums">{pct(row.percent)}</span>
+                          </div>
+                        </td>
+                        <td className="px-4 py-2.5 tabular-nums">{row.bookings}</td>
+                        <td className="px-4 py-2.5 tabular-nums">{hours(row.bookedMin)}</td>
+                        <td className="whitespace-nowrap px-4 py-2.5 text-right tabular-nums">{money(row.incomeCents)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr className="border-t border-line-strong">
+                      <td className="px-5 py-2.5 font-medium" colSpan={4}>
+                        {t("total")}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-right font-display text-base font-semibold tabular-nums">
+                        {money(occupancy.incomeCents)}
+                      </td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </>
+          )}
+        </Card>
+      )}
+
+      {occupancy && (
+        <div className="mb-5 grid gap-5 lg:grid-cols-2">
+          <Card>
+            <CardHeader title={t("howTheyBook")} />
+            <CardBody>
+              <dl className="space-y-2 text-sm">
+                {[
+                  [t("bookedOnline"), occupancy.online],
+                  [t("bookedCounter"), occupancy.counter],
+                  [t("bookedStanding"), occupancy.standing],
+                  [t("cancelledRentals"), occupancy.cancelled],
+                ].map(([label, value]) => (
+                  <div key={String(label)} className="flex items-center justify-between gap-3">
+                    <dt className="text-ink-soft">{label}</dt>
+                    <dd className="font-medium tabular-nums text-ink">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </CardBody>
+          </Card>
+          <Card>
+            <CardHeader title={t("busiestHours")} description={t("busiestHoursHint")} />
+            <CardBody>
+              <BarChart
+                bars={occupancy.busiestHours.map((h) => ({
+                  label: `${String(h.hour).padStart(2, "0")}:00`,
+                  value: h.count,
+                }))}
+                formatValue={(n) => String(n)}
+                emptyLabel={t("noChartData")}
+              />
+            </CardBody>
+          </Card>
+        </div>
+      )}
+
+      {!noClasses && (
         <Card className="mb-5">
           <CardHeader title={t("payroll")} />
           {payroll.length === 0 ? (
@@ -229,7 +368,7 @@ export default async function ReportsPage({
       <Card>
         <CardHeader title={t("exports")} description={t("exportsHint")} />
         <CardBody className="flex flex-wrap gap-2">
-          {(beauty ? BEAUTY_EXPORTS : EXPORTS).map(([kind, label]) => (
+          {(venues ? VENUE_EXPORTS : beauty ? BEAUTY_EXPORTS : EXPORTS).map(([kind, label]) => (
             <a
               key={kind}
               href={`/api/export/${kind}${exportQuery}`}

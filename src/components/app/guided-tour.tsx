@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
@@ -143,13 +143,50 @@ const BEAUTY_DAILY_STEPS: Step[] = [
   { key: "beautyDone", phase: "daily" },
 ];
 
+/*
+  A club sets up in the order its booking page needs: who it is and where to
+  send a transfer receipt, the courts with their hours and lengths, the peak
+  rates, the seña, and where that seña lands. Then the link players book from.
+*/
+const VENUE_SETUP_STEPS: Step[] = [
+  { key: "venueWelcome", phase: "setup" },
+  { key: "venueStudio", phase: "setup", href: "/settings#studio", needs: "whatsapp" },
+  { key: "venueSpaces", phase: "setup", href: "/spaces", needs: "spaces" },
+  { key: "venueBands", phase: "setup", href: "/spaces", needs: "bands" },
+  { key: "venueDeposits", phase: "setup", href: "/spaces", needs: "deposits" },
+  { key: "venueMercadoPago", phase: "setup", href: "/settings#mercadopago", needs: "mercadoPago" },
+  { key: "venueShare", phase: "setup", href: "/dashboard" },
+];
+
+const VENUE_DAILY_STEPS: Step[] = [
+  { key: "venueHome", phase: "daily", target: "tab:/dashboard" },
+  { key: "venueAgenda", phase: "daily", target: "tab:/rentals" },
+  { key: "venueSpacesDaily", phase: "daily", target: "tab:/spaces" },
+  { key: "venuePayments", phase: "daily", target: "tab:/payments" },
+  { key: "venueMore", phase: "daily", target: "tab:more" },
+  { key: "venueDone", phase: "daily" },
+];
+
 /**
  * The steps this role can actually carry out.
  *
  * An instructor teaches; they cannot open settings, packs or students, so
  * walking them through setting those up would be a tour of locked doors.
  */
-function stepsFor(role: Role, beauty: boolean, mercadoPago: boolean): Step[] {
+function stepsFor(role: Role, beauty: boolean, venues: boolean, mercadoPago: boolean): Step[] {
+  if (venues) {
+    if (role === "OWNER" || role === "ADMIN") {
+      const setup = VENUE_SETUP_STEPS.filter((s) => mercadoPago || s.key !== "venueMercadoPago");
+      return [...setup, ...VENUE_DAILY_STEPS];
+    }
+    // Players book from the public page; there is no app of theirs to tour.
+    if (role === "STUDENT") return [];
+    // Whoever is on the counter sees Inicio and the agenda, nothing else.
+    return [
+      { key: "venueWelcomeStaff", phase: "daily" },
+      ...VENUE_DAILY_STEPS.filter((s) => s.key === "venueHome" || s.key === "venueAgenda" || s.key === "venueDone"),
+    ];
+  }
   if (beauty) {
     if (role === "OWNER" || role === "ADMIN") {
       // Connecting Mercado Pago only exists once the platform has it set up.
@@ -187,13 +224,23 @@ export function GuidedTour({
   role,
   alreadySeen,
   beauty = false,
+  venues = false,
   mercadoPago = false,
+  scope,
 }: {
+  /*
+    The business's accent and mascot colours. The tour is portalled to <body>,
+    outside the app's .accent-scope, so without these it wore the default
+    raspberry in a green club.
+  */
+  scope?: CSSProperties;
   role: Role;
   /** From the account record — the durable answer to "has this run before". */
   alreadySeen: boolean;
   /** An appointment business, which sets up services and hours, not classes. */
   beauty?: boolean;
+  /** A club letting courts and halls by the hour. */
+  venues?: boolean;
   /** Whether studios can connect their own Mercado Pago yet. */
   mercadoPago?: boolean;
 }) {
@@ -205,7 +252,14 @@ export function GuidedTour({
   const [rect, setRect] = useState<Rect | null>(null);
   const [progress, setProgress] = useState<TourProgress | null>(null);
 
-  const steps = stepsFor(role, beauty, mercadoPago);
+  const steps = stepsFor(role, beauty, venues, mercadoPago);
+  const portal = (node: ReactNode) =>
+    createPortal(
+      <div className="accent-scope" style={scope}>
+        {node}
+      </div>,
+      document.body,
+    );
   const step = steps[index];
   const hasTour = steps.length > 0;
 
@@ -369,7 +423,7 @@ export function GuidedTour({
 
   // Waiting on the sidelines while the owner does the thing the step described.
   if (paused && !running) {
-    return createPortal(
+    return portal(
       <div className="fixed bottom-[calc(env(safe-area-inset-bottom)+4.75rem)] right-4 z-50 flex items-center gap-1 rounded-[var(--radius-pill)] bg-ink py-1 pl-1 pr-1 shadow-lg sm:bottom-6">
         <button
           type="button"
@@ -391,7 +445,6 @@ export function GuidedTour({
           <Icon name="x" className="size-4" />
         </button>
       </div>,
-      document.body,
     );
   }
 
@@ -408,7 +461,7 @@ export function GuidedTour({
   // Keep the card clear of the highlight: above it when the target sits low.
   const targetIsLow = rect ? rect.top > window.innerHeight / 2 : false;
 
-  return createPortal(
+  return portal(
     /*
       Click-through by default. This layer spans the screen so the dimming can,
       and it used to swallow every tap with it — including taps on the very tab
@@ -544,7 +597,6 @@ export function GuidedTour({
         )}
       </div>
     </div>,
-    document.body,
   );
 }
 

@@ -35,6 +35,8 @@ export type RentOptions = {
    * face to face, so it is confirmed and the money is a separate matter.
    */
   collectDeposit?: boolean;
+  /** One week of a standing booking (RentalSeries). */
+  seriesId?: string | null;
   now?: Date;
 };
 
@@ -76,7 +78,11 @@ export async function rentSpace(
     counter, where someone is standing there asking for the next hour — so a
     staff booking sees the courts as they actually are.
   */
-  const asSeenBy = online ? studio : { ...studio, minNoticeMinutes: 0 };
+  /*
+    Nor is how far ahead the page opens: a standing booking is written weeks
+    ahead, and the counter may take next month's tournament today.
+  */
+  const asSeenBy = online ? studio : { ...studio, minNoticeMinutes: 0, bookingOpensDaysAhead: 400 };
 
   return db.$transaction(async (tx) => {
     const found = await venueAvailabilityQuery(
@@ -188,6 +194,7 @@ export async function rentSpace(
         holdExpiresAt: pending ? new Date(now.getTime() + studio.holdMinutes * MINUTE) : null,
         manageTokenHash: hashToken(manageToken),
         notes: opts.notes || null,
+        seriesId: opts.seriesId ?? null,
       },
     });
 

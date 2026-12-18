@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { db } from "@/lib/db";
 import { cn } from "@/lib/cn";
 import { accentVars } from "@/lib/color";
+import { mascotVars } from "@/components/brand";
 import { initials } from "@/lib/initials";
 import { isOn } from "@/lib/flags";
 import { rewardLabel } from "@/lib/loyalty";
@@ -299,7 +300,7 @@ export async function BusinessPage({
   const after = sections.filter((k) => k !== "today");
 
   return (
-    <div className={cn("accent-scope page-font flex min-h-dvh flex-col", elegant.variable)} style={{ ...accentVars(studio.accentColor), ...fontStyle }}>
+    <div className={cn("accent-scope page-font flex min-h-dvh flex-col", elegant.variable)} style={{ ...accentVars(studio.accentColor), ...mascotVars(vertical), ...fontStyle }}>
       {hero && (
         <>
           <div data-page-extra>{hero}</div>
