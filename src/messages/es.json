@@ -69,7 +69,8 @@
     "appointmentsAgenda": "Turnos",
     "groupAPPOINTMENTS": "Turnos",
     "groupCLASSES": "Clases",
-    "groupVENUES": "Canchas"
+    "groupVENUES": "Canchas",
+    "day": "Día"
   },
   "auth": {
     "loginTitle": "Iniciar sesión",
@@ -2099,5 +2100,19 @@
     "trial": "Reservar una clase de prueba",
     "signIn": "Ya tengo cuenta: entrar",
     "classesHint": "Para reservar tus clases entrá con tu cuenta. Si es tu primera vez, empezá con una clase de prueba."
+  },
+  "day": {
+    "title": "Tu día",
+    "subtitle": "Turnos, clases y canchas, por persona y por cancha.",
+    "all": "Todo",
+    "free": "Libre",
+    "empty": "Nada para este día.",
+    "unassigned": "Sin asignar",
+    "prev": "Día anterior",
+    "next": "Día siguiente",
+    "today": "Volver a hoy",
+    "kindAPPOINTMENTS": "Turno",
+    "kindCLASSES": "Clase",
+    "kindVENUES": "Cancha"
   }
 }

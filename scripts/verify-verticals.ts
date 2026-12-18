@@ -114,6 +114,22 @@ async function main() {
   check("flag on: the hour she teaches is not offered", await setUp(MIXED, true), ["09:00", "11:00"]);
   const on = await db.studio.findUniqueOrThrow({ where: { slug: MIXED } });
   check("flag on: offers both", [await offersNow(on, "CLASSES"), await offersNow(on, "VENUES"), await isMixedNow(on)], [true, false, true]);
+  // An appointment already at the hour of her class: the class is flagged, nothing is moved.
+  const { classClashes } = await import("../src/lib/clashes");
+  const pro = await db.user.findFirstOrThrow({ where: { studioId: on.id, role: "INSTRUCTOR" } });
+  const svc0 = await db.service.findFirstOrThrow({ where: { studioId: on.id } });
+  const client0 = await db.user.create({ data: { studioId: on.id, name: "Ana", role: "STUDENT", studentProfile: { create: {} } }, include: { studentProfile: true } });
+  await db.appointment.create({
+    data: {
+      studioId: on.id, staffId: pro.id, clientId: client0.studentProfile!.id, serviceId: svc0.id, serviceName: "Masaje",
+      startsAt: tenAm, endsAt: new Date(tenAm.getTime() + 3_600_000), blockedUntil: new Date(tenAm.getTime() + 3_600_000),
+      priceCents: 100_000, manageTokenHash: `verify-verticals-${Date.now()}`,
+    },
+  });
+  check("flag on: a class at the hour of her appointment is flagged", (await classClashes(on, {})).count, 1);
+  await db.featureFlag.update({ where: { key: "mixed" }, data: { mode: "OFF" } });
+  check("flag off: nothing is flagged", (await classClashes(on, {})).count, 0);
+
   await db.featureFlag.update({ where: { key: "mixed" }, data: { mode: "SOME" } });
   await db.studio.update({ where: { id: on.id }, data: { extras: ["mixed"] } });
   check("flag for chosen, chosen: offers both", await offersNow({ ...on, extras: ["mixed"] }, "CLASSES"), true);

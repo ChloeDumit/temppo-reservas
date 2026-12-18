@@ -152,6 +152,14 @@ export function navFor(role: Role, vertical: Vertical = "CLASSES", extra: Vertic
       more.push({ ...item, label: EXTRA_LABEL[item.href] ?? item.label, group: role === "STUDENT" ? undefined : v });
     }
   }
+  /*
+    With more than one product, the day of all of them in one view comes
+    right after home: who is busy with what, and every court.
+  */
+  if (more.length && role !== "STUDENT") {
+    const home = own.findIndex((i) => i.href === "/dashboard");
+    own.splice(home + 1, 0, { href: "/day", label: "day", icon: "calendar" });
+  }
   return [...own, ...more];
 }
 

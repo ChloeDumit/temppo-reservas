@@ -69,7 +69,8 @@
     "appointmentsAgenda": "Appointments",
     "groupAPPOINTMENTS": "Appointments",
     "groupCLASSES": "Classes",
-    "groupVENUES": "Courts"
+    "groupVENUES": "Courts",
+    "day": "Day"
   },
   "auth": {
     "loginTitle": "Log in",
@@ -2099,5 +2100,19 @@
     "trial": "Book a trial class",
     "signIn": "I have an account: sign in",
     "classesHint": "Sign in with your account to book your classes. First time? Start with a trial class."
+  },
+  "day": {
+    "title": "Your day",
+    "subtitle": "Appointments, classes and courts, by person and by court.",
+    "all": "All",
+    "free": "Free",
+    "empty": "Nothing on this day.",
+    "unassigned": "Unassigned",
+    "prev": "Previous day",
+    "next": "Next day",
+    "today": "Back to today",
+    "kindAPPOINTMENTS": "Appt.",
+    "kindCLASSES": "Class",
+    "kindVENUES": "Court"
   }
 }
