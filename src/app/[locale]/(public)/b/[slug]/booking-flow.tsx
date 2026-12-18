@@ -131,6 +131,15 @@ export function BookingFlow({
   const firstStep = (at: string | null): Step =>
     services.length > 1 ? "service" : prosAt(at).length > 1 ? "staff" : "service";
   const [step, setStep] = useState<Step>(multi ? "location" : firstStep(null));
+  // Past the first screen she is booking: the page around the flow steps aside.
+  const booking = step !== (multi ? "location" : firstStep(null));
+  useEffect(() => {
+    const root = document.documentElement;
+    if (!booking) return root.removeAttribute("data-booking");
+    root.setAttribute("data-booking", "");
+    document.getElementById("reservar")?.scrollIntoView({ block: "start" });
+    return () => root.removeAttribute("data-booking");
+  }, [booking]);
   const [locationId, setLocationId] = useState<string | null>(null);
   const location = locations.find((l) => l.id === locationId) ?? null;
   const worksHere = (id: string) => worksAt(id, locationId);
@@ -515,7 +524,7 @@ export function BookingFlow({
               type="button"
               disabled={!picked}
               onClick={() => picked && pickService(picked)}
-              className="pressable sticky bottom-4 w-full rounded-full bg-accent px-5 py-3 font-medium text-white shadow-[var(--shadow-soft)] disabled:opacity-50"
+              className="pressable w-full rounded-full bg-accent px-5 py-3 font-medium text-white shadow-[var(--shadow-soft)] disabled:opacity-50"
             >
               {picked ? t("continue") : t("pickServiceFirst")}
             </button>
