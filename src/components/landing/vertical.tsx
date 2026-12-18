@@ -3,7 +3,8 @@ import { Link } from "@/i18n/navigation";
 import { Icon } from "@/components/app/icon";
 import { buttonClass } from "@/components/ui/button";
 import { whatsappLink } from "@/lib/payment-code";
-import { PAID_PLANS, PLATFORM_CURRENCY } from "@/lib/billing/plans";
+import { PAID_PLANS, PLAN_LAUNCH_PRICE_CENTS, PLATFORM_CURRENCY } from "@/lib/billing/plans";
+import { LAUNCH_LOCK_MONTHS, LAUNCH_SPOTS } from "@/lib/brand/pricing";
 import { planPrices } from "@/lib/billing";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/cn";
@@ -45,6 +46,7 @@ export async function VerticalLanding({ kind }: { kind: Kind }) {
       plan,
       name: tb(`plan.${plan}`),
       price: formatMoney(prices[plan], PLATFORM_CURRENCY, locale),
+      launchPrice: formatMoney(PLAN_LAUNCH_PRICE_CENTS[plan], PLATFORM_CURRENCY, locale),
       featured: plan === "STUDIO",
       limits: [
         { label: tm(`limit${limitKey}`), value: tm(`${key}${limitKey}`) },
@@ -134,6 +136,9 @@ export async function VerticalLanding({ kind }: { kind: Kind }) {
           <Eyebrow>{t("pricesEyebrow")}</Eyebrow>
           <H2 className="mt-3">{t("pricesTitle")}</H2>
           <p className="mt-4 max-w-xl text-lg text-ink-soft">{t("pricesSubtitle")}</p>
+          <p className="mt-5 inline-block rounded-full bg-sun px-4 py-1.5 text-sm font-bold text-ink">
+            {tm("launchBadge", { spots: LAUNCH_SPOTS, months: LAUNCH_LOCK_MONTHS })}
+          </p>
           <div className="mt-10 grid gap-4 lg:grid-cols-3">
             {tiers.map((tier) => (
               <article
@@ -147,8 +152,9 @@ export async function VerticalLanding({ kind }: { kind: Kind }) {
                   {tier.featured ? tm("mostChosen") : "\u00a0"}
                 </p>
                 <h3 className="mt-2 font-display text-2xl font-extrabold">{tier.name}</h3>
-                <p className="mt-4 flex items-baseline gap-1.5 whitespace-nowrap">
-                  <span className="font-display text-5xl font-extrabold tabular-nums">{tier.price}</span>
+                <p className={cn("mt-4 text-sm line-through tabular-nums", tier.featured ? "text-paper/50" : "text-muted")}>{tier.price}</p>
+                <p className="flex items-baseline gap-1.5 whitespace-nowrap">
+                  <span className="font-display text-5xl font-extrabold tabular-nums">{tier.launchPrice}</span>
                   <span className={cn("text-sm", tier.featured ? "text-paper/60" : "text-muted")}>{t("perMonth")}</span>
                 </p>
                 <dl className={cn("mt-6 flex-1 space-y-2.5 text-[15px]", tier.featured ? "text-paper/85" : "text-ink-soft")}>

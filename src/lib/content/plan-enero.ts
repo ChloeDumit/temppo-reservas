@@ -162,6 +162,18 @@ export const PLAN_ENERO: PlanItem[] = [
     ]),
   },
   {
+    title: "Carrusel · Cuánto sale Temppo para clases",
+    kind: "CAROUSEL",
+    date: "2026-12-29",
+    time: "19:30",
+    caption: `Cuánto sale Temppo para estudios de clases 👇\n\nEsencial $690 · hasta 100 alumnos\nEstudio $1.390 · hasta 300 alumnos\nRed $2.490 · sin límite y varias sedes\n\nTodas las funciones en los tres planes, sin costo por alumno ni comisión por reserva. Precio de lanzamiento congelado 12 meses para los primeros 50 negocios.\n\n${CTA}\n\n${TAGS_CLASES}`,
+    notes: brief([
+      "PARA: clases · 5 placas, naranja",
+      "1. «¿Cuánto sale Temppo?» 2–4. Un plan por placa, con el precio regular tachado (990 / 1.990 / 3.490). 5. Precio congelado 12 meses + link",
+      "Precios aprobados por Chloe el 18/12: 690 / 1.390 / 2.490 de lanzamiento.",
+    ]),
+  },
+  {
     title: "Post · Tu negocio, reservado solo",
     kind: "POST",
     date: "2026-12-30",
@@ -210,6 +222,18 @@ export const PLAN_ENERO: PlanItem[] = [
       "GANCHO: «Esto era una planilla de Excel.»",
       "Tres pantallas, 4 s cada una: pack con clases restantes · cupos fijos de la semana · QR de asistencia",
       "Cierre naranja.",
+    ]),
+  },
+  {
+    title: "Carrusel · Cuánto sale Temppo para canchas",
+    kind: "CAROUSEL",
+    date: "2027-01-05",
+    time: "19:30",
+    caption: `Cuánto sale Temppo para clubes y espacios por hora 👇\n\nEsencial $690 · hasta 4 canchas o salones\nEstudio $1.390 · hasta 10\nRed $2.490 · sin límite y varias sedes\n\nTodas las funciones en los tres planes y sin comisión por reserva: pagás lo mismo con 10 que con 300. Precio de lanzamiento congelado 12 meses para los primeros 50 negocios.\n\n${CTA}\n\n${TAGS_CANCHAS}`,
+    notes: brief([
+      "PARA: canchas y espacios · 5 placas, verde",
+      "1. «¿Cuánto sale Temppo?» 2–4. Un plan por placa, con el precio regular tachado (990 / 1.990 / 3.490). 5. Precio congelado 12 meses + link",
+      "Precios aprobados por Chloe el 18/12: 690 / 1.390 / 2.490 de lanzamiento.",
     ]),
   },
   {

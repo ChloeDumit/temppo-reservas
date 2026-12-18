@@ -600,6 +600,7 @@
     "networkAppointments": "sin límite",
     "networkLocations": "varias",
     "mostChosen": "El más elegido",
+    "launchBadge": "Precio de lanzamiento: los primeros {spots} negocios lo mantienen {months} meses",
     "faq5Q": "¿El precio sube si tengo más alumnos?",
     "faq5A": "Dentro de tu plan, no: pagás lo mismo con 20 que con 300. Si lo superás te avisamos para pasar al siguiente, nunca te bloqueamos una reserva.",
     "stat1Value": "0%",
