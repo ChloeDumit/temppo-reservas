@@ -10,7 +10,7 @@ import { priceRange } from "@/lib/venues/pricing";
 import { depositFor } from "@/lib/appointments/deposit";
 import { BrandFooter } from "@/components/brand-footer";
 import { RentalFlow, type FlowSpace } from "./rental-flow";
-import { offers } from "@/lib/verticals";
+import { offersNow } from "@/lib/verticals-server";
 
 export async function generateMetadata({
   params,
@@ -37,7 +37,7 @@ export default async function RentPage({
   setRequestLocale(locale);
 
   const studio = await db.studio.findUnique({ where: { slug } });
-  if (!studio || !offers(studio, "VENUES") || studio.suspendedAt) notFound();
+  if (!studio || !(await offersNow(studio, "VENUES")) || studio.suspendedAt) notFound();
 
   const t = await getTranslations("rentPublic");
 

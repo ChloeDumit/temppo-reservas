@@ -10,7 +10,7 @@ import { renewExpiringMercadoPagoTokens } from "@/lib/payments/mercadopago-oauth
 import { publishDueContent } from "@/lib/content/instagram";
 import { remindManualContent, watchInstagramToken } from "@/lib/content/reminders";
 import { sendBillingReminders } from "@/lib/billing/beauty-server";
-import { offers } from "@/lib/verticals";
+import { offersNow } from "@/lib/verticals-server";
 
 /**
  * Sends the pre-class reminder for every studio whose window has arrived.
@@ -35,7 +35,7 @@ export async function sendDueReminders(now = new Date()) {
       offer more than one, so these do not stop at the first match: a salon
       that also runs classes needs its holds released and its classes kept.
     */
-    if (offers(studio, "APPOINTMENTS")) {
+    if (await offersNow(studio, "APPOINTMENTS")) {
       appointments.expired += await expireHolds(studio, now);
       appointments.completed += await closePastAppointments(studio, now);
       appointments.reminded += await sendAppointmentReminders(studio, now);
@@ -47,12 +47,12 @@ export async function sendDueReminders(now = new Date()) {
       held for a seña nobody paid — those come back here, so the slot is free
       and the club is not shown a booking that is not one.
     */
-    if (offers(studio, "VENUES")) {
+    if (await offersNow(studio, "VENUES")) {
       rentals.expired += await expireRentalHolds(studio.id, now);
     }
 
     // Appointment and court businesses have no classes, waitlists or birthdays to keep.
-    if (!offers(studio, "CLASSES")) continue;
+    if (!(await offersNow(studio, "CLASSES"))) continue;
 
     /*
       Keep every studio calendar current here rather than on page views. This

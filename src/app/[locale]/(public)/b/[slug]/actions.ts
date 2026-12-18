@@ -15,11 +15,11 @@ import { startDepositCheckout, submitDepositTransfer } from "@/lib/appointments/
 import { manageUrlFor, notifyBooked } from "@/lib/appointments/notify";
 import { bookingLocation } from "@/lib/locations";
 import { checkCoupon, couponProblemText } from "@/lib/coupons";
-import { offers } from "@/lib/verticals";
+import { offersNow } from "@/lib/verticals-server";
 
 async function bookableStudio(slug: string) {
   const studio = await db.studio.findUnique({ where: { slug } });
-  if (!studio || !offers(studio, "APPOINTMENTS") || studio.suspendedAt) return null;
+  if (!studio || !(await offersNow(studio, "APPOINTMENTS")) || studio.suspendedAt) return null;
   return studio;
 }
 

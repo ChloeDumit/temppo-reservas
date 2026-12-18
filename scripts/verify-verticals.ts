@@ -2,7 +2,7 @@
  * One business, several products: what it offers, rows from before the list
  * existed, and a professional who teaches a class not being offered for an
  * appointment at the same hour — while a business without classes is offered
- * exactly what it was before.
+ * exactly what it was before. All of it behind the "mixed" feature flag.
  * Run with: npx tsx scripts/verify-verticals.ts
  */
 import "dotenv/config";
@@ -95,8 +95,31 @@ async function main() {
     return slots.slots.map((s) => new Date(s.start.getTime() - 3 * 3_600_000).toISOString().slice(11, 16));
   }
 
+  const { offersNow, isMixedNow } = await import("../src/lib/verticals-server");
+  const before = await db.featureFlag.findUnique({ where: { key: "mixed" } });
+
+  // Flag off (its default): a mixed business behaves as its main product alone.
+  await db.featureFlag.deleteMany({ where: { key: "mixed" } });
   check("turnos only: every hour of her shift is offered", await setUp(SOLO, false), ["09:00", "10:00", "11:00"]);
-  check("turnos + clases: the hour she teaches is not", await setUp(MIXED, true), ["09:00", "11:00"]);
+  check("flag off: turnos + clases still offers every hour", await setUp(MIXED, true), ["09:00", "10:00", "11:00"]);
+  const mixed = await db.studio.findUniqueOrThrow({ where: { slug: MIXED } });
+  check("flag off: offers only its main product", [await offersNow(mixed, "APPOINTMENTS"), await offersNow(mixed, "CLASSES"), await isMixedNow(mixed)], [true, false, false]);
+
+  // Chosen businesses: only the ones listed in extras.
+  await db.featureFlag.create({ data: { key: "mixed", mode: "SOME" } });
+  check("flag for chosen, not chosen: still its main product only", await offersNow(mixed, "CLASSES"), false);
+  await db.studio.update({ where: { id: mixed.id }, data: { extras: { push: "mixed" } } });
+  await db.studio.deleteMany({ where: { slug: MIXED } });
+  await db.featureFlag.update({ where: { key: "mixed" }, data: { mode: "ALL" } });
+  check("flag on: the hour she teaches is not offered", await setUp(MIXED, true), ["09:00", "11:00"]);
+  const on = await db.studio.findUniqueOrThrow({ where: { slug: MIXED } });
+  check("flag on: offers both", [await offersNow(on, "CLASSES"), await offersNow(on, "VENUES"), await isMixedNow(on)], [true, false, true]);
+  await db.featureFlag.update({ where: { key: "mixed" }, data: { mode: "SOME" } });
+  await db.studio.update({ where: { id: on.id }, data: { extras: ["mixed"] } });
+  check("flag for chosen, chosen: offers both", await offersNow({ ...on, extras: ["mixed"] }, "CLASSES"), true);
+
+  await db.featureFlag.deleteMany({ where: { key: "mixed" } });
+  if (before) await db.featureFlag.create({ data: before });
 
   await db.studio.deleteMany({ where: { slug: { in: [MIXED, SOLO] } } });
   console.log(`\n${passed} passed, ${failed} failed`);
