@@ -1220,7 +1220,16 @@
     "selfMessage": "My {service} appointment: {url}",
     "confirmMove": "Move to {time}",
     "mpSurcharge": "Mercado Pago adds a {fee} fee: you pay {total}.",
-    "where": "Where"
+    "where": "Where",
+    "celebrateTitle": "You're all set, {name}!",
+    "celebrateSub": "Your appointment is booked. See you there.",
+    "almostTitle": "Almost there, {name}!",
+    "almostSub": "Your spot is held. Pay the deposit to confirm it.",
+    "withName": "with {name}",
+    "addToCalendar": "Add to calendar",
+    "googleCalendar": "Use Google Calendar? Add it here",
+    "saveOnWhatsapp": "To my WhatsApp",
+    "writeOnWhatsapp": "Message us"
   },
   "agenda": {
     "title": "Agenda",
@@ -1499,7 +1508,16 @@
     "hiddenWidgets": "Hidden — tap to show again",
     "depositsWidget": "Pending deposits",
     "earned": "Earned this month",
-    "earnedHint": "{count, plural, one {# appointment} other {# appointments}} · see detail"
+    "earnedHint": "{count, plural, one {# appointment} other {# appointments}} · see detail",
+    "dayEyebrow": "Your day",
+    "dayHeadline": "{count, plural, =0 {No appointments today} one {Today: # appointment} other {Today: # appointments}}",
+    "classHeadline": "{count, plural, =0 {No classes today} one {Today: # class} other {Today: # classes}}",
+    "rentalHeadline": "{count, plural, =0 {No bookings today} one {Today: # booking} other {Today: # bookings}}",
+    "dayDoneSub": "Today is all done. Nice work!",
+    "dayEmptySub": "A good day to share your link.",
+    "spots": "{booked} of {capacity} spots",
+    "openList": "See the list",
+    "openSchedule": "See schedule"
   },
   "inbox": {
     "label": "Notifications",

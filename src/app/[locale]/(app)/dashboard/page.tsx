@@ -10,9 +10,9 @@ import { addDays, formatTime, startOfDayInZone, startOfMonthInZone } from "@/lib
 import { currentLocationId, locationScope } from "@/lib/locations";
 import { formatMoney } from "@/lib/money";
 import { Card } from "@/components/ui/card";
-import { RingMeter } from "@/components/ui/meter";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState, SectionLabel } from "@/components/ui/page-header";
+import { DayCard, dayCardButton } from "@/components/app/day-card";
 
 export default async function DashboardPage({
   params,
@@ -31,6 +31,7 @@ export default async function DashboardPage({
   const t = await getTranslations("dashboard");
   const ts = await getTranslations("schedule");
   const tb = await getTranslations("billing");
+  const th = await getTranslations("home");
 
   // Keep the calendar filled without a cron job.
   await ensureInstances(studio);
@@ -199,55 +200,47 @@ export default async function DashboardPage({
         The day comes first. A studio owner opening this between classes wants
         one question answered — what is happening now — not a wall of metrics.
       */}
-      <section className="card-feature mb-4 px-5 py-5">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent-ink/60">
-          {todayLabel}
-        </p>
-        <h1 className="mt-1 text-[26px] leading-tight text-ink sm:text-3xl">
+      <div className="mb-4">
+        <p className="text-sm text-muted">{todayLabel.replace(/^./, (c) => c.toUpperCase())}</p>
+        <h1 className="text-[28px] font-extrabold leading-[1.1] tracking-tight text-ink sm:text-4xl">
           {t("greeting", { name: user.name.split(" ")[0] })}
         </h1>
+      </div>
 
-        {focus ? (
-          <Link
-            href={`/schedule/${focus.id}`}
-            className="pressable mt-4 flex items-center gap-4 rounded-[var(--radius-lg)] bg-surface px-4 py-3.5 shadow-soft"
-          >
-            <span
-              className="h-11 w-1.5 shrink-0 rounded-full"
-              style={{ backgroundColor: focus.colorHex }}
-              aria-hidden
-            />
-            <span className="min-w-0 flex-1">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-accent">
-                {current ? t("happeningNow") : t("nextUp")}
-              </span>
-              <span className="mt-0.5 flex flex-wrap items-baseline gap-x-2">
-                <span className="font-display text-2xl font-semibold tabular-nums text-ink">
-                  {formatTime(focus.startsAt, studio.timezone, locale)}
-                </span>
-                <span className="truncate text-[15px] text-ink">{focus.name}</span>
-              </span>
-              <span className="mt-0.5 block truncate text-xs text-muted">
-                {focus.instructor?.user.name ?? ts("unassigned")}
-              </span>
-            </span>
-            <RingMeter filled={focus._count.bookings} total={focus.capacity} size={48} />
-          </Link>
-        ) : (
-          <p className="mt-4 rounded-[var(--radius-lg)] bg-surface px-4 py-4 text-sm text-muted shadow-soft">
-            {t("noClassesTodayCalm")}
-          </p>
-        )}
-
-        <p className="mt-3 text-xs text-accent-ink/70">
-          {todayClasses.length === 1
-            ? t("oneClassToday")
-            : t("classesToday", { count: todayClasses.length })}
-          {studio.plan === "TRIAL" && trialDaysLeft !== null
-            ? ` · ${t("trialBanner", { days: trialDaysLeft })}`
-            : ""}
-        </p>
-      </section>
+      <DayCard
+        eyebrow={th("dayEyebrow")}
+        headline={th("classHeadline", { count: todayClasses.length })}
+        sub={[
+          focus ? null : todayClasses.length ? th("dayDoneSub") : t("noClassesTodayCalm"),
+          studio.plan === "TRIAL" && trialDaysLeft !== null ? t("trialBanner", { days: trialDaysLeft }) : null,
+        ]
+          .filter(Boolean)
+          .join(" · ") || undefined}
+        next={
+          focus
+            ? {
+                time: formatTime(focus.startsAt, studio.timezone, locale),
+                title: focus.name,
+                detail: [
+                  focus.instructor?.user.name ?? ts("unassigned"),
+                  th("spots", { booked: focus._count.bookings, capacity: focus.capacity }),
+                ].join(" · "),
+                badge: current ? th("now") : th("next"),
+              }
+            : null
+        }
+        action={
+          focus ? (
+            <Link href={`/schedule/${focus.id}`} className={dayCardButton}>
+              {th("openList")} →
+            </Link>
+          ) : (
+            <Link href="/schedule" className={dayCardButton}>
+              {th("openSchedule")} →
+            </Link>
+          )
+        }
+      />
 
       {/* Only appears when something actually needs doing. */}
       {attention.length > 0 && (
@@ -295,7 +288,7 @@ export default async function DashboardPage({
       <section className={`mb-4 grid gap-3 ${manages ? "grid-cols-2" : "grid-cols-1"}`}>
         <Link href="/students" className="pressable card px-4 py-3.5">
           <p className="text-[11px] uppercase tracking-wider text-muted">{t("studentsShort")}</p>
-          <p className="mt-1 font-display text-2xl font-semibold tabular-nums text-ink">
+          <p className="mt-1 font-display text-[32px] font-extrabold leading-tight tracking-tight tabular-nums text-ink sm:text-4xl">
             {activeStudents}
           </p>
         </Link>
@@ -303,7 +296,9 @@ export default async function DashboardPage({
           <Link href="/reports" className="pressable card px-4 py-3.5">
             <p className="text-[11px] uppercase tracking-wider text-muted">{t("balanceShort")}</p>
             <p
-              className={`mt-1 font-display text-2xl font-semibold tabular-nums ${
+              className={`mt-1 whitespace-nowrap font-display font-extrabold leading-tight tracking-tight tabular-nums ${
+                money(net).length > 7 ? "text-[22px] sm:text-[28px]" : "text-[32px] sm:text-4xl"
+              } ${
                 net >= 0 ? "text-positive" : "text-critical"
               }`}
             >

@@ -1220,7 +1220,16 @@
     "selfMessage": "Mi turno de {service}: {url}",
     "confirmMove": "Pasar a {time}",
     "mpSurcharge": "Con Mercado Pago se suman {fee} de comisión: pagás {total}.",
-    "where": "Dónde"
+    "where": "Dónde",
+    "celebrateTitle": "¡Listo, {name}!",
+    "celebrateSub": "Tu turno quedó reservado. Te esperamos.",
+    "almostTitle": "¡Casi listo, {name}!",
+    "almostSub": "Te guardamos el lugar. Solo falta la seña para confirmarlo.",
+    "withName": "con {name}",
+    "addToCalendar": "Al calendario",
+    "googleCalendar": "¿Usás Google Calendar? Agregalo acá",
+    "saveOnWhatsapp": "A mi WhatsApp",
+    "writeOnWhatsapp": "Escribinos"
   },
   "agenda": {
     "title": "Agenda",
@@ -1499,7 +1508,16 @@
     "hiddenWidgets": "Ocultos — tocá para volver a mostrarlos",
     "depositsWidget": "Señas pendientes",
     "earned": "Ganaste este mes",
-    "earnedHint": "{count, plural, one {# turno} other {# turnos}} · ver detalle"
+    "earnedHint": "{count, plural, one {# turno} other {# turnos}} · ver detalle",
+    "dayEyebrow": "Tu día",
+    "dayHeadline": "{count, plural, =0 {Hoy no tenés turnos} one {Hoy: # turno} other {Hoy: # turnos}}",
+    "classHeadline": "{count, plural, =0 {Hoy no hay clases} one {Hoy: # clase} other {Hoy: # clases}}",
+    "rentalHeadline": "{count, plural, =0 {Hoy no hay reservas} one {Hoy: # reserva} other {Hoy: # reservas}}",
+    "dayDoneSub": "Ya pasó todo lo de hoy. ¡Bien ahí!",
+    "dayEmptySub": "Buen día para compartir tu link.",
+    "spots": "{booked} de {capacity} lugares",
+    "openList": "Ver la lista",
+    "openSchedule": "Ver horario"
   },
   "inbox": {
     "label": "Notificaciones",

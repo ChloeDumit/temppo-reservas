@@ -120,11 +120,14 @@ export function MobileTabBar({
                 aria-current={active ? "page" : undefined}
                 data-tour={`tab:${item.href}`}
                 className={cn(
-                  "pressable flex flex-1 flex-col items-center gap-1 pt-2.5 text-[10px] font-medium",
-                  active ? "text-accent" : "text-muted",
+                  "pressable flex min-w-0 flex-1 flex-col items-center gap-0.5 pt-2 text-[10px]",
+                  active ? "font-bold text-ink" : "font-medium text-muted",
                 )}
               >
-                <Icon name={item.icon} className="size-6" />
+                {/* The section you are in sits in a pill of the business colour. */}
+                <span className={cn("flex h-8 w-12 items-center justify-center rounded-full transition-colors", active && "bg-accent-soft text-accent")}>
+                  <Icon name={item.icon} className="size-[22px]" />
+                </span>
                 <span className="max-w-full truncate px-0.5">{t(item.label)}</span>
               </Link>
             );
@@ -142,11 +145,13 @@ export function MobileTabBar({
             aria-expanded={moreOpen}
             data-tour="tab:more"
             className={cn(
-              "pressable flex flex-1 flex-col items-center gap-1 pt-2.5 text-[10px] font-medium",
-              overflowActive ? "text-accent" : "text-muted",
+              "pressable flex min-w-0 flex-1 flex-col items-center gap-0.5 pt-2 text-[10px]",
+              overflowActive ? "font-bold text-ink" : "font-medium text-muted",
             )}
           >
-            <Icon name={hasOverflow ? "more" : "users"} className="size-6" />
+            <span className={cn("flex h-8 w-12 items-center justify-center rounded-full transition-colors", overflowActive && "bg-accent-soft text-accent")}>
+              <Icon name={hasOverflow ? "more" : "users"} className="size-[22px]" />
+            </span>
             <span>{hasOverflow ? t("more") : t("account")}</span>
           </button>
         </div>
