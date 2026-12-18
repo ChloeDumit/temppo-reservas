@@ -14,7 +14,7 @@ import { BusinessAbout } from "@/components/app/business-about";
 import { Icon } from "@/components/app/icon";
 import { elegant } from "./fonts";
 
-export type PageOffer = { name: string; detail: string | null; price: string };
+export type PageOffer = { name: string; detail: string | null; price: string; /** Where tapping it leads: the flow, with it already chosen. */ href?: string };
 export type PageStaff = { id: string; name: string; photoUrl: string | null };
 
 /**
@@ -48,7 +48,7 @@ export async function BusinessPage({
   offers?: PageOffer[];
   staff?: PageStaff[];
   /** The next free times today, for one service. */
-  today?: { service: string; times: string[] } | null;
+  today?: { service: string; times: { label: string; href: string }[] } | null;
   width?: "md" | "lg";
   /** A heading over the flow when the style's header replaces the page's own. */
   flowTitle?: { title: string; subtitle?: string };
@@ -189,7 +189,7 @@ export async function BusinessPage({
             <ul className="space-y-2">
               {offers.slice(0, 4).map((o) => (
                 <li key={o.name}>
-                  <a href="#reservar" className="flex items-center gap-3 rounded-[var(--radius-lg)] border border-line bg-surface p-3 hover:border-line-strong">
+                  <a href={o.href ?? "#reservar"} className="flex items-center gap-3 rounded-[var(--radius-lg)] border border-line bg-surface p-3 hover:border-line-strong">
                     <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-accent-soft font-display text-lg font-bold text-accent" aria-hidden>
                       {o.name.slice(0, 1).toUpperCase()}
                     </span>
@@ -213,9 +213,9 @@ export async function BusinessPage({
             <p className="-mt-1 mb-3 text-[13px] text-muted">{t("todayFor", { service: today.service })}</p>
             <ul className="grid grid-cols-3 gap-2">
               {today.times.map((time) => (
-                <li key={time}>
-                  <a href="#reservar" className="flex h-12 items-center justify-center rounded-2xl border-2 border-ink bg-surface text-[17px] font-bold tabular-nums hover:bg-accent-soft">
-                    {time}
+                <li key={time.href}>
+                  <a href={time.href} className="flex h-12 items-center justify-center rounded-2xl border-2 border-ink bg-surface text-[17px] font-bold tabular-nums hover:bg-accent-soft">
+                    {time.label}
                   </a>
                 </li>
               ))}

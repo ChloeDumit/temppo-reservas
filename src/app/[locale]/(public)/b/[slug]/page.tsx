@@ -103,6 +103,7 @@ export default async function BookPage({ params }: { params: Promise<{ locale: s
         name: s.name,
         detail: durationLabel(s.durationMin),
         price: formatMoney(s.priceCents, studio.currency, locale),
+        href: `#reservar:s=${s.id}`,
       }))}
       staff={staff}
       today={pick && todayTimes ? { service: pick.name, times: todayTimes } : null}
@@ -171,5 +172,8 @@ async function freeToday(
   if (!found) return null;
   const day = findSlots(found.query).find((d) => d.date === today);
   const fmt = new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "es-UY", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: studio.timezone });
-  return (day?.slots ?? []).slice(0, 6).map((slot) => fmt.format(slot.start));
+  return (day?.slots ?? []).slice(0, 6).map((slot) => ({
+    label: fmt.format(slot.start),
+    href: `#reservar:s=${serviceId}&t=${encodeURIComponent(slot.start.toISOString())}`,
+  }));
 }
