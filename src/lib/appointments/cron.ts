@@ -235,11 +235,11 @@ export async function sendRebookNudges(studio: CronStudio, now: Date) {
     subject:
       studio.locale === "en"
         ? `${nudge.length} client(s) due to come back`
-        : `${nudge.length === 1 ? "1 clienta para invitar" : `${nudge.length} clientas para invitar`} a volver`,
+        : `${nudge.length === 1 ? "1 cliente para invitar" : `${nudge.length} clientes para invitar`} a volver`,
     body:
       (studio.locale === "en"
         ? "These clients are due for their next visit and haven't booked. Tap to send a WhatsApp from your phone:\n\n"
-        : "A estas clientas ya les toca volver y no reservaron. Tocá para mandarles un WhatsApp desde tu celular:\n\n") +
+        : "A estos clientes ya les toca volver y no reservaron. Tocá para mandarles un WhatsApp desde tu celular:\n\n") +
       lines.join("\n"),
     relatedType: "Studio",
     relatedId: studio.id,

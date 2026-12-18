@@ -52,7 +52,7 @@ export default async function CouponsPage({
     <>
       <PageHeader
         title="Cupones"
-        description={`Códigos de descuento para tus clientas: los escriben al ${beauty ? "reservar un servicio" : "comprar un pack"}.`}
+        description={`Códigos de descuento para tus clientes: los escriben al ${beauty ? "reservar un servicio" : "comprar un pack"}.`}
       />
       {m && <p className="mb-4 rounded-[var(--radius-md)] bg-accent-soft px-4 py-3 text-sm text-accent-ink">{m}</p>}
 

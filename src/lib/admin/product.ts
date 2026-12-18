@@ -19,8 +19,8 @@ export async function getAdminProduct(): Promise<AdminProduct> {
 }
 
 export const PRODUCT_LABEL: Record<AdminProduct, string> = {
-  temppo: "TEMPPO Reservas",
-  beauty: "Temppo Beauty",
+  temppo: "Clases y canchas",
+  beauty: "Turnos",
 };
 
 /**

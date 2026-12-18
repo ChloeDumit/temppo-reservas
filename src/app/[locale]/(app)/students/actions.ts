@@ -221,8 +221,8 @@ export async function saveStudentAction(
         studioId: user.studioId,
         to: created.email,
         template: "student_invite",
-        subject: `${user.studio.name} — TEMPPO Reservas`,
-        body: `Hola ${created.name},\n\n${user.studio.name} te dio de alta en TEMPPO Reservas. Desde acá podés reservar tus clases, ver tus packs y tu historial.\n\nEntrá acá: ${base}/api/auth/magic?token=${token}&locale=${user.studio.locale}`,
+        subject: `${user.studio.name} — Temppo`,
+        body: `Hola ${created.name},\n\n${user.studio.name} te dio de alta en Temppo. Desde acá podés reservar tus clases, ver tus packs y tu historial.\n\nEntrá acá: ${base}/api/auth/magic?token=${token}&locale=${user.studio.locale}`,
         relatedType: "User",
         relatedId: created.id,
       });

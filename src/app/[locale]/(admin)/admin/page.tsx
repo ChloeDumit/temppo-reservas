@@ -91,7 +91,7 @@ export default async function AdminStudiosPage({
   const stats = beauty
     ? [
         { label: "Negocios", value: String(studios.length) },
-        { label: "Clientas", value: String(clientTotal) },
+        { label: "Clientes", value: String(clientTotal) },
         { label: "Turnos este mes", value: String(thisMonth) },
         { label: "Señas a transferir", value: formatMoney(owed?._sum.amountCents ?? 0, "UYU", locale) },
       ]
@@ -172,7 +172,7 @@ export default async function AdminStudiosPage({
                   </div>
                 )}
                 <p className="mt-2 text-xs tabular-nums text-white/50">
-                  {countFor(studio.id, STAFF_ROLES)} {beauty ? "profesionales" : "staff"} · {countFor(studio.id, ["STUDENT"])} {beauty ? "clientas" : "alumnos"} ·{" "}
+                  {countFor(studio.id, STAFF_ROLES)} {beauty ? "profesionales" : "staff"} · {countFor(studio.id, ["STUDENT"])} {beauty ? "clientes" : "alumnos"} ·{" "}
                   {beauty ? studio._count.appointments : studio._count.bookings} {beauty ? "turnos" : "reservas"}
                   {last ? ` · ${new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(last)}` : ""}
                 </p>
@@ -189,7 +189,7 @@ export default async function AdminStudiosPage({
               <th className="px-4 py-2.5 font-medium">{beauty ? "Negocio" : "Estudio"}</th>
               <th className="px-3 py-2.5 font-medium">Plan</th>
               <th className="px-3 py-2.5 font-medium">{beauty ? "Profesionales" : "Staff"}</th>
-              <th className="px-3 py-2.5 font-medium">{beauty ? "Clientas" : "Alumnos"}</th>
+              <th className="px-3 py-2.5 font-medium">{beauty ? "Clientes" : "Alumnos"}</th>
               <th className="px-3 py-2.5 font-medium">{beauty ? "Turnos" : "Reservas"}</th>
               <th className="px-3 py-2.5 font-medium">Última actividad</th>
             </tr>

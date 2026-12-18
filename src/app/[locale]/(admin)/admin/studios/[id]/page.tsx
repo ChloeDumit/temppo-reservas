@@ -107,7 +107,7 @@ export default async function AdminStudioPage({
     ...(beauty
       ? [
           { label: "Profesionales", value: staffCount },
-          { label: "Clientas", value: studio.users.length - staffCount },
+          { label: "Clientes", value: studio.users.length - staffCount },
           { label: "Turnos", value: studio._count.appointments },
         ]
       : [

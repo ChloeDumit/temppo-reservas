@@ -17,7 +17,7 @@ export function CouponForm({ targets, what, today }: { targets: { id: string; na
   return (
     <form key={round} action={submit} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Código" hint="Lo que escribe tu clienta, por ejemplo VERANO20.">
+        <Field label="Código" hint="Lo que escribe tu cliente al reservar, por ejemplo VERANO20.">
           <Input name="code" required minLength={3} maxLength={20} autoCapitalize="characters" autoComplete="off" className="uppercase" placeholder="VERANO20" />
         </Field>
         <Field label="Descuento (%)">

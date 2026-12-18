@@ -162,7 +162,7 @@ export default async function MyPlanPage({
         <Card>
           <CardHeader
             title="WhatsApp este mes"
-            description={s.wa.renewsAt ? `Tus mensajes se renuevan el ${day(s.wa.renewsAt)}.` : "Los avisos automáticos a tus clientas."}
+            description={s.wa.renewsAt ? `Tus mensajes se renuevan el ${day(s.wa.renewsAt)}.` : "Los avisos automáticos a tus clientes."}
           />
           <CardBody>
             <div className="space-y-3 text-sm">

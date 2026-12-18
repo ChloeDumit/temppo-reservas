@@ -23,7 +23,7 @@ function sections(lang: "es" | "en", product: string): Section[] {
       {
         title: "Who we are",
         body: [
-          `${product} is a service of TEMPPO SAS, a company registered in Uruguay ("Temppo", "we"). TEMPPO SAS also runs TEMPPO Reservas and Temppo Beauty, and this policy covers both.`,
+          `${product} is a service of TEMPPO SAS, a company registered in Uruguay ("Temppo", "we"). This policy covers every Temppo service, whichever address you use it from.`,
           `For any question about your data, write to ${CONTACT}.`,
         ],
       },
@@ -125,15 +125,15 @@ function sections(lang: "es" | "en", product: string): Section[] {
     {
       title: "Quiénes somos",
       body: [
-        `${product} es un servicio de TEMPPO SAS, una empresa registrada en Uruguay ("Temppo", "nosotros"). TEMPPO SAS también opera TEMPPO Reservas y Temppo Beauty, y esta política cubre a los dos.`,
+        `${product} es un servicio de TEMPPO SAS, una empresa registrada en Uruguay ("Temppo", "nosotros"). Esta política cubre todos los servicios de Temppo, desde la dirección que los uses.`,
         `Para cualquier consulta sobre tus datos, escribinos a ${CONTACT}.`,
       ],
     },
     {
       title: "Dos tipos de datos, dos roles",
       body: [
-        "Los negocios (estudios, salones y profesionales) usan Temppo para recibir reservas. Los datos de su cuenta — los de la dueña o el dueño y los de su equipo — los cuidamos nosotros: para esos datos, TEMPPO SAS es el responsable de la base de datos.",
-        "Los datos de las clientas y clientes de cada negocio (las personas que reservan) son de ese negocio. El negocio decide qué registra y para qué, y es el responsable; Temppo los guarda y los trata por cuenta del negocio, solo para prestar el servicio. Si sos clienta, tu primer contacto es el negocio donde reservaste; nosotros lo ayudamos a responderte.",
+        "Los negocios (estudios, salones y profesionales) usan Temppo para recibir reservas. Los datos de su cuenta — los de quien lo administra y los de su equipo — los cuidamos nosotros: para esos datos, TEMPPO SAS es el responsable de la base de datos.",
+        "Los datos de los clientes de cada negocio (las personas que reservan) son de ese negocio. El negocio decide qué registra y para qué, y es el responsable; Temppo los guarda y los trata por cuenta del negocio, solo para prestar el servicio. Si sos clienta, tu primer contacto es el negocio donde reservaste; nosotros lo ayudamos a responderte.",
       ],
     },
     {
@@ -141,11 +141,11 @@ function sections(lang: "es" | "en", product: string): Section[] {
       body: [
         [
           "Cuentas de negocios: nombre, email, teléfono, contraseña (guardada solo como un hash seguro), y el nombre, la dirección, la configuración, los servicios, los precios y los horarios del negocio.",
-          "Clientas y clientes: nombre, teléfono, email si lo dejan, cédula si el negocio la pide, las reservas y su historial, pagos y señas, y las notas que guarda el negocio (por ejemplo alergias o preferencias relevantes para el servicio).",
+          "Clientes: nombre, teléfono, email si lo dejan, cédula si el negocio la pide, las reservas y su historial, pagos y señas, y las notas que guarda el negocio (por ejemplo alergias o preferencias relevantes para el servicio).",
           "Pagos: el monto, el estado y la referencia de cada pago. Los datos de tarjeta se ingresan en Mercado Pago y nunca llegan a nosotros.",
           "Datos técnicos: cookies de sesión, el idioma del navegador y, si lo permitís, una suscripción a notificaciones para tu dispositivo.",
         ],
-        "Las notas sobre salud, como las alergias, son datos sensibles. El negocio las registra solo para prestar su servicio de forma segura y es responsable de contar con el consentimiento de su clienta para hacerlo.",
+        "Las notas sobre salud, como las alergias, son datos sensibles. El negocio las registra solo para prestar su servicio de forma segura y es responsable de contar con el consentimiento de su cliente para hacerlo.",
       ],
     },
     {
@@ -186,7 +186,7 @@ function sections(lang: "es" | "en", product: string): Section[] {
     {
       title: "Cuánto tiempo los guardamos",
       body: [
-        "Los datos de un negocio se guardan mientras su cuenta esté activa. Los de sus clientas, mientras el negocio los mantenga en su cuenta o hasta que se borren a pedido de la clienta o del negocio. Al cerrar una cuenta, borramos o anonimizamos sus datos, salvo lo que la ley nos obliga a conservar (por ejemplo registros de facturación), y las copias de seguridad se renuevan en ciclos regulares.",
+        "Los datos de un negocio se guardan mientras su cuenta esté activa. Los de sus clientes, mientras el negocio los mantenga en su cuenta o hasta que se borren a pedido del cliente o del negocio. Al cerrar una cuenta, borramos o anonimizamos sus datos, salvo lo que la ley nos obliga a conservar (por ejemplo registros de facturación), y las copias de seguridad se renuevan en ciclos regulares.",
       ],
     },
     {
@@ -195,8 +195,8 @@ function sections(lang: "es" | "en", product: string): Section[] {
       body: [
         "Según la Ley 18.331 podés pedir acceder a tus datos personales, rectificarlos, actualizarlos, incluirlos o suprimirlos, y oponerte a su uso. Para hacerlo:",
         [
-          "Clientas y clientes: pedíselo al negocio donde reservaste, o escribinos y lo derivamos y le hacemos seguimiento.",
-          `Negocios: escribí a ${CONTACT} desde el email de la cuenta. Al cerrar la cuenta se borran sus datos y los de sus clientas como se explica arriba.`,
+          "Clientes: pedíselo al negocio donde reservaste, o escribinos y lo derivamos y le hacemos seguimiento.",
+          `Negocios: escribí a ${CONTACT} desde el email de la cuenta. Al cerrar la cuenta se borran sus datos y los de sus clientes como se explica arriba.`,
           "WhatsApp automático: respondé BAJA y los mensajes se cortan en el momento.",
         ],
         "Respondemos en los plazos que fija la ley (5 días hábiles para el acceso y 5 para la rectificación o supresión). Si no quedás conforme, podés recurrir a la Unidad Reguladora y de Control de Datos Personales (URCDP).",
