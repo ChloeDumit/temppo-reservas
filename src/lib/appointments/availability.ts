@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import type { Prisma } from "@/generated/prisma/client";
 import { wallTimeToUtc } from "@/lib/dates";
 import { shiftDateKey, type Interval, type SlotQuery } from "./slots";
+import { isMixedNow } from "@/lib/verticals-server";
 
 type Client = Prisma.TransactionClient | typeof db;
 
@@ -117,7 +118,7 @@ export async function availabilityQuery(
   const windowStart = wallTimeToUtc(shiftDateKey(opts.fromDate, -1), "00:00", studio.timezone);
   const windowEnd = wallTimeToUtc(shiftDateKey(opts.fromDate, opts.days + 1), "00:00", studio.timezone);
 
-  const [hours, appointments, blocks] = await Promise.all([
+  const [hours, appointments, blocks, taught] = await Promise.all([
     client.workingHours.findMany({
       where: {
         studioId: studio.id,
@@ -144,11 +145,34 @@ export async function availabilityQuery(
         endsAt: { gt: windowStart },
       },
     }),
+    /*
+      A business that also runs classes: whoever is teaching one is not free
+      for an appointment at that hour. Only a business with classes has rows
+      here, so for everyone else this finds nothing and changes nothing.
+    */
+    client.classInstance.findMany({
+      where: {
+        studioId: studio.id,
+        status: "SCHEDULED",
+        instructor: { userId: { in: staffIds } },
+        startsAt: { lt: windowEnd },
+        endsAt: { gt: windowStart },
+      },
+      select: { startsAt: true, endsAt: true, instructor: { select: { userId: true } } },
+    }),
   ]);
+
+  /*
+    Classes only block a professional in a business that runs both, with the
+    "mixed" flag on for it. Everyone else has no class rows here at all, and
+    does not pay for the flag lookup.
+  */
+  const classes = taught.length && (await classesBlockStaff(studio.id, client)) ? taught : [];
 
   const busyFor = (id: string): Interval[] => [
     ...appointments.filter((a) => a.staffId === id).map((a) => ({ start: a.startsAt, end: a.blockedUntil })),
     ...blocks.filter((b) => b.staffId === null || b.staffId === id).map((b) => ({ start: b.startsAt, end: b.endsAt })),
+    ...classes.filter((c) => c.instructor?.userId === id).map((c) => ({ start: c.startsAt, end: c.endsAt })),
   ];
 
   return {
@@ -172,4 +196,12 @@ export async function availabilityQuery(
       })),
     },
   };
+}
+
+async function classesBlockStaff(studioId: string, client: Client) {
+  const studio = await client.studio.findUnique({
+    where: { id: studioId },
+    select: { vertical: true, verticals: true, extras: true },
+  });
+  return studio ? isMixedNow(studio) : false;
 }

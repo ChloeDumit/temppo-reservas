@@ -1,6 +1,7 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { requireAdmin, requireStaff } from "@/lib/auth/guards";
+import { offersNow } from "@/lib/verticals-server";
 
 /*
   Court screens make no sense for a class studio or a salon, and vice versa; a
@@ -9,13 +10,13 @@ import { requireAdmin, requireStaff } from "@/lib/auth/guards";
 
 export async function requireVenueStaff() {
   const user = await requireStaff();
-  if (user.studio.vertical !== "VENUES") redirect("/dashboard");
+  if (!(await offersNow(user.studio, "VENUES"))) redirect("/dashboard");
   return user;
 }
 
 export async function requireVenueAdmin() {
   const user = await requireAdmin();
-  if (user.studio.vertical !== "VENUES") redirect("/dashboard");
+  if (!(await offersNow(user.studio, "VENUES"))) redirect("/dashboard");
   return user;
 }
 

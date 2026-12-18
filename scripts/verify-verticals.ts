@@ -1,0 +1,134 @@
+/**
+ * One business, several products: what it offers, rows from before the list
+ * existed, and a professional who teaches a class not being offered for an
+ * appointment at the same hour — while a business without classes is offered
+ * exactly what it was before. All of it behind the "mixed" feature flag.
+ * Run with: npx tsx scripts/verify-verticals.ts
+ */
+import "dotenv/config";
+import { createRequire } from "node:module";
+import { PrismaClient } from "../src/generated/prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
+
+const req = createRequire(import.meta.url);
+const serverOnlyPath = req.resolve("server-only");
+req.cache[serverOnlyPath] = { id: serverOnlyPath, filename: serverOnlyPath, loaded: true, exports: {} } as never;
+
+const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
+
+let passed = 0;
+let failed = 0;
+function check(label: string, actual: unknown, expected: unknown) {
+  const ok = JSON.stringify(actual) === JSON.stringify(expected);
+  console.log(`${ok ? "  ok  " : " FAIL "} ${label}${ok ? "" : ` — got ${JSON.stringify(actual)}, want ${JSON.stringify(expected)}`}`);
+  ok ? passed++ : failed++;
+}
+
+const MIXED = "verify-verticals-mixto";
+const SOLO = "verify-verticals-turnos";
+const TZ = "America/Montevideo";
+
+/** A weekday a few days out, as YYYY-MM-DD in Montevideo. */
+function nextWeekdayKey() {
+  const d = new Date(Date.now() + 3 * 86_400_000);
+  while ([0, 6].includes(new Date(d.getTime() - 3 * 3_600_000).getUTCDay())) d.setUTCDate(d.getUTCDate() + 1);
+  return new Date(d.getTime() - 3 * 3_600_000).toISOString().slice(0, 10);
+}
+
+async function main() {
+  const { offers, studioVerticals, isMixed } = await import("../src/lib/verticals");
+  const { availabilityQuery } = await import("../src/lib/appointments/availability");
+  const { findSlots } = await import("../src/lib/appointments/slots");
+
+  // ------------------------------------------------------------ offers()
+  check("legacy row: offers its main product", offers({ vertical: "APPOINTMENTS", verticals: [] }, "APPOINTMENTS"), true);
+  check("legacy row: nothing else", offers({ vertical: "APPOINTMENTS", verticals: [] }, "CLASSES"), false);
+  check("legacy row: not mixed", isMixed({ vertical: "CLASSES", verticals: [] }), false);
+  check("backfilled row: same as legacy", studioVerticals({ vertical: "VENUES", verticals: ["VENUES"] }), ["VENUES"]);
+  check("mixed: offers both", [offers({ vertical: "CLASSES", verticals: ["CLASSES", "APPOINTMENTS"] }, "APPOINTMENTS"), offers({ vertical: "CLASSES", verticals: ["CLASSES", "APPOINTMENTS"] }, "VENUES")], [true, false]);
+  check("main product first, then a fixed order", studioVerticals({ vertical: "VENUES", verticals: ["CLASSES", "VENUES", "APPOINTMENTS"] }), ["VENUES", "APPOINTMENTS", "CLASSES"]);
+
+  // ------------------------------------------------------------ migration backfill
+  const empty = await db.studio.count({ where: { verticals: { isEmpty: true } } });
+  const total = await db.studio.count();
+  console.log(`  (info) ${total - empty} of ${total} studios carry their list; the rest read as their main product`);
+
+  // ------------------------------------------------------------ a class blocks the professional
+  await db.studio.deleteMany({ where: { slug: { in: [MIXED, SOLO] } } });
+  const day = nextWeekdayKey();
+  const weekday = new Date(`${day}T12:00:00Z`).getUTCDay();
+  const tenAm = new Date(`${day}T13:00:00Z`); // 10:00 in Montevideo
+
+  async function setUp(slug: string, withClass: boolean) {
+    const studio = await db.studio.create({
+      data: {
+        name: slug,
+        slug,
+        vertical: "APPOINTMENTS",
+        verticals: withClass ? ["APPOINTMENTS", "CLASSES"] : ["APPOINTMENTS"],
+        timezone: TZ,
+        minNoticeMinutes: 0,
+        slotStepMinutes: 60,
+      },
+    });
+    const pro = await db.user.create({
+      data: { studioId: studio.id, name: "Sofía", email: `sofi@${slug}.uy`, role: "INSTRUCTOR", instructorProfile: { create: {} } },
+      include: { instructorProfile: true },
+    });
+    await db.workingHours.create({ data: { studioId: studio.id, staffId: pro.id, weekday, startMin: 9 * 60, endMin: 12 * 60 } });
+    const service = await db.service.create({ data: { studioId: studio.id, name: "Masaje", durationMin: 60, priceCents: 100_000 } });
+    await db.serviceStaff.create({ data: { serviceId: service.id, staffId: pro.id } });
+    if (withClass) {
+      await db.classInstance.create({
+        data: {
+          studioId: studio.id,
+          instructorId: pro.instructorProfile!.id,
+          name: "Pilates",
+          startsAt: tenAm,
+          endsAt: new Date(tenAm.getTime() + 3_600_000),
+          capacity: 8,
+        },
+      });
+    }
+    const found = await availabilityQuery(studio, { serviceId: service.id, fromDate: day, days: 1 });
+    const [slots] = findSlots(found!.query);
+    return slots.slots.map((s) => new Date(s.start.getTime() - 3 * 3_600_000).toISOString().slice(11, 16));
+  }
+
+  const { offersNow, isMixedNow } = await import("../src/lib/verticals-server");
+  const before = await db.featureFlag.findUnique({ where: { key: "mixed" } });
+
+  // Flag off (its default): a mixed business behaves as its main product alone.
+  await db.featureFlag.deleteMany({ where: { key: "mixed" } });
+  check("turnos only: every hour of her shift is offered", await setUp(SOLO, false), ["09:00", "10:00", "11:00"]);
+  check("flag off: turnos + clases still offers every hour", await setUp(MIXED, true), ["09:00", "10:00", "11:00"]);
+  const mixed = await db.studio.findUniqueOrThrow({ where: { slug: MIXED } });
+  check("flag off: offers only its main product", [await offersNow(mixed, "APPOINTMENTS"), await offersNow(mixed, "CLASSES"), await isMixedNow(mixed)], [true, false, false]);
+
+  // Chosen businesses: only the ones listed in extras.
+  await db.featureFlag.create({ data: { key: "mixed", mode: "SOME" } });
+  check("flag for chosen, not chosen: still its main product only", await offersNow(mixed, "CLASSES"), false);
+  await db.studio.update({ where: { id: mixed.id }, data: { extras: { push: "mixed" } } });
+  await db.studio.deleteMany({ where: { slug: MIXED } });
+  await db.featureFlag.update({ where: { key: "mixed" }, data: { mode: "ALL" } });
+  check("flag on: the hour she teaches is not offered", await setUp(MIXED, true), ["09:00", "11:00"]);
+  const on = await db.studio.findUniqueOrThrow({ where: { slug: MIXED } });
+  check("flag on: offers both", [await offersNow(on, "CLASSES"), await offersNow(on, "VENUES"), await isMixedNow(on)], [true, false, true]);
+  await db.featureFlag.update({ where: { key: "mixed" }, data: { mode: "SOME" } });
+  await db.studio.update({ where: { id: on.id }, data: { extras: ["mixed"] } });
+  check("flag for chosen, chosen: offers both", await offersNow({ ...on, extras: ["mixed"] }, "CLASSES"), true);
+
+  await db.featureFlag.deleteMany({ where: { key: "mixed" } });
+  if (before) await db.featureFlag.create({ data: before });
+
+  await db.studio.deleteMany({ where: { slug: { in: [MIXED, SOLO] } } });
+  console.log(`\n${passed} passed, ${failed} failed`);
+  if (failed) process.exitCode = 1;
+}
+
+main()
+  .catch((e) => {
+    console.error(e);
+    process.exitCode = 1;
+  })
+  .finally(() => db.$disconnect());

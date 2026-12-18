@@ -19,6 +19,12 @@ export const FLAGS = {
     /** Owners can ask for it from Ajustes. */
     requestable: true,
   },
+  mixed: {
+    label: "Turnos, clases y canchas juntos",
+    description: "Un negocio ofrece más de un rubro con una sola agenda, un solo link y un solo login. En construcción: dejalo en Nadie o en Elegidos para probar.",
+    default: "OFF",
+    requestable: false,
+  },
   loyalty: {
     label: "Tarjeta de asistencias",
     description: "Sellos por visita y premio, con la regla en Ajustes.",

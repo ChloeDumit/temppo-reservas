@@ -16,6 +16,7 @@ import { CancelBookingButton } from "../book/book-button";
 import { BookingQr } from "@/components/app/booking-qr";
 import { PushToggle } from "@/components/app/push-toggle";
 import { Card as PushCard, CardBody as PushCardBody } from "@/components/ui/card";
+import { offersNow } from "@/lib/verticals-server";
 
 export default async function MyClassesPage({
   params,
@@ -26,7 +27,7 @@ export default async function MyClassesPage({
   setRequestLocale(locale);
 
   const { user, profile } = await requireStudentProfile();
-  if (user.studio.vertical === "APPOINTMENTS") redirect({ href: "/appointments", locale });
+  if (!(await offersNow(user.studio, "CLASSES")) && (await offersNow(user.studio, "APPOINTMENTS"))) redirect({ href: "/appointments", locale });
 
   const studio = user.studio;
   const t = await getTranslations("booking");

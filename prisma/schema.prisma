@@ -76,6 +76,11 @@ model Studio {
   /// colours, sender) it belongs to. Fixed at signup by the host it came from.
   vertical Vertical @default(CLASSES)
   brand    String   @default("temppo")
+  /// Every product the business offers: turnos, clases and canchas can live
+  /// under one roof, one agenda and one booking link. `vertical` above stays
+  /// the main one (home page, price list, domain). Empty on rows written
+  /// before this existed, which read as [vertical]: see offers().
+  verticals Vertical[] @default([])
 
   // Appointment rules — ignored by class studios.
   /// How long an unpaid booking holds its slot before it is released.
