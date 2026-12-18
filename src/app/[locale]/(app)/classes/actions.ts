@@ -7,10 +7,19 @@ import { assertStaff } from "@/lib/auth/guards";
 import { recordAudit } from "@/lib/audit";
 import { ensureInstances } from "@/lib/classes";
 import { normalizeHex } from "@/lib/color";
-import { classClashes } from "@/lib/clashes";
+import { templateClash, type ClassClash } from "@/lib/clashes";
 import { formatDateTime } from "@/lib/dates";
 
-export type ActionState = { error?: string; ok?: boolean; warning?: string } | null;
+export type ActionState = { error?: string; ok?: boolean; detail?: string } | null;
+
+/** "Sofía ya tiene un turno el jue 18/12 a las 16:00 (y 3 veces más)." */
+function clashText(clash: ClassClash, studio: { timezone: string; locale: string }) {
+  const when = formatDateTime(clash.startsAt, studio.timezone, studio.locale);
+  const more = clash.count - 1;
+  return studio.locale === "en"
+    ? `${clash.teacher} already has an appointment on ${when}${more ? ` (and ${more} more ${more === 1 ? "time" : "times"})` : ""}. Move it from the agenda or pick another time.`
+    : `${clash.teacher} ya tiene un turno el ${when}${more ? ` (y ${more} ${more === 1 ? "vez" : "veces"} más)` : ""}. Movelo desde la agenda o elegí otro horario.`;
+}
 
 const templateSchema = z.object({
   id: z.string().optional(),
@@ -63,6 +72,10 @@ export async function saveTemplateAction(
     locationId: locationId || null,
   };
 
+  // Her appointments are her time too: the class can't land on them.
+  const clash = await templateClash(user.studio, data);
+  if (clash) return { error: "classClash", detail: clashText(clash, user.studio) };
+
   let templateId: string;
 
   if (id) {
@@ -104,18 +117,6 @@ export async function saveTemplateAction(
   revalidatePath("/[locale]/(app)/classes", "page");
   revalidatePath("/[locale]/(app)/schedule", "page");
 
-  // A business with turnos too: say so if the teacher already has appointments then.
-  const clash = await classClashes(user.studio, { templateId });
-  if (clash.count && clash.first) {
-    const when = formatDateTime(clash.first, user.studio.timezone, user.studio.locale);
-    return {
-      ok: true,
-      warning:
-        user.studio.locale === "en"
-          ? `Saved. Heads up: ${clash.count === 1 ? "1 class clashes" : `${clash.count} classes clash`} with appointments of the same teacher (first: ${when}). Move them from the agenda.`
-          : `Guardado. Ojo: ${clash.count === 1 ? "1 clase choca" : `${clash.count} clases chocan`} con turnos de la misma persona (la primera: ${when}). Movelos desde la agenda.`,
-    };
-  }
   return { ok: true };
 }
 

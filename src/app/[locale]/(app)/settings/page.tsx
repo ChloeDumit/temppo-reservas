@@ -60,7 +60,8 @@ export default async function SettingsPage({
   const hasAppointments = await offersNow(studio, "APPOINTMENTS");
   const hasClasses = await offersNow(studio, "CLASSES");
   const mixed = await isMixedNow(studio);
-  const canCombine = user.role === "OWNER" && (await isOn(studio, "mixed"));
+  // Turnos and clases combine; a canchas business stays a product of its own.
+  const canCombine = user.role === "OWNER" && studio.vertical !== "VENUES" && (await isOn(studio, "mixed"));
   const tv = await getTranslations("verticals");
   const t = await getTranslations("settings");
   const tc = await getTranslations("common");

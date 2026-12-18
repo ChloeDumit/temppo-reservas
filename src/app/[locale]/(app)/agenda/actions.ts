@@ -6,7 +6,6 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { assertStaff } from "@/lib/auth/guards";
 import { recordAudit } from "@/lib/audit";
-import { wallTimeToUtc } from "@/lib/dates";
 import { bookAppointment, cancelAppointment, markAppointment, rescheduleAppointment } from "@/lib/appointments/book";
 import { findOrCreateClient } from "@/lib/appointments/clients";
 import { collectedFor, markDepositReceived, recordAppointmentPayment, waiveDeposit } from "@/lib/appointments/payments";
@@ -19,8 +18,28 @@ import {
 import { parseMoneyToCents } from "@/lib/money";
 import { bookingLocation } from "@/lib/locations";
 import { offersNow } from "@/lib/verticals-server";
+import { teachingAt } from "@/lib/clashes";
+import { formatTime, wallTimeToUtc } from "@/lib/dates";
+import { getTranslations } from "next-intl/server";
 
-export type AgendaState = { error?: string; ok?: boolean } | null;
+export type AgendaState = { error?: string; ok?: boolean; detail?: string } | null;
+
+/** "Sofía da Yoga a las 16:00": who, which class and when, for the refusal. */
+async function classTimeDetail(studio: { id: string; timezone: string; locale: string }, staffId: string, startsAt: Date) {
+  const [cls, pro] = await Promise.all([
+    teachingAt(studio.id, staffId, startsAt, new Date(startsAt.getTime() + 1)).then(
+      (c) => c ?? db.classInstance.findFirst({
+        where: { studioId: studio.id, status: "SCHEDULED", instructor: { userId: staffId }, endsAt: { gt: startsAt } },
+        orderBy: { startsAt: "asc" },
+        select: { name: true, startsAt: true },
+      }),
+    ),
+    db.user.findUnique({ where: { id: staffId }, select: { name: true } }),
+  ]);
+  if (!cls || !pro) return undefined;
+  const t = await getTranslations({ locale: studio.locale, namespace: "agenda" });
+  return t("errClassTimeAt", { name: pro.name.split(" ")[0], className: cls.name, time: formatTime(cls.startsAt, studio.timezone, studio.locale) });
+}
 
 const PAGE = "/[locale]/(app)/agenda";
 
@@ -96,7 +115,10 @@ export async function createStaffAppointmentAction(_prev: AgendaState, formData:
     clientNotes: v.notes,
     allowBlocked: formData.get("force") === "1",
   });
-  if (!result.ok) return { error: result.code };
+  if (!result.ok) {
+    const startsAt = wallTimeToUtc(v.date, v.time, user.studio.timezone);
+    return { error: result.code, detail: result.code === "CLASS_TIME" ? await classTimeDetail(user.studio, v.staffId, startsAt) : undefined };
+  }
 
   await recordAudit({
     studioId: user.studioId,
@@ -138,7 +160,10 @@ export async function moveAppointmentAction(_prev: AgendaState, formData: FormDa
     by: "staff",
     allowBlocked: formData.get("force") === "1",
   });
-  if (!result.ok) return { error: result.code };
+  if (!result.ok) {
+    const startsAt = wallTimeToUtc(v.date, v.time, user.studio.timezone);
+    return { error: result.code, detail: result.code === "CLASS_TIME" ? await classTimeDetail(user.studio, v.staffId, startsAt) : undefined };
+  }
   await notifyClientChanged(v.id, "moved");
 
   await recordAudit({

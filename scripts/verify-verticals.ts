@@ -114,21 +114,34 @@ async function main() {
   check("flag on: the hour she teaches is not offered", await setUp(MIXED, true), ["09:00", "11:00"]);
   const on = await db.studio.findUniqueOrThrow({ where: { slug: MIXED } });
   check("flag on: offers both", [await offersNow(on, "CLASSES"), await offersNow(on, "VENUES"), await isMixedNow(on)], [true, false, true]);
-  // An appointment already at the hour of her class: the class is flagged, nothing is moved.
-  const { classClashes } = await import("../src/lib/clashes");
-  const pro = await db.user.findFirstOrThrow({ where: { studioId: on.id, role: "INSTRUCTOR" } });
+  // Her class and her appointments are one time: each side refuses the other.
+  const { oneClassClash, teachingAt } = await import("../src/lib/clashes");
+  const { bookAppointment } = await import("../src/lib/appointments/book");
+  const pro = await db.user.findFirstOrThrow({ where: { studioId: on.id, role: "INSTRUCTOR" }, include: { instructorProfile: true } });
   const svc0 = await db.service.findFirstOrThrow({ where: { studioId: on.id } });
   const client0 = await db.user.create({ data: { studioId: on.id, name: "Ana", role: "STUDENT", studentProfile: { create: {} } }, include: { studentProfile: true } });
-  await db.appointment.create({
-    data: {
-      studioId: on.id, staffId: pro.id, clientId: client0.studentProfile!.id, serviceId: svc0.id, serviceName: "Masaje",
-      startsAt: tenAm, endsAt: new Date(tenAm.getTime() + 3_600_000), blockedUntil: new Date(tenAm.getTime() + 3_600_000),
-      priceCents: 100_000, manageTokenHash: `verify-verticals-${Date.now()}`,
-    },
+  const staffBooks = (startsAt: Date) =>
+    bookAppointment({ studio: on, clientId: client0.studentProfile!.id, serviceId: svc0.id, staffId: pro.id, locationId: null, startsAt, source: "STAFF", collectDeposit: false, allowBlocked: true });
+  check("flag on: staff can't book her at the hour she teaches, even forcing", (await staffBooks(tenAm)).ok ? "booked" : "refused", "refused");
+  check("flag on: the refusal says it's her class", ((await staffBooks(tenAm)) as { code?: string }).code, "CLASS_TIME");
+  check("flag on: teachingAt names the class", (await teachingAt(on.id, pro.id, tenAm, new Date(tenAm.getTime() + 1_800_000)))?.name ?? null, "Pilates");
+  const elevenAm = new Date(tenAm.getTime() + 3_600_000);
+  check("flag on: right after the class she can be booked", (await staffBooks(elevenAm)).ok, true);
+  check("flag on: a new class on that appointment is refused", Boolean(await oneClassClash(on, pro.instructorProfile!.id, elevenAm, new Date(elevenAm.getTime() + 3_600_000))), true);
+  check("flag on: a class without a teacher is never refused", Boolean(await oneClassClash(on, null, elevenAm, new Date(elevenAm.getTime() + 3_600_000))), false);
+  const { templateClash } = await import("../src/lib/clashes");
+  const weekly = (startTime: string) => ({
+    weekdays: [new Date(tenAm.getTime() - 3 * 3_600_000).getUTCDay()],
+    startTime,
+    startDate: new Date(`${day}T00:00:00Z`),
+    endDate: null,
+    durationMins: 60,
+    instructorId: pro.instructorProfile!.id,
   });
-  check("flag on: a class at the hour of her appointment is flagged", (await classClashes(on, {})).count, 1);
+  check("flag on: a weekly class on her appointment is refused", (await templateClash(on, weekly("11:00"), new Date(`${day}T03:00:00Z`)))?.count ?? 0, 1);
+  check("flag on: the same weekly class an hour later is fine", await templateClash(on, weekly("12:00"), new Date(`${day}T03:00:00Z`)), null);
   await db.featureFlag.update({ where: { key: "mixed" }, data: { mode: "OFF" } });
-  check("flag off: nothing is flagged", (await classClashes(on, {})).count, 0);
+  check("flag off: nothing is refused", [Boolean(await oneClassClash(on, pro.instructorProfile!.id, elevenAm, new Date(elevenAm.getTime() + 3_600_000))), await teachingAt(on.id, pro.id, tenAm, elevenAm)], [false, null]);
 
   // The attendance card counts a visit to either side, with the flag on.
   const { syncLoyalty } = await import("../src/lib/loyalty");

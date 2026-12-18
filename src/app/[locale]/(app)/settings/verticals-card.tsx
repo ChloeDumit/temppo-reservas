@@ -6,10 +6,11 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { setVerticalsAction, type ActionState } from "./actions";
 
 type V = "APPOINTMENTS" | "CLASSES" | "VENUES";
-const ALL: V[] = ["APPOINTMENTS", "CLASSES", "VENUES"];
+/* Turnos and clases live together; canchas is a product of its own. */
+const TOGETHER: V[] = ["APPOINTMENTS", "CLASSES"];
 
 /**
- * «Qué ofrecés»: turnos, clases and canchas under one roof. The main product
+ * «Qué ofrecés»: turnos and clases under one roof. The main product
  * is always on; the others are switched on and off here, and switching one
  * off never deletes anything.
  */
@@ -26,7 +27,8 @@ export function VerticalsForm({ main, offered, prices }: { main: V; offered: V[]
   return (
     <form action={submit} className="space-y-4">
       <ul className="space-y-3">
-        {ALL.map((v) => (
+        {/* Canchas only while it is already on, so it can be switched off. */}
+        {[...TOGETHER, ...(offered.includes("VENUES") ? (["VENUES"] as V[]) : [])].map((v) => (
           <li key={v}>
             <label className="flex items-start gap-3">
               <input

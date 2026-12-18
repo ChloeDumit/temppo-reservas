@@ -172,7 +172,7 @@ export function NewAppointmentForm({
       </Field>
 
       {state?.error && (
-        <p className="text-sm text-critical">{state.error === "client" ? t("errClient") : t(errorKey(state.error))}</p>
+        <p className="text-sm text-critical">{state.error === "client" ? t("errClient") : (state.detail ?? t(errorKey(state.error)))}</p>
       )}
       <div className="flex flex-wrap gap-2">
         <SubmitButton>{t("book")}</SubmitButton>

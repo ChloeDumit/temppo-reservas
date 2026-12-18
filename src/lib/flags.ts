@@ -20,8 +20,8 @@ export const FLAGS = {
     requestable: true,
   },
   mixed: {
-    label: "Turnos, clases y canchas juntos",
-    description: "Un negocio ofrece más de un rubro con una sola agenda, un solo link y un solo login. En construcción: dejalo en Nadie o en Elegidos para probar.",
+    label: "Turnos y clases juntos",
+    description: "Un negocio ofrece turnos y clases con una sola agenda, un solo link y un solo login; quien hace las dos cosas no puede tener un turno a la hora de su clase. En construcción: dejalo en Nadie o en Elegidos para probar.",
     default: "OFF",
     requestable: false,
   },

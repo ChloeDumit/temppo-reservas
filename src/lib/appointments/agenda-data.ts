@@ -96,13 +96,24 @@ function balanceOf(a: Row, money: (cents: number) => string) {
 }
 
 /** Everyone who takes appointments: has hours, or has had appointments. */
-export async function workingStaff(studioId: string) {
+export async function workingStaff(studioId: string, opts: { teachers?: boolean } = {}) {
   const staff = await db.user.findMany({
     where: { studioId, isActive: true, role: { in: ["OWNER", "ADMIN", "INSTRUCTOR"] } },
-    select: { id: true, name: true, role: true, _count: { select: { workingHours: true, staffAppointments: true } } },
+    select: {
+      id: true,
+      name: true,
+      role: true,
+      _count: { select: { workingHours: true, staffAppointments: true } },
+      // With turnos and clases in one calendar, whoever teaches has a column too.
+      instructorProfile: {
+        select: { _count: { select: { classInstances: { where: { status: "SCHEDULED", startsAt: { gt: new Date() } } } } } },
+      },
+    },
     orderBy: { createdAt: "asc" },
   });
-  return staff.filter((s) => s._count.workingHours > 0 || s._count.staffAppointments > 0);
+  return staff.filter(
+    (s) => s._count.workingHours > 0 || s._count.staffAppointments > 0 || (opts.teachers === true && (s.instructorProfile?._count.classInstances ?? 0) > 0),
+  );
 }
 
 /** The pickers behind "Nuevo turno". */
