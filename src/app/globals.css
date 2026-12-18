@@ -39,6 +39,15 @@
   --color-critical-soft: #fae4e1;
 
   /*
+    Supporting colours for the marketing pages (see .landing below). Defined
+    here so Tailwind generates their utilities; the app does not use them.
+  */
+  --color-money: #4a8a72;
+  --color-money-soft: #e6f1ec;
+  --color-sun: #f2d38f;
+  --color-cocoa: #243447;
+
+  /*
     Shadows are warm and wide rather than grey and tight, so cards feel lit
     from above in a warm room instead of stamped onto the page.
   */
@@ -415,4 +424,78 @@ html[data-brand="beauty"] :is(h1, h2, h3, .font-display) {
     );
     background-size: 100% 62%;
   }
+}
+
+/*
+  The rebrand's look, on the marketing pages only (docs/rebrand-temppo.md §5).
+  The app keeps its own palette and type for now. Every landing renders
+  inside .landing, which re-declares the tokens its utilities read.
+  Deliberately outside any @layer so it beats the body's accent-scope.
+*/
+.landing {
+  /* Soft blue on warm paper, butter and sage beside it, deep navy for dark bands. */
+  --color-accent: #4f7fc0;
+  --color-accent-hover: #3a64a0;
+  --color-accent-soft: #e7eef8;
+  --color-accent-ink: #1b2f4d;
+
+  --color-paper: #fbf9f6;
+  --color-blush: #edf2f9;
+  --color-sunken: #f3f1ed;
+  --color-surface: #ffffff;
+  --color-ink: #222831;
+  --color-ink-soft: #545c68;
+  --color-muted: #848b96;
+  --color-line: #e7e5e1;
+  --color-line-strong: #d6d3cd;
+
+  --color-money: #4a8a72;
+  --color-money-soft: #e6f1ec;
+  --color-sun: #f2d38f;
+  --color-cocoa: #243447;
+
+  /* The mascot in the same colours. */
+  --mascot-body: #6f98d1;
+  --mascot-shade: #4f7fc0;
+  --mascot-tail: #4f7fc0;
+  --mascot-blush: #f2a7b5;
+  --mascot-ink: #1b2f4d;
+
+  --font-display: var(--font-landing-display), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-landing-body), ui-sans-serif, system-ui, sans-serif;
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+.landing :is(h1, h2, h3) {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+/*
+  The turnos landing's hero: the new booking pops into the day board, then
+  the payment card slides up. Animated from hidden (backwards fill), so
+  with motion off they just show.
+*/
+@keyframes row-pop {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes bubble-in {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
+}
+.row-pop {
+  animation: row-pop 420ms var(--ease-spring) 1.4s backwards;
+}
+.bubble-in {
+  animation: bubble-in 520ms var(--ease-expo) 2.2s backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .row-pop, .bubble-in { animation: none; }
+}
+/* The beauty host scales its Garamond headings; the landing's type needs none of it. */
+.landing.landing :is(h1, h2, h3, .font-display) {
+  font-size-adjust: none;
 }

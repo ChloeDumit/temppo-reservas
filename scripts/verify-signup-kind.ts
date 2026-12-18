@@ -27,7 +27,8 @@ function check(label: string, actual: unknown, expected: unknown) {
 const actions = readFileSync("src/app/[locale]/(auth)/actions.ts", "utf8");
 const form = readFileSync("src/app/[locale]/(auth)/register/register-form.tsx", "utf8");
 const page = readFileSync("src/app/[locale]/(auth)/register/page.tsx", "utf8");
-const landing = readFileSync("src/app/[locale]/page.tsx", "utf8");
+// The multi-rubro landing lives in a component since the rebrand; /clases and /canchas render it.
+const landing = readFileSync("src/components/landing/classic.tsx", "utf8");
 const es = JSON.parse(readFileSync("src/messages/es.json", "utf8"));
 const en = JSON.parse(readFileSync("src/messages/en.json", "utf8"));
 
@@ -92,7 +93,7 @@ check("Estudio", amount("STUDIO"), 199_000);
 check("Red", amount("NETWORK"), 349_000);
 check("none of them is still a placeholder", /placeholder/i.test(plans), false);
 
-const landingSource = readFileSync("src/app/[locale]/page.tsx", "utf8");
+const landingSource = readFileSync("src/components/landing/classic.tsx", "utf8");
 check("the page reads them rather than repeating them", landingSource.includes("planPrices()"), true);
 check(
   "and says the limits in each rubro's own unit",

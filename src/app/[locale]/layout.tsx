@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
-import { Cormorant_Garamond, Fraunces, Jost, Karla, Fredoka } from "next/font/google";
+import { Bricolage_Grotesque, Cormorant_Garamond, Fraunces, Inter, Jost, Karla, Fredoka } from "next/font/google";
 import { routing } from "@/i18n/routing";
 import { getBrand } from "@/lib/brand/server";
 import "../globals.css";
@@ -42,6 +42,20 @@ const beautyBody = Jost({
   subsets: ["latin"],
   weight: ["400", "500", "600"],
   variable: "--font-beauty-body",
+  display: "swap",
+});
+
+/* The rebrand's type, used by the marketing pages only (.landing). */
+const landingDisplay = Bricolage_Grotesque({
+  subsets: ["latin"],
+  weight: ["600", "700", "800"],
+  variable: "--font-landing-display",
+  display: "swap",
+});
+
+const landingBody = Inter({
+  subsets: ["latin"],
+  variable: "--font-landing-body",
   display: "swap",
 });
 
@@ -140,7 +154,7 @@ export default async function LocaleLayout({
   const activeBrand = await getBrand();
 
   return (
-    <html lang={locale} data-brand={activeBrand.key} className={`${display.variable} ${body.variable} ${brand.variable} ${beautyDisplay.variable} ${beautyBody.variable}`}>
+    <html lang={locale} data-brand={activeBrand.key} className={`${display.variable} ${body.variable} ${brand.variable} ${beautyDisplay.variable} ${beautyBody.variable} ${landingDisplay.variable} ${landingBody.variable}`}>
       <body className="accent-scope min-h-dvh">
         <NextIntlClientProvider>{children}</NextIntlClientProvider>
         {/* Our own ads' measurement, in production only; see the component for where it runs. */}
