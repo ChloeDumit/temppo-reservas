@@ -232,6 +232,7 @@ export async function loadPlanAction(formData: FormData) {
         caption: item.caption,
         notes: item.notes,
         ...(item.channel ? { channel: item.channel } : {}),
+        ...(item.collaborators ? { collaborators: item.collaborators } : {}),
         scheduledAt: item.date ? wallTimeToUtc(item.date, item.time, TZ) : null,
         createdById: admin.id,
       },

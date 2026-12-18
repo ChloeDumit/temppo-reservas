@@ -19,6 +19,7 @@ import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { CONTENT_PLANS } from "../src/lib/content/plan-noviembre";
+import { PLAN_ENERO } from "../src/lib/content/plan-enero";
 import { wallTimeToUtc } from "../src/lib/dates";
 
 const args = process.argv.slice(2);
@@ -63,6 +64,9 @@ const FILES: Record<string, Record<string, string[]>> = {
     "Carrusel · ¿Cuánto te cuesta una clienta que no viene?": [1, 2, 3, 4, 5].map((i) => `instagram/noviembre-2/carrusel-cuenta-${i}.png`),
     "Reel · La seña, explicada en 15 segundos": ["video/out/temppo-beauty-sena-15-musica.mp4"],
     "Post · Diciembre se acerca": ["instagram/noviembre-2/post-diciembre.png"],
+    // January, the single Temppo account. Empty until each piece is made:
+    // the post is created «sin archivos» and the files go up when they exist.
+    ...Object.fromEntries(PLAN_ENERO.map((i) => [i.title, [] as string[]])),
   },
 
   temppo: {
@@ -172,6 +176,7 @@ async function main() {
       caption: item.caption,
       notes: item.notes,
       ...(item.channel ? { channel: item.channel } : {}),
+      ...(item.collaborators ? { collaborators: item.collaborators } : {}),
       scheduledAt: at ? at.toISOString() : null,
     })) as { post: { id: string } };
 
