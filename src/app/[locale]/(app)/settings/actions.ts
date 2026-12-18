@@ -13,7 +13,8 @@ import { hashPassword } from "@/lib/auth/password";
 import { generateTempPassword } from "@/lib/auth/temp-password";
 import { notify, notifyPlatformAdmins } from "@/lib/notifications";
 import { hasSeo } from "@/lib/seo/business";
-import { FLAGS, isFlagKey, isOn } from "@/lib/flags";
+import { FLAGS, flagModes, isFlagKey, isOn } from "@/lib/flags";
+import { syncMonthlyAmount } from "@/lib/billing/beauty-server";
 import { disconnectMercadoPago } from "@/lib/payments/mercadopago-oauth";
 import { brandByKey } from "@/lib/brand/registry";
 import { appUrlFor } from "@/lib/brand/url";
@@ -681,4 +682,45 @@ export async function removePageImageAction(formData: FormData): Promise<void> {
   await db.studioImage.deleteMany({ where: { id: String(formData.get("id") ?? ""), studioId: user.studioId } });
   revalidateSettings();
   revalidatePath("/", "layout");
+}
+
+/*
+  A paid extra she turns on herself, from Ajustes: it goes on her next monthly
+  payment (after the trial, if she is in it) and can be turned off the same way.
+  Only on Temppo Beauty, which bills its businesses from the app.
+*/
+export async function setPaidExtraAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const user = await assertAdmin();
+  const extra = String(formData.get("extra") ?? "");
+  const on = formData.get("on") === "1";
+  if (extra !== "courses" || user.studio.vertical !== "APPOINTMENTS" || user.studio.brand !== "beauty") return { error: "generic" };
+  if ((await flagModes())[extra] !== "SOME") return { error: "generic" };
+
+  const studio = await db.studio.findUniqueOrThrow({ where: { id: user.studioId }, select: { extras: true } });
+  const has = studio.extras.includes(extra);
+  if (has === on) return { ok: true };
+
+  await db.studio.update({
+    where: { id: user.studioId },
+    data: { extras: on ? [...studio.extras, extra] : studio.extras.filter((e) => e !== extra) },
+  });
+  await syncMonthlyAmount(user.studioId);
+  await recordAudit({
+    studioId: user.studioId,
+    actorId: user.id,
+    actorLabel: user.name,
+    action: on ? "studio.extra_bought" : "studio.extra_cancelled",
+    entityType: "Studio",
+    entityId: user.studioId,
+    metadata: { extra },
+  });
+  await notifyPlatformAdmins(user.studioId, {
+    template: "extra_bought_ops",
+    subject: `${on ? "Extra activado" : "Extra dado de baja"} — ${user.studio.name}: ${FLAGS[extra].label}`,
+    body: `${user.name} (${user.studio.name}) ${on ? "activó" : "dio de baja"} "${FLAGS[extra].label}" desde Ajustes. ${on ? "Se suma" : "Deja de sumarse"} a su mensualidad desde el próximo pago.`,
+    relatedType: "Studio",
+    relatedId: user.studioId,
+  }).catch((error) => console.error("[extras] notify failed", error));
+  revalidatePath("/", "layout");
+  return { ok: true };
 }

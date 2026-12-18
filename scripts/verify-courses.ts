@@ -42,6 +42,14 @@ async function main() {
   const { wallTimeToUtc, dateKeyInZone, formatTime } = await import("../src/lib/dates");
   const { shiftDateKey } = await import("../src/lib/appointments/slots");
 
+  console.log("\nWhat the extra costs");
+  const { paidExtras, beautyMonthlyCents, beautyPriceCents } = await import("../src/lib/billing/beauty");
+  check("Cursos is UYU 250 a month", paidExtras(["courses"]), [{ key: "courses", name: "Cursos", cents: 25000 }]);
+  check("other extras are not charged", paidExtras(["seo", "page_styles"]), []);
+  check("it adds to any plan", beautyMonthlyCents("ESSENTIAL", false, ["courses"]) - beautyPriceCents("ESSENTIAL", false), 25000);
+  check("and to the biggest one too: no plan includes it", beautyMonthlyCents("NETWORK", true, ["courses"]) - beautyPriceCents("NETWORK", true), 25000);
+  check("without it, the plan alone", beautyMonthlyCents("STUDIO", false, []), beautyPriceCents("STUDIO", false));
+
   console.log("\nPayment references");
   check("a course seña round-trips", parsePaymentRef(paymentRef("course", "e1")), { kind: "course", id: "e1" });
 
