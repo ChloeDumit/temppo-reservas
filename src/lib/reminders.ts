@@ -7,6 +7,7 @@ import { closePastAppointments, expireHolds, sendAppointmentReminders, sendReboo
 import { expireRentalHolds } from "@/lib/venues/payments";
 import { sendRentalReminders } from "@/lib/venues/notify";
 import { extendSeries } from "@/lib/venues/series";
+import { expireCourseHolds } from "@/lib/courses";
 import { isBirthdayToday, startOfDayInZone, ageFrom } from "@/lib/dates";
 import { renewExpiringMercadoPagoTokens } from "@/lib/payments/mercadopago-oauth";
 import { publishDueContent } from "@/lib/content/instagram";
@@ -29,6 +30,7 @@ export async function sendDueReminders(now = new Date()) {
   let birthdays = 0;
   const appointments = { expired: 0, reminded: 0, nudged: 0, completed: 0 };
   const rentals = { expired: 0, reminded: 0, standing: 0 };
+  const courses = { expired: 0 };
 
   for (const studio of studios) {
     // Appointment businesses have no classes, waitlists or birthdays to keep.
@@ -37,6 +39,8 @@ export async function sendDueReminders(now = new Date()) {
       appointments.completed += await closePastAppointments(studio, now);
       appointments.reminded += await sendAppointmentReminders(studio, now);
       appointments.nudged += await sendRebookNudges(studio, now);
+      // Course places held for a seña nobody paid go back to the course.
+      courses.expired += await expireCourseHolds(studio.id, now);
       continue;
     }
 
@@ -161,7 +165,7 @@ export async function sendDueReminders(now = new Date()) {
     return 0;
   });
 
-  return { studios: studios.length, classes, sent, birthdays, appointments, rentals, mpRenewed, content, contentReminders, tokenWarnings, billingReminders };
+  return { studios: studios.length, classes, sent, birthdays, appointments, rentals, courses, mpRenewed, content, contentReminders, tokenWarnings, billingReminders };
 
 }
 

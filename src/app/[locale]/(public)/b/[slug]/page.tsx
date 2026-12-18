@@ -14,6 +14,9 @@ import { depositMethods } from "@/lib/appointments/methods";
 import { waLink } from "@/lib/appointments/whatsapp-text";
 import { BrandFooter } from "@/components/brand-footer";
 import { BookingFlow, type FlowService } from "./booking-flow";
+import { isOn } from "@/lib/flags";
+import { openCourses } from "@/lib/courses";
+import { Link } from "@/i18n/navigation";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
@@ -92,6 +95,45 @@ export default async function BookPage({ params }: { params: Promise<{ locale: s
   const todayTimes =
     pick && sectionsFor("APPOINTMENTS", asStyle(studio.pageStyle), studio.pageSections).includes("today") ? await freeToday(studio, pick.id, today, locale) : null;
 
+  // Courses with sign-ups open, when the business has the extra.
+  const courses = (await isOn(studio, "courses")) ? await openCourses(studio.id) : [];
+  const tc = await getTranslations("coursePublic");
+  const courseDay = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: studio.timezone });
+  const coursesSection = courses.length > 0 && (
+    <section id="cursos">
+      <h2 className="mb-3 text-lg font-bold text-ink">{tc("section")}</h2>
+      <ul className="space-y-3">
+        {courses.map((c) => (
+          <li key={c.id}>
+            <Link
+              href={`/b/${studio.slug}/curso/${c.id}`}
+              className="pressable block rounded-[var(--radius-lg)] border border-line bg-surface p-4 shadow-[var(--shadow-soft)]"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-semibold text-ink">{c.name}</p>
+                  <p className="mt-0.5 text-xs text-muted">
+                    {tc("by", { name: c.staff.name })} · {tc("sessions", { count: c.sessions.length })} ·{" "}
+                    {tc("from", { date: courseDay.format(c.sessions[0].startsAt).replace(".", "") })}
+                  </p>
+                </div>
+                <p className="shrink-0 whitespace-nowrap font-display text-base font-semibold tabular-nums text-ink">
+                  {formatMoney(c.priceCents, studio.currency, locale)}
+                </p>
+              </div>
+              <p className="mt-2 flex items-center justify-between gap-3 text-xs">
+                <span className={c.placesLeft > 0 ? "text-ink-soft" : "text-critical"}>
+                  {c.placesLeft > 0 ? tc("placesLeft", { count: c.placesLeft }) : tc("fullShort")}
+                </span>
+                <span className="whitespace-nowrap font-medium text-accent">{tc("seeCourse")} →</span>
+              </p>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+
   return (
     <BusinessPage
       studio={studio}
@@ -108,6 +150,8 @@ export default async function BookPage({ params }: { params: Promise<{ locale: s
       staff={staff}
       today={pick && todayTimes ? { service: pick.name, times: todayTimes } : null}
       footer={<BrandFooter />}
+      // Courses always go last: the page is for booking first.
+      bottom={coursesSection || null}
       classicHeader={
         <header className="mb-6 text-center">
           {studio.logoUrl ? (

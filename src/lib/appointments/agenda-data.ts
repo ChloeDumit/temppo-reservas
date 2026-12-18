@@ -99,10 +99,16 @@ function balanceOf(a: Row, money: (cents: number) => string) {
 export async function workingStaff(studioId: string) {
   const staff = await db.user.findMany({
     where: { studioId, isActive: true, role: { in: ["OWNER", "ADMIN", "INSTRUCTOR"] } },
-    select: { id: true, name: true, role: true, _count: { select: { workingHours: true, staffAppointments: true } } },
+    select: {
+      id: true,
+      name: true,
+      role: true,
+      _count: { select: { workingHours: true, staffAppointments: true, coursesTaught: true } },
+    },
     orderBy: { createdAt: "asc" },
   });
-  return staff.filter((s) => s._count.workingHours > 0 || s._count.staffAppointments > 0);
+  // Whoever gives a course gets a column for it, shifts or not.
+  return staff.filter((s) => s._count.workingHours > 0 || s._count.staffAppointments > 0 || s._count.coursesTaught > 0);
 }
 
 /** The pickers behind "Nuevo turno". */

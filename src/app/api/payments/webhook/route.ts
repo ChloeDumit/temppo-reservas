@@ -12,6 +12,7 @@ import { notifyPreferred } from "@/lib/notifications";
 import { parsePaymentRef } from "@/lib/payments/reference";
 import { settleRentalDeposit } from "@/lib/venues/payments";
 import { afterRentalSettled } from "@/lib/venues/notify";
+import { settleCourseDeposit } from "@/lib/courses/payments";
 import { settleDeposit } from "@/lib/appointments/payments";
 import { afterDepositSettled } from "@/lib/appointments/notify";
 import { studioAccessToken } from "@/lib/payments/mercadopago-oauth";
@@ -100,7 +101,7 @@ export async function POST(request: NextRequest) {
   const ref = parsePaymentRef(resolved?.externalReference);
   if (!resolved || !ref) return NextResponse.json({ ok: true });
   // A studio's own account only ever carries its own deposits.
-  if (studioId && ref.kind !== "appt" && ref.kind !== "rental") {
+  if (studioId && ref.kind !== "appt" && ref.kind !== "rental" && ref.kind !== "course") {
     return NextResponse.json({ ok: true });
   }
 
@@ -117,6 +118,21 @@ export async function POST(request: NextRequest) {
       amountCents: resolved.amountCents,
     });
     await afterRentalSettled(ref.id, outcome).catch((error) => console.error("[webhook] rental notify failed", error));
+    return NextResponse.json({ ok: true });
+  }
+
+  // A seña for a place in a course.
+  if (ref.kind === "course") {
+    if (studioId) {
+      const enrollment = await db.courseEnrollment.findUnique({ where: { id: ref.id }, select: { studioId: true } });
+      if (enrollment?.studioId !== studioId) return NextResponse.json({ ok: true });
+    }
+    await settleCourseDeposit({
+      enrollmentId: ref.id,
+      providerPaymentId: resolved.providerPaymentId,
+      status: resolved.status,
+      amountCents: resolved.amountCents,
+    });
     return NextResponse.json({ ok: true });
   }
 

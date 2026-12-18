@@ -10,6 +10,8 @@ import { onlineSurchargeFor } from "@/lib/appointments/deposit";
 import { findByManageToken } from "@/lib/appointments/book";
 import { findRentalByManageToken } from "@/lib/venues/book";
 import { RentalManage } from "./rental-manage";
+import { CourseManage } from "./course-manage";
+import { findEnrollmentByToken } from "@/lib/courses";
 import { whenText, waLink } from "@/lib/appointments/whatsapp-text";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
@@ -49,6 +51,10 @@ export default async function ManagePage({
     const rental = await findRentalByManageToken(token);
     if (rental) {
       return <RentalManage rental={rental} token={token} locale={locale} paid={query.paid === "1"} />;
+    }
+    const enrollment = await findEnrollmentByToken(token);
+    if (enrollment) {
+      return <CourseManage enrollment={enrollment} token={token} locale={locale} paid={query.paid === "1"} isNew={Boolean(query.new)} />;
     }
     notFound();
   }

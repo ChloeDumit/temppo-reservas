@@ -21,7 +21,7 @@ import { createPayout } from "@/lib/appointments/payments";
 import { parseMoneyToCents } from "@/lib/money";
 import { deleteLogo, readLogo, storeLogo } from "@/lib/logo/store";
 import type { Plan } from "@/generated/prisma/enums";
-import { recordManualBeautyCharge, saveTransferDetails } from "@/lib/billing/beauty-server";
+import { recordManualBeautyCharge, saveTransferDetails, syncMonthlyAmount } from "@/lib/billing/beauty-server";
 
 /**
  * Platform-level actions.
@@ -178,6 +178,8 @@ export async function toggleExtraAction(formData: FormData) {
     entityId: studioId,
     metadata: { extra },
   });
+  // A paid extra changes what the business pays each month.
+  await syncMonthlyAmount(studioId);
   // The public page, its metadata and the sitemap all change.
   revalidatePath("/", "layout");
   await finishAdminAction(formData.get("returnTo"));

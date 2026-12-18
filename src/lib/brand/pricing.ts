@@ -54,6 +54,16 @@ export const WA_AUTO_LIVE = true;
 export const WA_PACK = { messages: 200, priceUyu: 190 };
 
 /**
+ * Paid extras: a monthly amount on top of any plan, never included in one,
+ * charged while the business has it chosen in the console (Studio.extras).
+ */
+export const PAID_EXTRAS = {
+  courses: { label: "Cursos", priceUyu: 250 },
+} as const;
+
+export type PaidExtraKey = keyof typeof PAID_EXTRAS;
+
+/**
  * The trial runs on the middle plan, so a studio tries automatic WhatsApp
  * before choosing — with a small quota, since each message costs us. No
  * client cap: loading their real client list is what makes them stay.

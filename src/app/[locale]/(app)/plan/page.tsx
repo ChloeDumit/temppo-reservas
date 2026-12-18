@@ -90,7 +90,10 @@ export default async function MyPlanPage({
                       : `Pagado hasta el ${day(s.dueAt)}.`}{" "}
                   {!s.autoDebit && (
                     <>
-                      Tu próximo pago es de <strong>{pesos(s.amountCents)}</strong> por el plan {s.billPlan.name}.
+                      Tu próximo pago es de <strong className="whitespace-nowrap">{pesos(s.amountCents)}</strong> por el plan {s.billPlan.name}
+                      {s.extras.length > 0 &&
+                        ` (${pesos(s.planCents)}) más ${s.extras.map((e) => `${e.name} (${pesos(e.cents)})`).join(" y ")}`}
+                      .
                     </>
                   )}
                 </p>

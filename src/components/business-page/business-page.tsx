@@ -37,6 +37,7 @@ export async function BusinessPage({
   width = "lg",
   flowTitle,
   footer,
+  bottom,
   children,
 }: {
   studio: Studio;
@@ -54,6 +55,8 @@ export async function BusinessPage({
   /** A heading over the flow when the style's header replaces the page's own. */
   flowTitle?: { title: string; subtitle?: string };
   footer: ReactNode;
+  /** Last on the page, after every section: courses, for one. Hidden while she books. */
+  bottom?: ReactNode;
   children: ReactNode;
 }) {
   const t = await getTranslations("publicPage");
@@ -331,6 +334,11 @@ export async function BusinessPage({
             {after.map((k) => (
               <div key={k}>{render(k)}</div>
             ))}
+          </div>
+        )}
+        {bottom && (
+          <div data-page-extra className="mt-10">
+            {bottom}
           </div>
         )}
       </main>

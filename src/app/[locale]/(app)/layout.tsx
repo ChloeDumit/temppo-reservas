@@ -17,6 +17,7 @@ import { SidebarNav, MobileTabBar } from "@/components/app/sidebar-nav";
 import { LocaleSwitch } from "@/components/app/locale-switch";
 import { LogoutButton } from "@/components/app/logout-button";
 import { navFor, splitNav } from "@/components/app/nav-items";
+import { isOn } from "@/lib/flags";
 import { InstallPrompt } from "@/components/app/install-prompt";
 import { InboxBell, InboxProvider } from "@/components/app/inbox-bell";
 import { GuidedTour } from "@/components/app/guided-tour";
@@ -65,8 +66,9 @@ export default async function AppLayout({
   );
 
   const halls = studio.vertical === "VENUES" && (await venueNoun(studio.id)) === "space";
-  const { primary, overflow } = splitNav(user.role, studio.vertical, halls);
   const beauty = studio.vertical === "APPOINTMENTS";
+  const navExtras = { courses: beauty && (await isOn(studio, "courses")), halls };
+  const { primary, overflow } = splitNav(user.role, studio.vertical, navExtras);
   const isStaff = user.role !== "STUDENT";
   const pushKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
   const home = user.role === "STUDENT" ? (beauty ? "/appointments" : "/my") : "/dashboard";
@@ -162,7 +164,7 @@ export default async function AppLayout({
 
           <div className="mb-4 hidden px-1 lg:block">{locationSwitcher("w-full")}</div>
 
-          <SidebarNav items={navFor(user.role, studio.vertical, halls)} />
+          <SidebarNav items={navFor(user.role, studio.vertical, navExtras)} />
 
           <div className="mt-auto space-y-3 pt-4">
             <div className="hidden px-3 lg:block">

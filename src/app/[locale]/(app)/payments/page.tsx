@@ -43,9 +43,10 @@ export default async function PaymentsPage({
         ...(locationId ? { student: atLocation } : {}),
         // An online deposit settles itself through the provider; only what a
         // person has to check by hand belongs in this queue.
-        NOT: [
-          { appointmentId: { not: null }, method: "MERCADO_PAGO" },
-          { rentalId: { not: null }, method: "MERCADO_PAGO" },
+        AND: [
+          { NOT: { appointmentId: { not: null }, method: "MERCADO_PAGO" } },
+          { NOT: { rentalId: { not: null }, method: "MERCADO_PAGO" } },
+          { NOT: { courseEnrollmentId: { not: null }, method: "MERCADO_PAGO" } },
         ],
       },
       include: {
@@ -53,6 +54,7 @@ export default async function PaymentsPage({
         studentPack: { include: { pack: true } },
         appointment: { select: { serviceName: true, startsAt: true } },
         rental: { select: { spaceName: true, startsAt: true } },
+        courseEnrollment: { select: { course: { select: { name: true } } } },
       },
       orderBy: { createdAt: "asc" },
     }),
@@ -67,6 +69,7 @@ export default async function PaymentsPage({
         studentPack: { include: { pack: { select: { name: true } } } },
         appointment: { select: { serviceName: true } },
         rental: { select: { spaceName: true } },
+        courseEnrollment: { select: { course: { select: { name: true } } } },
       },
       orderBy: { createdAt: "desc" },
       take: 40,
@@ -107,7 +110,13 @@ export default async function PaymentsPage({
     );
   // What a payment was for: the service of its appointment, or the pack.
   const forWhat = (p: (typeof history)[number]) =>
-    p.appointment ? p.appointment.serviceName : p.rental ? p.rental.spaceName : (p.studentPack?.pack.name ?? null);
+    p.appointment
+      ? p.appointment.serviceName
+      : p.rental
+        ? p.rental.spaceName
+        : p.courseEnrollment
+          ? `Curso ${p.courseEnrollment.course.name}`
+          : (p.studentPack?.pack.name ?? null);
 
   // Online deposits are collected by the platform and handed over in payouts.
   const [owed, lastPayout] = beauty || venues
@@ -204,6 +213,9 @@ export default async function PaymentsPage({
                         })}
                       </p>
                     )}
+                    {payment.courseEnrollment && (
+                      <p className="text-xs text-muted">Seña del curso {payment.courseEnrollment.course.name}</p>
+                    )}
                     {payment.appointment && (
                       <p className="text-xs text-muted">
                         {t("depositFor", {
@@ -232,7 +244,7 @@ export default async function PaymentsPage({
                 <div className="flex flex-wrap items-end gap-3">
                   <form action={approvePaymentAction} className="flex flex-wrap items-end gap-2">
                     <input type="hidden" name="paymentId" value={payment.id} />
-                    {!payment.studentPackId && !payment.appointmentId && !payment.rentalId && (
+                    {!payment.studentPackId && !payment.appointmentId && !payment.rentalId && !payment.courseEnrollmentId && (
                       <select
                         name="packId"
                         required

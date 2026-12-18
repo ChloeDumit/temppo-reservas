@@ -9,6 +9,7 @@ export { depositFor };
 import { availabilityQuery, liveAppointmentFilter, type AvailabilityStudio } from "./availability";
 import { discountFor } from "@/lib/coupons";
 import { isSlotOpen, pickStaff } from "./slots";
+import { courseSessionAt } from "@/lib/courses";
 
 export type AppointmentStudio = AvailabilityStudio & {
   cancellationCutoffHours: number;
@@ -26,7 +27,9 @@ export type AppointmentErrorCode =
   /** Someone else took it between showing and booking. */
   | "SLOT_TAKEN"
   /** Staff only: the time falls on a block (vacation, closure). Can be forced. */
-  | "BLOCKED_TIME";
+  | "BLOCKED_TIME"
+  /** She teaches a course session then. Never forced: she cannot be in two places. */
+  | "COURSE_TIME";
 
 export type BookAppointmentResult =
   | {
@@ -211,6 +214,9 @@ export async function bookAppointment(opts: {
       if (!online && !opts.allowBlocked && (await onTimeOff(tx, studio.id, staffId, opts.startsAt, endsAt))) {
         return { ok: false, code: "BLOCKED_TIME" } as const;
       }
+      if (await courseSessionAt(staffId, opts.startsAt, endsAt, tx)) {
+        return { ok: false, code: online ? "UNAVAILABLE" : "COURSE_TIME" } as const;
+      }
       // The coupon comes off the price first; the deposit is a share of what is left.
       const discountCents = opts.coupon ? discountFor(pro.priceCents, opts.coupon.percentOff) : 0;
       const priceCents = pro.priceCents - discountCents;
@@ -376,6 +382,9 @@ export async function rescheduleAppointment(opts: {
     (await onTimeOff(db, opts.studio.id, staffId, opts.startsAt, new Date(appt.endsAt.getTime() + shift)))
   ) {
     return { ok: false, code: "BLOCKED_TIME" };
+  }
+  if (await courseSessionAt(staffId, opts.startsAt, new Date(appt.endsAt.getTime() + shift))) {
+    return { ok: false, code: client ? "UNAVAILABLE" : "COURSE_TIME" };
   }
   try {
     await releaseStaleHolds(db, staffId, now);
