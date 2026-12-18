@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { formatMoney } from "@/lib/money";
 import { useTranslations } from "next-intl";
 import { Field, Input } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -34,11 +35,7 @@ export function TransferForm({
   const [state, submit] = useActionState<BuyState, FormData>(submitTransferAction, null);
 
   if (state?.ok && state.shortCode) {
-    const amount = new Intl.NumberFormat(locale, {
-      style: "currency",
-      currency,
-      maximumFractionDigits: 0,
-    }).format((state.amountCents ?? 0) / 100);
+    const amount = formatMoney(state.amountCents ?? 0, currency, locale);
 
     const message = tt("waMessage", {
       code: state.shortCode,
