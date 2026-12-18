@@ -52,9 +52,7 @@ export function TemplateForm({
       ? t("selectWeekday")
       : state.error === "capacityTooLow"
         ? te("capacityTooLow")
-        : state.error === "classClash"
-          ? undefined
-          : te("generic")
+        : te("generic")
     : undefined;
 
   return (
@@ -168,9 +166,6 @@ export function TemplateForm({
         </Field>
       </div>
 
-      {state?.error === "classClash" && state.detail && (
-        <p role="alert" className="rounded-md bg-critical-soft px-3 py-2 text-sm text-critical">{state.detail}</p>
-      )}
       <SubmitButton pendingLabel={tc("saving")}>{tc("save")}</SubmitButton>
     </form>
   );

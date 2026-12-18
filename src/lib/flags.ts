@@ -19,12 +19,6 @@ export const FLAGS = {
     /** Owners can ask for it from Ajustes. */
     requestable: true,
   },
-  mixed: {
-    label: "Turnos y clases juntos",
-    description: "Un negocio ofrece turnos y clases con una sola agenda, un solo link y un solo login; quien hace las dos cosas no puede tener un turno a la hora de su clase. En construcción: dejalo en Nadie o en Elegidos para probar.",
-    default: "OFF",
-    requestable: false,
-  },
   page_styles: {
     label: "Estilos de la página",
     description: "Cada negocio elige estilo, letra, fotos y secciones de su página pública. Sin elegir nada, queda como siempre.",

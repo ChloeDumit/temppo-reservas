@@ -10,7 +10,6 @@ import { bookClass, cancelBooking, markAttendance } from "@/lib/booking";
 import { offerNextSpot } from "@/lib/waitlist";
 import { notifyPreferred } from "@/lib/notifications";
 import { wallTimeToUtc } from "@/lib/dates";
-import { oneClassClash } from "@/lib/clashes";
 
 export type ActionState = { error?: string; ok?: boolean } | null;
 
@@ -172,9 +171,6 @@ export async function createOneOffClassAction(
   const { name, date, time, durationMins, capacity, colorHex, instructorId, locationId } =
     parsed.data;
   const startsAt = wallTimeToUtc(date, time, user.studio.timezone);
-  const endsAt = new Date(startsAt.getTime() + durationMins * 60_000);
-  // Her appointments are her time too: the class can't land on them.
-  if (await oneClassClash(user.studio, instructorId || null, startsAt, endsAt)) return { error: "classClash" };
 
   const instance = await db.classInstance.create({
     data: {
@@ -183,7 +179,7 @@ export async function createOneOffClassAction(
       colorHex,
       capacity,
       startsAt,
-      endsAt,
+      endsAt: new Date(startsAt.getTime() + durationMins * 60_000),
       instructorId: instructorId || null,
       locationId: locationId || null,
     },

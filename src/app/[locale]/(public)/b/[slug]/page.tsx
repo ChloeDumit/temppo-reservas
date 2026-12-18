@@ -14,11 +14,6 @@ import { depositMethods } from "@/lib/appointments/methods";
 import { waLink } from "@/lib/appointments/whatsapp-text";
 import { BrandFooter } from "@/components/brand-footer";
 import { BookingFlow, type FlowService } from "./booking-flow";
-import { isMixedNow, offersNow } from "@/lib/verticals-server";
-import { studioVerticals } from "@/lib/verticals";
-import { Link } from "@/i18n/navigation";
-import { Icon } from "@/components/app/icon";
-import { ClassesDoor, Doors } from "./doors";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
@@ -32,29 +27,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   };
 }
 
-export default async function BookPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ locale: string; slug: string }>;
-  searchParams: Promise<{ que?: string }>;
-}) {
+export default async function BookPage({ params }: { params: Promise<{ locale: string; slug: string }> }) {
   const { locale, slug } = await params;
-  const { que } = await searchParams;
   setRequestLocale(locale);
 
   const studio = await db.studio.findUnique({ where: { slug } });
-  /*
-    A business with more than one product (and the "mixed" flag on) shares
-    this one link: it opens on what to book, and ?que=turnos is the
-    appointment flow below. Everyone else lands straight on that flow.
-  */
-  const mixed = studio && !studio.suspendedAt && (await isMixedNow(studio));
-  const kinds = mixed ? studioVerticals(studio) : [];
-  const door = mixed && que !== "turnos" ? (que === "clases" && kinds.includes("CLASSES") ? "CLASSES" : "ALL") : null;
-  if (!studio || studio.suspendedAt || (!door && !(await offersNow(studio, "APPOINTMENTS")))) notFound();
+  if (!studio || studio.vertical !== "APPOINTMENTS" || studio.suspendedAt) notFound();
   const t = await getTranslations("bookPublic");
-  const tDoors = await getTranslations("bookDoors");
 
   const [services, addOns, staff, locations, shifts] = await Promise.all([
     db.service.findMany({
@@ -136,7 +115,7 @@ export default async function BookPage({
             <img src={studio.logoUrl} alt={studio.name} className="mx-auto mb-3 h-16 object-contain" />
           ) : null}
           <h1 className="text-[32px] font-extrabold leading-tight">{studio.name}</h1>
-          {door !== "ALL" && <p className="mt-1 text-sm text-muted">{door === "CLASSES" ? tDoors("doorHintCLASSES") : t("subtitle")}</p>}
+          <p className="mt-1 text-sm text-muted">{t("subtitle")}</p>
           {/* Where it is, when there is one place: a tap opens the map. */}
           {locations.length === 1 && locations[0].address && (
             <a
@@ -156,41 +135,29 @@ export default async function BookPage({
         </header>
       }
     >
-      {door === "ALL" ? (
-        <Doors slug={studio.slug} kinds={kinds} />
-      ) : door === "CLASSES" ? (
-        <ClassesDoor studio={studio} locale={locale} />
-      ) : flowServices.length === 0 || staff.length === 0 ? (
+      {flowServices.length === 0 || staff.length === 0 ? (
         <p className="rounded-[var(--radius-lg)] bg-surface p-6 text-center text-sm text-muted shadow-[var(--shadow-soft)]">
           {t("notReady")}
         </p>
       ) : (
-        <>
-          {mixed && (
-            <Link href={`/b/${studio.slug}`} className="mb-4 inline-flex items-center gap-1 text-sm font-medium text-ink-soft">
-              <Icon name="chevronLeft" className="size-4" />
-              {tDoors("back")}
-            </Link>
-          )}
-          <BookingFlow
-            slug={studio.slug}
-            services={flowServices}
-            extras={addOns
-              .filter((a) => a.serviceId === null)
-              .map((a) => ({ id: a.id, name: a.name, durationMin: a.durationMin, priceCents: a.priceCents }))}
-            staff={staff}
-            currency={studio.currency}
-            timeZone={studio.timezone}
-            today={today}
-            cancellationCutoffHours={studio.cancellationCutoffHours}
-            depositRefundable={studio.depositRefundable}
-            methods={{ mp: canMp, transfer: canTransfer }}
-            whatsappAuto={studio.waMode === "CLOUD"}
-            mpFee={{ mpFeePassedOn: studio.mpFeePassedOn, mpFeeBps: studio.mpFeeBps }}
-            locations={locations}
-            staffLocations={staffLocations}
-          />
-        </>
+        <BookingFlow
+          slug={studio.slug}
+          services={flowServices}
+          extras={addOns
+            .filter((a) => a.serviceId === null)
+            .map((a) => ({ id: a.id, name: a.name, durationMin: a.durationMin, priceCents: a.priceCents }))}
+          staff={staff}
+          currency={studio.currency}
+          timeZone={studio.timezone}
+          today={today}
+          cancellationCutoffHours={studio.cancellationCutoffHours}
+          depositRefundable={studio.depositRefundable}
+          methods={{ mp: canMp, transfer: canTransfer }}
+          whatsappAuto={studio.waMode === "CLOUD"}
+          mpFee={{ mpFeePassedOn: studio.mpFeePassedOn, mpFeeBps: studio.mpFeeBps }}
+          locations={locations}
+          staffLocations={staffLocations}
+        />
       )}
     </BusinessPage>
   );

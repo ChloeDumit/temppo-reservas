@@ -15,7 +15,6 @@ import { PageHeader, EmptyState } from "@/components/ui/page-header";
 import { SheetForm } from "@/components/app/sheet-form";
 import { Icon } from "@/components/app/icon";
 import { StudentForm } from "../student-form";
-import { ClientOtherSide } from "@/components/app/client-other-side";
 import {
   resetNoShowsAction,
   toggleBlockAction,
@@ -152,8 +151,6 @@ export default async function StudentDetailPage({
       )}
 
       <LoyaltyPanel studio={studio} clientId={student.id} locale={locale} className="mb-4" />
-
-      <ClientOtherSide studio={studio} clientId={student.id} side="APPOINTMENTS" locale={locale} />
 
       <Card className="mb-4">
         <CardHeader title={t("activePacks")} />

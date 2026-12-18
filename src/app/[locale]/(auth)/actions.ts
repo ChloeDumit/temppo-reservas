@@ -252,7 +252,6 @@ export async function registerAction(_prev: AuthState, formData: FormData): Prom
         trialEndsAt,
         brand: brand.key,
         vertical,
-        verticals: [vertical],
         accentColor: RUBRO_ACCENT[vertical],
         signupSource,
         // The trial includes a taste of automatic WhatsApp, once it sends.
