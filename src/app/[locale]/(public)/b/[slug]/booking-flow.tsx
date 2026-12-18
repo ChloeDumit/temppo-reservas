@@ -117,15 +117,17 @@ export function BookingFlow({
   // The professionals she can pick from there: someone who does at least one service.
   const prosAt = (at: string | null) => staff.filter((x) => worksAt(x.id, at) && services.some((s) => s.staffIds.includes(x.id)));
   /*
-    What comes first, then who: most clients know the service they want and
-    don't mind who does it, so «Cualquiera» is the default and the
-    professionals sit as chips above the times, one tap to pick one.
+    With several professionals, who comes first: clients follow their
+    professional, and the services and times are then hers. The chips above
+    the times still let her switch, or pick «Cualquiera», in one tap.
   */
-  const [step, setStep] = useState<Step>(multi ? "location" : "service");
+  const [step, setStep] = useState<Step>(multi ? "location" : prosAt(null).length > 1 ? "staff" : "service");
   const [locationId, setLocationId] = useState<string | null>(null);
   const location = locations.find((l) => l.id === locationId) ?? null;
   const worksHere = (id: string) => worksAt(id, locationId);
   const pros = prosAt(locationId);
+  // With several, who comes first: the services and times are then hers.
+  const staffFirst = pros.length > 1;
   const [serviceId, setServiceId] = useState<string | null>(null);
   const [addOnIds, setAddOnIds] = useState<string[]>([]);
   const [staffId, setStaffId] = useState<string | null>(null);
@@ -310,7 +312,7 @@ export function BookingFlow({
                     setStaffId(null);
                     setStart(null);
                     setDays(null);
-                    setStep("service");
+                    setStep(prosAt(l.id).length > 1 ? "staff" : "service");
                   }}
                 >
                   <span className="min-w-0">
@@ -340,7 +342,7 @@ export function BookingFlow({
           </button>
           <p className="text-muted">
             {duration(length)}
-            {(step === "time" || step === "details" || step === "extras") && offeredStaff.length > 1 && (
+            {(step === "time" || step === "details" || step === "extras") && (staffFirst || offeredStaff.length > 1) && (
               <>
                 {" · "}
                 <button type="button" onClick={() => setStep("staff")} className="underline-offset-4 hover:underline">
@@ -362,8 +364,8 @@ export function BookingFlow({
 
       {step === "service" && (
         <div className="space-y-5">
-          {multi && back("location")}
-          {chosenPro && (
+          {staffFirst ? back("staff") : multi && back("location")}
+          {staffFirst && (
             <button type="button" onClick={() => setStep("staff")} className={cn(card, "flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-sm")}>
               <span className="flex min-w-0 items-center gap-2.5">
                 {chosenPro && <Avatar person={chosenPro} size="sm" />}

@@ -24,6 +24,7 @@ import { NewAppointmentForm } from "../agenda/new-appointment-form";
 import { TimeOffForm } from "../hours/time-off-form";
 import { HomeGrid, HomeSlot, type HomeLayout } from "./home-grid";
 import { PlanBanner } from "./plan-banner";
+import { DayCard, dayCardButton } from "@/components/app/day-card";
 import { appointmentLocationScope, currentLocationId } from "@/lib/locations";
 import { staffEarnings } from "@/lib/appointments/earnings";
 
@@ -183,9 +184,34 @@ export async function BeautyDashboard({ user, locale }: { user: SessionUser; loc
               .format(now)
               .replace(/^./, (c) => c.toUpperCase())}
           </p>
-          <h1 className="text-[22px] leading-tight text-ink sm:text-3xl">{t("hello", { name: user.name.split(" ")[0] })}</h1>
+          <h1 className="text-[28px] font-extrabold leading-[1.1] tracking-tight text-ink sm:text-4xl">{t("hello", { name: user.name.split(" ")[0] })}</h1>
         </div>
       </div>
+
+      <DayCard
+        eyebrow={t("dayEyebrow")}
+        headline={t("dayHeadline", { count: todays.length })}
+        sub={nextUp ? undefined : todays.length ? t("dayDoneSub") : t("dayEmptySub")}
+        next={
+          nextUp
+            ? {
+                time: formatTime(nextUp.startsAt, tz, locale),
+                title: nextUp.client.user.name,
+                detail: [nextUp.serviceName, working.length > 1 ? nextUp.staff.name : null].filter(Boolean).join(" · "),
+                badge: nextUp.startsAt <= now ? t("now") : t("next"),
+                flag: nextUp.status === "PENDING_PAYMENT" ? t("statusPENDING_PAYMENT") : undefined,
+              }
+            : null
+        }
+        action={
+          <>
+            <Link href="/agenda" className={dayCardButton}>
+              {t("openAgenda")} →
+            </Link>
+            {todays.length === 0 && <CopyButton value={bookingUrl} label={t("copyLink")} copiedLabel={t("copied")} className="min-h-10 px-4" />}
+          </>
+        }
+      />
 
       {user.role === "OWNER" && <PlanBanner studioId={studio.id} timezone={tz} locale={locale} />}
 

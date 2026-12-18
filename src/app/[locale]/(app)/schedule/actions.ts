@@ -1,5 +1,6 @@
 "use server";
 
+import { syncLoyaltyQuietly } from "@/lib/loyalty";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
@@ -86,7 +87,8 @@ export async function attendanceAction(formData: FormData) {
   const bookingId = String(formData.get("bookingId") ?? "");
   const attended = formData.get("attended") === "true";
 
-  await markAttendance({ studio: user.studio, bookingId, attended });
+  const marked = await markAttendance({ studio: user.studio, bookingId, attended });
+  if (attended) await syncLoyaltyQuietly(user.studioId, marked?.studentId);
 
   await recordAudit({
     studioId: user.studioId,

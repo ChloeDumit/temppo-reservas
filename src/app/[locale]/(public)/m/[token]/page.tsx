@@ -17,6 +17,11 @@ import { BrandFooter } from "@/components/brand-footer";
 import { CopyButton } from "@/components/app/copy-button";
 import { manageUrlFor } from "@/lib/appointments/notify";
 import { CancelForm, PayForm, RescheduleForm } from "./manage-forms";
+import { CelebrationBadge } from "@/components/app/celebration";
+import { Icon } from "@/components/app/icon";
+import { googleCalendarUrl } from "@/lib/calendar-links";
+import { syncLoyalty } from "@/lib/loyalty";
+import { ClientLoyalty } from "@/components/app/client-loyalty";
 
 // The token is a secret; keep it out of search engines and referrers.
 export const metadata: Metadata = { robots: { index: false, follow: false }, referrer: "no-referrer" };
@@ -92,17 +97,86 @@ export default async function ManagePage({
   const contact = waLink(studio.whatsappNumber, t("hello", { studio: studio.name }));
   const manageUrl = manageUrlFor(studio, token);
   const selfLink = waLink(appt.client.user.phone, t("selfMessage", { service: appt.serviceName, url: manageUrl }));
+  const loyalty = await syncLoyalty(studio.id, appt.clientId).catch(() => null);
+  const celebrate = Boolean(query.new || query.paid === "1") && live;
+  const firstName = appt.client.user.name.split(" ")[0];
+  const datePart = (opts: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(locale, { ...opts, timeZone: studio.timezone }).format(appt.startsAt).replace(".", "");
+  const dateParts = { weekday: datePart({ weekday: "short" }), day: datePart({ day: "numeric" }), month: datePart({ month: "short" }) };
+  const googleUrl = googleCalendarUrl({
+    title: `${appt.serviceName} · ${studio.name}`,
+    startsAt: appt.startsAt,
+    endsAt: appt.endsAt,
+    location: appt.location?.address ?? appt.location?.name ?? null,
+    details: manageUrl,
+  });
   const card = "rounded-[var(--radius-lg)] border border-line bg-surface p-5 shadow-[var(--shadow-soft)]";
 
   return (
     <div className="accent-scope flex min-h-dvh flex-col" style={accentVars(studio.accentColor)}>
       <main className="mx-auto w-full max-w-md flex-1 space-y-4 px-4 pb-16 pt-8">
-        <header className="text-center">
-          <p className="text-sm font-medium uppercase tracking-widest text-accent">{studio.name}</p>
-          <h1 className="mt-1 text-[26px] leading-tight">
-            {(query.new || query.paid === "1") && status === "CONFIRMED" ? t("bookedTitle") : t("title")}
-          </h1>
-        </header>
+        {celebrate ? (
+          <header className="text-center">
+            <CelebrationBadge />
+            <p className="mt-2 text-sm font-semibold uppercase tracking-widest text-accent">{studio.name}</p>
+            <h1 className="mt-1 text-[32px] font-extrabold leading-[1.05] tracking-tight text-ink">
+              {status === "CONFIRMED" ? t("celebrateTitle", { name: firstName }) : t("almostTitle", { name: firstName })}
+            </h1>
+            <p className="mt-2 text-[15px] text-ink-soft">
+              {status === "CONFIRMED" ? t("celebrateSub") : t("almostSub")}
+            </p>
+          </header>
+        ) : (
+          <header className="text-center">
+            <p className="text-sm font-medium uppercase tracking-widest text-accent">{studio.name}</p>
+            <h1 className="mt-1 text-[28px] font-extrabold leading-tight tracking-tight">{t("title")}</h1>
+          </header>
+        )}
+
+        {celebrate && (
+          <>
+            {/* The date, big, the way it goes on the fridge. */}
+            <section className="flex overflow-hidden rounded-[var(--radius-lg)] bg-accent text-white shadow-[var(--shadow-lift)]">
+              <div className="flex w-24 shrink-0 flex-col items-center justify-center bg-black/15 py-4">
+                <span className="text-xs font-semibold uppercase tracking-widest text-white/80">{dateParts.weekday}</span>
+                <span className="font-display text-[44px] font-extrabold leading-none tabular-nums">{dateParts.day}</span>
+                <span className="text-xs font-semibold uppercase tracking-widest text-white/80">{dateParts.month}</span>
+              </div>
+              <div className="flex min-w-0 flex-1 flex-col justify-center px-4 py-4">
+                <span className="font-display text-[32px] font-extrabold leading-none tabular-nums">
+                  {formatTime(appt.startsAt, studio.timezone, locale)}
+                </span>
+                <span className="mt-1.5 line-clamp-2 font-semibold leading-snug">{appt.serviceName}</span>
+                <span className="truncate text-sm text-white/80">{t("withName", { name: appt.staff.name })}</span>
+              </div>
+            </section>
+            <div className="grid grid-cols-2 gap-2">
+              <a
+                href={`/api/calendar/${token}`}
+                className="pressable flex min-h-12 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-line bg-surface px-3 text-sm font-semibold text-ink shadow-[var(--shadow-soft)]"
+              >
+                <Icon name="calendar" className="size-4 text-accent" />
+                {t("addToCalendar")}
+              </a>
+              {(selfLink ?? contact) && (
+                <a
+                  href={(selfLink ?? contact)!}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="pressable flex min-h-12 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#25D366] px-3 text-sm font-semibold text-[#0b3d22] shadow-[var(--shadow-soft)]"
+                >
+                  <Icon name="whatsapp" className="size-4" />
+                  {selfLink ? t("saveOnWhatsapp") : t("writeOnWhatsapp")}
+                </a>
+              )}
+            </div>
+            <p className="-mt-2 text-center text-xs text-muted">
+              <a href={googleUrl} target="_blank" rel="noopener noreferrer" className="underline-offset-4 hover:underline">
+                {t("googleCalendar")}
+              </a>
+            </p>
+          </>
+        )}
 
         {query.paid === "1" && status === "PENDING_PAYMENT" && (
           <p className="rounded-[var(--radius-md)] bg-positive-soft px-4 py-3 text-sm text-positive">{t("paymentProcessing")}</p>
@@ -155,13 +229,15 @@ export default async function ManagePage({
           </dl>
         </section>
 
+        {loyalty && <ClientLoyalty card={loyalty} studio={studio} />}
+
         {query.new && !appt.client.user.email && live && (
           // Without an email this page is her only way back to the booking.
           <section className={`${card} space-y-3`}>
             <p className="text-sm text-ink">{t("saveLink")}</p>
             <div className="flex flex-wrap gap-2">
               <CopyButton value={manageUrl} label={t("copyLink")} copiedLabel={t("copied")} />
-              {selfLink && (
+              {selfLink && !celebrate && (
                 <ButtonLink href={selfLink} size="sm" variant="secondary">
                   {t("sendToMyWhatsapp")}
                 </ButtonLink>
@@ -184,7 +260,7 @@ export default async function ManagePage({
                   {transfer.shortCode}
                 </p>
                 {receiptLink && (
-                  <ButtonLink href={receiptLink} className="w-full">
+                  <ButtonLink href={receiptLink} className="h-auto! min-h-12 w-full whitespace-normal! py-2 text-center leading-snug">
                     {t("sendReceipt")}
                   </ButtonLink>
                 )}

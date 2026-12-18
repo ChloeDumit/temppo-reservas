@@ -18,7 +18,8 @@ export async function LandingHeader({ registerHref = "/register", pricesHref }: 
         </Link>
         <nav className="flex w-full items-center gap-1 sm:w-auto sm:gap-2">
           {pricesHref && (
-            <a href={pricesHref} className="pressable touch-target inline-flex flex-1 items-center justify-center rounded-full px-3 text-sm font-semibold text-ink-soft sm:flex-none sm:hover:text-ink">
+            // Below 360px the three don't fit beside each other; the prices are a scroll away.
+            <a href={pricesHref} className="pressable touch-target inline-flex flex-1 items-center max-[359px]:hidden justify-center rounded-full px-3 text-sm font-semibold text-ink-soft sm:flex-none sm:hover:text-ink">
               {t("prices")}
             </a>
           )}

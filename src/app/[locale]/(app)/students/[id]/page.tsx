@@ -1,3 +1,5 @@
+import { LoyaltyPanel } from "@/components/app/loyalty-panel";
+import { syncLoyaltyQuietly } from "@/lib/loyalty";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
@@ -43,6 +45,9 @@ export default async function StudentDetailPage({
   const tb = await getTranslations("booking");
 
   const locations = await listLocations(studio.id);
+
+  // A prize just earned (a class on her pack) shows in the packs below.
+  await syncLoyaltyQuietly(studio.id, id);
 
   const student = await db.studentProfile.findFirst({
     where: { id, user: { studioId: studio.id } },
@@ -145,10 +150,12 @@ export default async function StudentDetailPage({
         </Card>
       )}
 
+      <LoyaltyPanel studio={studio} clientId={student.id} locale={locale} className="mb-4" />
+
       <Card className="mb-4">
         <CardHeader title={t("activePacks")} />
         {activePacks.length === 0 ? (
-          <EmptyState message={tb("noCredits")} />
+          <EmptyState message={tb("noCredits")} mascot={false} />
         ) : (
           <ul className="divide-y divide-line">
             {activePacks.map((pack) => (
@@ -174,7 +181,7 @@ export default async function StudentDetailPage({
         <Card>
           <CardHeader title={t("bookingHistory")} />
           {student.bookings.length === 0 ? (
-            <EmptyState message={tb("noUpcoming")} />
+            <EmptyState message={tb("noUpcoming")} mascot={false} />
           ) : (
             <ul className="divide-y divide-line">
               {student.bookings.map((booking) => (
@@ -198,7 +205,7 @@ export default async function StudentDetailPage({
         <Card>
           <CardHeader title={t("paymentHistory")} />
           {student.payments.length === 0 ? (
-            <EmptyState message={tp("empty")} />
+            <EmptyState message={tp("empty")} mascot={false} />
           ) : (
             <ul className="divide-y divide-line">
               {student.payments.map((payment) => (

@@ -8,7 +8,8 @@ import { formatMoney } from "@/lib/money";
 import { buttonClass } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
 import { EmptyState, PageHeader, SectionLabel } from "@/components/ui/page-header";
-import { Icon } from "@/components/app/icon";
+import { Stat } from "@/components/ui/stat";
+import { DayCard, dayCardButton } from "@/components/app/day-card";
 
 /**
  * A club's home: how today is selling, what is coming in the next hours, and
@@ -19,6 +20,7 @@ export async function VenueDashboard({ user, locale }: { user: SessionUser; loca
   const studio = user.studio;
   const t = await getTranslations("venueHome");
   const tr = await getTranslations("rentals");
+  const th = await getTranslations("home");
 
   const now = new Date();
   const today = dateKeyInZone(now, studio.timezone);
@@ -55,6 +57,10 @@ export async function VenueDashboard({ user, locale }: { user: SessionUser; loca
       .map((r) => r.spaceId),
   ).size;
 
+  const todayCount = agenda.rentals.filter((r) => r.status === "CONFIRMED").length;
+  // The next booking still to start or under way today.
+  const nextRental = summary.upcoming.find((r) => dateKeyInZone(r.startsAt, studio.timezone) === today) ?? null;
+
   const todayLabel = new Intl.DateTimeFormat(locale, {
     weekday: "long",
     day: "numeric",
@@ -80,38 +86,40 @@ export async function VenueDashboard({ user, locale }: { user: SessionUser; loca
 
   return (
     <>
-      <PageHeader title={t("welcome", { name: user.name })} description={todayLabel} />
-
-      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <Card>
-          <CardBody>
-            <p className="text-[11px] uppercase tracking-wider text-muted">{t("busyNow")}</p>
-            <p className="mt-1 font-display text-2xl tabular-nums text-ink">
-              {busyNow}/{spaceCount}
-            </p>
-          </CardBody>
-        </Card>
-        <Card>
-          <CardBody>
-            <p className="text-[11px] uppercase tracking-wider text-muted">{t("bookedToday")}</p>
-            <p className="mt-1 font-display text-2xl tabular-nums text-ink">
-              {money(agenda.takenCents)}
-            </p>
-          </CardBody>
-        </Card>
-        <Card className="col-span-2 sm:col-span-1">
-          <CardBody>
-            <p className="text-[11px] uppercase tracking-wider text-muted">{t("next24")}</p>
-            <p className="mt-1 font-display text-2xl tabular-nums text-ink">{summary.todayCount}</p>
-          </CardBody>
-        </Card>
+      <div className="mb-4">
+        <p className="text-sm text-muted">{todayLabel.replace(/^./, (c) => c.toUpperCase())}</p>
+        <h1 className="text-[28px] font-extrabold leading-[1.1] tracking-tight text-ink sm:text-4xl">
+          {t("welcome", { name: user.name.split(" ")[0] })}
+        </h1>
       </div>
 
-      <div className="mb-6">
-        <Link href="/rentals" className={buttonClass("primary", "md")}>
-          <Icon name="calendar" className="size-4" />
-          {t("openAgenda")}
-        </Link>
+      <DayCard
+        eyebrow={th("dayEyebrow")}
+        headline={th("rentalHeadline", { count: todayCount })}
+        sub={nextRental ? undefined : todayCount ? th("dayDoneSub") : th("dayEmptySub")}
+        next={
+          nextRental
+            ? {
+                time: clock.format(nextRental.startsAt),
+                title: nextRental.contactName,
+                detail: `${nextRental.space.name} · ${money(nextRental.priceCents)}`,
+                badge: nextRental.startsAt <= now ? th("now") : th("next"),
+              }
+            : null
+        }
+        action={
+          <Link href="/rentals" className={dayCardButton}>
+            {t("openAgenda")} →
+          </Link>
+        }
+      />
+
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <Stat label={t("busyNow")} value={`${busyNow}/${spaceCount}`} />
+        <Stat label={t("bookedToday")} value={money(agenda.takenCents)} tone="positive" />
+        <div className="col-span-2 sm:col-span-1">
+          <Stat label={t("next24")} value={String(summary.todayCount)} />
+        </div>
       </div>
 
       <SectionLabel>{t("coming")}</SectionLabel>

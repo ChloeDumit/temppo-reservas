@@ -9,6 +9,9 @@ import { Input } from "@/components/ui/field";
 import { PageHeader, EmptyState } from "@/components/ui/page-header";
 import { SheetForm } from "@/components/app/sheet-form";
 import { NewClientForm } from "./new-client-form";
+import { CopyButton } from "@/components/app/copy-button";
+import { appUrlFor } from "@/lib/brand/url";
+import { localePath } from "@/i18n/routing";
 
 export default async function ClientsPage({
   params,
@@ -23,6 +26,7 @@ export default async function ClientsPage({
 
   const user = await requireAppointmentStaff();
   const studio = user.studio;
+  const th = await getTranslations("home");
   const t = await getTranslations("clients");
   const query = q.trim();
   const digits = query.replace(/\D/g, "");
@@ -73,7 +77,19 @@ export default async function ClientsPage({
       </form>
       {clients.length === 0 ? (
         <Card>
-          <EmptyState message={query ? t("noMatches") : t("empty")} />
+          <EmptyState
+            message={query ? t("noMatches") : t("empty")}
+            mascot={!query}
+            action={
+              query ? undefined : (
+                <CopyButton
+                  value={`${appUrlFor(studio)}${localePath(studio.locale, `/b/${studio.slug}`)}`}
+                  label={th("copyLink")}
+                  copiedLabel={th("copied")}
+                />
+              )
+            }
+          />
         </Card>
       ) : (
         <Card>

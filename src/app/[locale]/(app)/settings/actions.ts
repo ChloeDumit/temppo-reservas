@@ -458,3 +458,59 @@ export async function setWhatsAppAutoAction(formData: FormData) {
   });
   revalidatePath("/[locale]/(app)/settings", "page");
 }
+
+/*
+  The attendance card's rule. What a prize can be depends on the business: a
+  class only where there are packs, a coupon only where bookings take coupons
+  (a club's courts don't), a gift anywhere.
+*/
+const loyaltySchema = z.object({
+  isActive: z.literal("on").optional(),
+  stampsNeeded: z.coerce.number().int().min(2).max(50),
+  rewardKind: z.enum(["CREDIT", "DISCOUNT", "GIFT"]),
+  percentOff: z.coerce.number().int().min(5).max(100).optional().or(z.literal("").transform(() => undefined)),
+  giftText: z.string().trim().max(80).optional(),
+});
+
+const LOYALTY_KINDS = {
+  CLASSES: ["CREDIT", "DISCOUNT", "GIFT"],
+  APPOINTMENTS: ["DISCOUNT", "GIFT"],
+  VENUES: ["GIFT"],
+} as const;
+
+export async function updateLoyaltyAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const user = await assertAdmin();
+  const parsed = loyaltySchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: "generic" };
+  const v = parsed.data;
+  if (!(LOYALTY_KINDS[user.studio.vertical] as readonly string[]).includes(v.rewardKind)) return { error: "generic" };
+  if (v.rewardKind === "DISCOUNT" && !v.percentOff) return { error: "loyaltyPercent" };
+  if (v.rewardKind === "GIFT" && !v.giftText) return { error: "loyaltyGift" };
+
+  const data = {
+    isActive: v.isActive === "on",
+    stampsNeeded: v.stampsNeeded,
+    rewardKind: v.rewardKind,
+    percentOff: v.rewardKind === "DISCOUNT" ? v.percentOff! : null,
+    giftText: v.rewardKind === "GIFT" ? v.giftText! : null,
+  };
+  await db.loyaltyProgram.upsert({
+    where: { studioId: user.studioId },
+    // Counting starts today: switching it on never hands out prizes for old visits.
+    create: { studioId: user.studioId, ...data },
+    update: data,
+  });
+
+  await recordAudit({
+    studioId: user.studioId,
+    actorId: user.id,
+    actorLabel: user.name,
+    action: "studio.update_loyalty",
+    entityType: "Studio",
+    entityId: user.studioId,
+    metadata: data,
+  });
+
+  revalidateSettings();
+  return { ok: true };
+}

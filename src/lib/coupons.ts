@@ -31,6 +31,8 @@ export async function checkCoupon(
   if (!coupon || !coupon.isActive) return { problem: "notFound" };
   if (coupon.validFrom && now < coupon.validFrom) return { problem: "notYet" };
   if (coupon.validUntil && now > coupon.validUntil) return { problem: "expired" };
+  // A prize from the attendance card is good once.
+  if (coupon.singleUse && (await couponSpent(studioId, coupon.code))) return { problem: "expired" };
   if (target.serviceId && coupon.serviceIds.length && !coupon.serviceIds.includes(target.serviceId)) return { problem: "notForThis" };
   if (target.packId && coupon.packIds.length && !coupon.packIds.includes(target.packId)) return { problem: "notForThis" };
   return { coupon: { id: coupon.id, code: coupon.code, percentOff: coupon.percentOff } };
@@ -51,4 +53,13 @@ export function couponProblemText(problem: CouponProblem, en: boolean) {
     notForThis: "That coupon does not apply to this.",
   };
   return (en ? eng : es)[problem];
+}
+
+/** Whether a one-use code has already gone on a live booking or a payment. */
+export async function couponSpent(studioId: string, code: string) {
+  const [appointments, payments] = await Promise.all([
+    db.appointment.count({ where: { studioId, couponCode: code, status: { notIn: ["CANCELLED", "EXPIRED"] } } }),
+    db.payment.count({ where: { studioId, couponCode: code, status: { in: ["PENDING", "APPROVED"] } } }),
+  ]);
+  return appointments + payments > 0;
 }

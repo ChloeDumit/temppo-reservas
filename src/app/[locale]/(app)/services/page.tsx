@@ -184,7 +184,7 @@ export default async function ServicesPage({ params }: { params: Promise<{ local
         </div>
         {addOns.length === 0 ? (
           <Card>
-            <EmptyState message={t("noAddOns")} />
+            <EmptyState message={t("noAddOns")} mascot={false} />
           </Card>
         ) : (
           <Card>

@@ -29,7 +29,7 @@ export default async function CouponsPage({
   const what = beauty ? "servicios" : "packs";
 
   const [coupons, targets] = await Promise.all([
-    db.coupon.findMany({ where: { studioId: studio.id }, orderBy: { createdAt: "desc" } }),
+    db.coupon.findMany({ where: { studioId: studio.id, singleUse: false }, orderBy: { createdAt: "desc" } }),
     beauty
       ? db.service.findMany({ where: { studioId: studio.id, isActive: true }, select: { id: true, name: true }, orderBy: { position: "asc" } })
       : db.classPack.findMany({ where: { studioId: studio.id, isActive: true }, select: { id: true, name: true }, orderBy: { priceCents: "asc" } }),

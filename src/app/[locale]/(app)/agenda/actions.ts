@@ -1,5 +1,6 @@
 "use server";
 
+import { syncLoyaltyQuietly } from "@/lib/loyalty";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
@@ -189,6 +190,10 @@ export async function markAppointmentAction(formData: FormData) {
   if (!(await appointmentYouMayTouch(user, id))) return;
   const result = await markAppointment({ studio: user.studio, appointmentId: id, outcome });
   if (!result.ok) return;
+  if (outcome === "COMPLETED") {
+    const appt = await db.appointment.findUnique({ where: { id }, select: { clientId: true } });
+    await syncLoyaltyQuietly(user.studioId, appt?.clientId);
+  }
   await recordAudit({
     studioId: user.studioId,
     actorId: user.id,
