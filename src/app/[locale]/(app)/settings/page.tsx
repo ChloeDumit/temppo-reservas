@@ -14,6 +14,10 @@ import { SeoCard } from "./seo-card";
 import { VerticalsForm } from "./verticals-card";
 import { offersNow, isMixedNow } from "@/lib/verticals-server";
 import { studioVerticals } from "@/lib/verticals";
+import { PageCard } from "./page-card";
+import { elegant } from "@/components/business-page/fonts";
+import { pageImageUrl } from "@/lib/logo/store";
+import { asFont, asStyle, sectionsAvailable, sectionsFor } from "@/lib/page-style";
 import { hasSeo, publicUrl } from "@/lib/seo/business";
 import { flagModes, isOn } from "@/lib/flags";
 import { StampCard } from "@/components/app/stamp-card";
@@ -69,6 +73,22 @@ export default async function SettingsPage({
     ),
   );
   const loyaltyOn = await isOn(studio, "loyalty");
+  const pageOn = await isOn(studio, "page_styles");
+  const pageImages = pageOn
+    ? await db.studioImage.findMany({
+        where: { studioId: studio.id },
+        select: { id: true, kind: true },
+        orderBy: [{ position: "asc" }, { createdAt: "asc" }],
+      })
+    : [];
+  // Hers in her order, then the rest switched off; before any choice, the style's own.
+  const shown = sectionsFor(studio.vertical, asStyle(studio.pageStyle), studio.pageSections);
+  const pageSections = [
+    ...shown.map((key) => ({ key, on: true })),
+    ...sectionsAvailable(studio.vertical)
+      .filter((key) => !shown.includes(key))
+      .map((key) => ({ key, on: false })),
+  ];
   const program = await db.loyaltyProgram.findUnique({ where: { studioId: studio.id } });
   // Before the first save: a sensible rule for the rubro, switched off.
   const loyaltyValues = program ?? {
@@ -150,6 +170,36 @@ export default async function SettingsPage({
                 caption={tl("previewCaption")}
               />
               <LoyaltyForm kinds={[...loyaltyKinds]} values={loyaltyValues} />
+            </CardBody>
+          </Card>
+        )}
+
+        {pageOn && (
+          <Card id="page">
+            <CardHeader title={(await getTranslations("pageSettings"))("title")} />
+            <CardBody className={elegant.variable}>
+              <PageCard
+                url={publicUrl(studio)}
+                cover={pageImages.find((i) => i.kind === "COVER") ? pageImageUrl(pageImages.find((i) => i.kind === "COVER")!.id) : null}
+                defaults={{
+                  CLASSIC: sectionsFor(studio.vertical, "CLASSIC", []),
+                  COVER: sectionsFor(studio.vertical, "COVER", []),
+                  BOLD: sectionsFor(studio.vertical, "BOLD", []),
+                  SHOWCASE: sectionsFor(studio.vertical, "SHOWCASE", []),
+                }}
+                gallery={pageImages.filter((i) => i.kind === "GALLERY").map((i) => pageImageUrl(i.id))}
+                values={{
+                  pageStyle: asStyle(studio.pageStyle),
+                  pageFont: asFont(studio.pageFont),
+                  pageTagline: studio.pageTagline ?? "",
+                  pageNotice: studio.pageNotice ?? "",
+                  pageChips: studio.pageChips,
+                  pageQuote: studio.pageQuote ?? "",
+                  pageQuoteBy: studio.pageQuoteBy ?? "",
+                  instagram: studio.instagram ? `@${studio.instagram}` : "",
+                  sections: pageSections,
+                }}
+              />
             </CardBody>
           </Card>
         )}

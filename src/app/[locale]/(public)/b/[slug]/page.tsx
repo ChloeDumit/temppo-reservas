@@ -2,9 +2,13 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { db } from "@/lib/db";
-import { BusinessAbout } from "@/components/app/business-about";
 import { hasSeo, seoMetadata, seoProfile } from "@/lib/seo/business";
-import { accentVars } from "@/lib/color";
+import { BusinessPage } from "@/components/business-page/business-page";
+import { formatMoney } from "@/lib/money";
+import { durationLabel } from "@/lib/appointments/guards";
+import { asStyle, sectionsFor } from "@/lib/page-style";
+import { availabilityQuery } from "@/lib/appointments/availability";
+import { findSlots } from "@/lib/appointments/slots";
 import { dateKeyInZone } from "@/lib/dates";
 import { depositMethods } from "@/lib/appointments/methods";
 import { waLink } from "@/lib/appointments/whatsapp-text";
@@ -103,9 +107,27 @@ export default async function BookPage({
   const { mp: canMp, transfer: canTransfer } = depositMethods(studio);
   const contact = waLink(studio.whatsappNumber, t("hello", { studio: studio.name }));
 
+  const today = dateKeyInZone(new Date(), studio.timezone);
+  const pick = flowServices[0];
+  const todayTimes =
+    pick && sectionsFor("APPOINTMENTS", asStyle(studio.pageStyle), studio.pageSections).includes("today") ? await freeToday(studio, pick.id, today, locale) : null;
+
   return (
-    <div className="accent-scope flex min-h-dvh flex-col" style={accentVars(studio.accentColor)}>
-      <main className="mx-auto w-full max-w-lg flex-1 px-4 pb-16 pt-8 sm:px-5">
+    <BusinessPage
+      studio={studio}
+      vertical="APPOINTMENTS"
+      locale={locale}
+      contact={contact}
+      address={locations.length === 1 ? locations[0].address : null}
+      offers={flowServices.map((s) => ({
+        name: s.name,
+        detail: durationLabel(s.durationMin),
+        price: formatMoney(s.priceCents, studio.currency, locale),
+      }))}
+      staff={staff}
+      today={pick && todayTimes ? { service: pick.name, times: todayTimes } : null}
+      footer={<BrandFooter />}
+      classicHeader={
         <header className="mb-6 text-center">
           {studio.logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -130,17 +152,18 @@ export default async function BookPage({
             </a>
           )}
         </header>
-
-        {door === "ALL" ? (
-          <Doors slug={studio.slug} kinds={kinds} />
-        ) : door === "CLASSES" ? (
-          <ClassesDoor studio={studio} locale={locale} />
-        ) : flowServices.length === 0 || staff.length === 0 ? (
-          <p className="rounded-[var(--radius-lg)] bg-surface p-6 text-center text-sm text-muted shadow-[var(--shadow-soft)]">
-            {t("notReady")}
-          </p>
-        ) : (
-          <>
+      }
+    >
+      {door === "ALL" ? (
+        <Doors slug={studio.slug} kinds={kinds} />
+      ) : door === "CLASSES" ? (
+        <ClassesDoor studio={studio} locale={locale} />
+      ) : flowServices.length === 0 || staff.length === 0 ? (
+        <p className="rounded-[var(--radius-lg)] bg-surface p-6 text-center text-sm text-muted shadow-[var(--shadow-soft)]">
+          {t("notReady")}
+        </p>
+      ) : (
+        <>
           {mixed && (
             <Link href={`/b/${studio.slug}`} className="mb-4 inline-flex items-center gap-1 text-sm font-medium text-ink-soft">
               <Icon name="chevronLeft" className="size-4" />
@@ -153,7 +176,7 @@ export default async function BookPage({
             staff={staff}
             currency={studio.currency}
             timeZone={studio.timezone}
-            today={dateKeyInZone(new Date(), studio.timezone)}
+            today={today}
             cancellationCutoffHours={studio.cancellationCutoffHours}
             depositRefundable={studio.depositRefundable}
             methods={{ mp: canMp, transfer: canTransfer }}
@@ -162,12 +185,23 @@ export default async function BookPage({
             locations={locations}
             staffLocations={staffLocations}
           />
-          </>
-        )}
-      </main>
-      {(await hasSeo(studio)) && <BusinessAbout profile={await seoProfile(studio)} locale={locale} />}
-      <BrandFooter />
-    </div>
+        </>
+      )}
+    </BusinessPage>
   );
 }
 
+
+/** Up to six start times still free today for one service, with whoever is free. */
+async function freeToday(
+  studio: Parameters<typeof availabilityQuery>[0],
+  serviceId: string,
+  today: string,
+  locale: string,
+) {
+  const found = await availabilityQuery(studio, { serviceId, fromDate: today, days: 1 }).catch(() => null);
+  if (!found) return null;
+  const day = findSlots(found.query).find((d) => d.date === today);
+  const fmt = new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "es-UY", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: studio.timezone });
+  return (day?.slots ?? []).slice(0, 6).map((slot) => fmt.format(slot.start));
+}

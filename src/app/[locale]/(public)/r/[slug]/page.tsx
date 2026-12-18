@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { db } from "@/lib/db";
-import { BusinessAbout } from "@/components/app/business-about";
 import { hasSeo, seoMetadata, seoProfile } from "@/lib/seo/business";
-import { accentVars } from "@/lib/color";
+import { BusinessPage } from "@/components/business-page/business-page";
+import { formatMoney } from "@/lib/money";
 import { waLink } from "@/lib/appointments/whatsapp-text";
 import { priceRange } from "@/lib/venues/pricing";
 import { depositFor } from "@/lib/appointments/deposit";
@@ -117,49 +117,62 @@ export default async function RentPage({
     manageLink: t("manageLink"),
   };
 
-  return (
-    <div className="accent-scope flex min-h-dvh flex-col" style={accentVars(studio.accentColor)}>
-      <main className="mx-auto w-full max-w-lg flex-1 px-4 pb-16 pt-8 sm:px-5">
-        <header className="mb-6 text-center">
-          {studio.logoUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={studio.logoUrl} alt={studio.name} className="mx-auto mb-3 h-16 object-contain" />
-          ) : null}
-          <h1 className="text-[28px] leading-tight">{studio.name}</h1>
-          <p className="mt-1 text-sm text-muted">{t("subtitle")}</p>
-          {contact && (
-            <a
-              href={contact}
-              className="mt-2 inline-block text-sm font-medium text-accent underline-offset-4 hover:underline"
-            >
-              {t("askOnWhatsapp")}
-            </a>
-          )}
-        </header>
-        {/* In a business with more than one product, back to what to book. */}
-        {(await isMixedNow(studio)) && (
-          <Link href={`/b/${studio.slug}`} className="mb-4 inline-flex items-center gap-1 text-sm font-medium text-ink-soft">
-            <Icon name="chevronLeft" className="size-4" />
-            {(await getTranslations("bookDoors"))("back")}
-          </Link>
-        )}
+  // One line per kind of space, from its cheapest hour.
+  const kinds = [...new Set(bookable.map((s) => s.kind))].map((kind) => ({
+    name: kind ?? bookable.find((s) => s.kind === kind)!.name,
+    detail: null,
+    price: t("from") + " " + formatMoney(Math.min(...bookable.filter((s) => s.kind === kind).map((s) => s.fromCents)), studio.currency, locale),
+  }));
+  // In a business with more than one product, back to what to book.
+  const backLabel = (await isMixedNow(studio)) ? (await getTranslations("bookDoors"))("back") : null;
 
-        {bookable.length === 0 ? (
-          <p className="rounded-[var(--radius-lg)] bg-surface p-6 text-center text-sm text-muted shadow-[var(--shadow-soft)]">
-            {t("notReady")}
-          </p>
-        ) : (
-          <RentalFlow
-            slug={studio.slug}
-            spaces={bookable}
-            currency={studio.currency}
-            locale={locale}
-            copy={copy}
-          />
+  return (
+    <BusinessPage
+      studio={studio}
+      vertical="VENUES"
+      locale={locale}
+      contact={contact}
+      address={null}
+      offers={kinds}
+      footer={<BrandFooter />}
+      classicHeader={
+      <header className="mb-6 text-center">
+        {studio.logoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={studio.logoUrl} alt={studio.name} className="mx-auto mb-3 h-16 object-contain" />
+        ) : null}
+        <h1 className="text-[28px] leading-tight">{studio.name}</h1>
+        <p className="mt-1 text-sm text-muted">{t("subtitle")}</p>
+        {contact && (
+          <a
+            href={contact}
+            className="mt-2 inline-block text-sm font-medium text-accent underline-offset-4 hover:underline"
+          >
+            {t("askOnWhatsapp")}
+          </a>
         )}
-      </main>
-      {(await hasSeo(studio)) && <BusinessAbout profile={await seoProfile(studio)} locale={locale} />}
-      <BrandFooter />
-    </div>
+      </header>
+      }
+    >
+      {backLabel && (
+        <Link href={`/b/${studio.slug}`} className="mb-4 inline-flex items-center gap-1 text-sm font-medium text-ink-soft">
+          <Icon name="chevronLeft" className="size-4" />
+          {backLabel}
+        </Link>
+      )}
+      {bookable.length === 0 ? (
+        <p className="rounded-[var(--radius-lg)] bg-surface p-6 text-center text-sm text-muted shadow-[var(--shadow-soft)]">
+          {t("notReady")}
+        </p>
+      ) : (
+        <RentalFlow
+          slug={studio.slug}
+          spaces={bookable}
+          currency={studio.currency}
+          locale={locale}
+          copy={copy}
+        />
+      )}
+    </BusinessPage>
   );
 }
