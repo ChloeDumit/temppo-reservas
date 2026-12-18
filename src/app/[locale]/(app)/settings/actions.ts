@@ -11,7 +11,8 @@ import { parseMoneyToCents } from "@/lib/money";
 import { generateToken, hashToken } from "@/lib/auth/tokens";
 import { hashPassword } from "@/lib/auth/password";
 import { generateTempPassword } from "@/lib/auth/temp-password";
-import { notify } from "@/lib/notifications";
+import { notify, notifyPlatformAdmins } from "@/lib/notifications";
+import { hasSeo, SEO_EXTRA } from "@/lib/seo/business";
 import { disconnectMercadoPago } from "@/lib/payments/mercadopago-oauth";
 import { brandByKey } from "@/lib/brand/registry";
 import { appUrlFor } from "@/lib/brand/url";
@@ -512,5 +513,74 @@ export async function updateLoyaltyAction(_prev: ActionState, formData: FormData
   });
 
   revalidateSettings();
+  return { ok: true };
+}
+
+/*
+  "Tu página en Google": what the business says about itself, where it is and
+  its Instagram. Only with the extra on; without it there is nothing to show.
+*/
+const seoSchema = z.object({
+  about: z.string().trim().max(400).optional(),
+  seoArea: z.string().trim().max(80).optional(),
+  instagram: z
+    .string()
+    .trim()
+    .max(60)
+    // "@studiolu", "instagram.com/studiolu/" or "studiolu" all mean the same account.
+    .transform((v) => v.replace(/^https?:\/\/(www\.)?instagram\.com\//i, "").replace(/^@/, "").replace(/\/.*$/, ""))
+    .refine((v) => v === "" || /^[A-Za-z0-9._]{1,30}$/.test(v), "instagram")
+    .optional(),
+});
+
+export async function updateSeoAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const user = await assertAdmin();
+  if (!hasSeo(user.studio)) return { error: "generic" };
+  const parsed = seoSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: parsed.error.issues.some((i) => i.path[0] === "instagram") ? "instagram" : "generic" };
+  const data = {
+    about: parsed.data.about || null,
+    seoArea: parsed.data.seoArea || null,
+    instagram: parsed.data.instagram || null,
+  };
+  await db.studio.update({ where: { id: user.studioId }, data });
+  await recordAudit({
+    studioId: user.studioId,
+    actorId: user.id,
+    actorLabel: user.name,
+    action: "studio.update_seo",
+    entityType: "Studio",
+    entityId: user.studioId,
+  });
+  revalidateSettings();
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+/**
+ * The owner wants an extra. Turning one on is the platform's call (it is
+ * billed apart), so this only tells whoever runs the platform, once.
+ */
+export async function requestExtraAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const user = await assertAdmin();
+  const extra = String(formData.get("extra") ?? "");
+  if (extra !== SEO_EXTRA) return { error: "generic" };
+  if (user.studio.extras.includes(extra)) return { ok: true };
+  await notifyPlatformAdmins(user.studioId, {
+    template: "extra_request_ops",
+    subject: `Pedido de extra — ${user.studio.name}: Tu página en Google`,
+    body: `${user.name} (${user.studio.name}) quiere activar "Tu página en Google". Se activa desde la consola, en la ficha del negocio.`,
+    relatedType: "Studio",
+    relatedId: user.studioId,
+  });
+  await recordAudit({
+    studioId: user.studioId,
+    actorId: user.id,
+    actorLabel: user.name,
+    action: "studio.request_extra",
+    entityType: "Studio",
+    entityId: user.studioId,
+    metadata: { extra },
+  });
   return { ok: true };
 }

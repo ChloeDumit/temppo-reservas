@@ -171,6 +171,17 @@ model Studio {
   loyaltyProgram    LoyaltyProgram?
   loyaltyRewards    LoyaltyReward[]
 
+  /// Paid extras switched on by Temppo from the console: "promo" (huecos
+  /// libres for Instagram), "seo" (the Google page). Empty: none.
+  extras            String[] @default([])
+
+  /// The Google page (extra "seo"): a few lines about the business, where it
+  /// is ("Pocitos, Montevideo") and its Instagram, shown on its public page
+  /// and read by search engines.
+  about        String?
+  seoArea      String?
+  instagram    String?
+
   @@index([slug])
 }
 

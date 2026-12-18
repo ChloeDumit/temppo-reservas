@@ -10,6 +10,8 @@ import { PushToggle } from "@/components/app/push-toggle";
 import { MercadoPagoCard } from "./mercadopago-card";
 import { WhatsAppCard } from "./whatsapp-card";
 import { LoyaltyForm } from "./loyalty-form";
+import { SeoCard } from "./seo-card";
+import { hasSeo, publicUrl } from "@/lib/seo/business";
 import { StampCard } from "@/components/app/stamp-card";
 import { rewardLabel } from "@/lib/loyalty";
 import { isMercadoPagoOAuthConfigured } from "@/lib/payments/mercadopago-oauth";
@@ -105,6 +107,17 @@ export default async function SettingsPage({
               caption={tl("previewCaption")}
             />
             <LoyaltyForm kinds={[...loyaltyKinds]} values={loyaltyValues} />
+          </CardBody>
+        </Card>
+
+        <Card id="google">
+          <CardHeader title={(await getTranslations("seoPage"))("title")} />
+          <CardBody>
+            <SeoCard
+              on={hasSeo(studio)}
+              url={publicUrl(studio)}
+              values={{ about: studio.about ?? "", seoArea: studio.seoArea ?? "", instagram: studio.instagram ? `@${studio.instagram}` : "" }}
+            />
           </CardBody>
         </Card>
 

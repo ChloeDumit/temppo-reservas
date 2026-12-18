@@ -2029,5 +2029,29 @@
     "markDelivered": "Mark delivered",
     "toDeliver": "To hand over",
     "nextStamp": "Come by and you add a stamp."
+  },
+  "seoPage": {
+    "about": "About {name}",
+    "where": "Where",
+    "hours": "Hours",
+    "title": "Your page on Google",
+    "extraBadge": "Extra",
+    "pitch": "Get found when people search for what you do nearby, and let them book right there.",
+    "pitch1": "Your booking page ready for Google, with your area, hours, address and prices.",
+    "pitch2": "It looks good when shared on WhatsApp or Instagram.",
+    "pitch3": "We guide you to add it to your Google Maps profile.",
+    "ask": "I want it",
+    "asked": "Done, we'll write to you to turn it on.",
+    "on": "On",
+    "aboutLabel": "About your business",
+    "aboutHint": "2 or 3 sentences. What you do and what makes you different.",
+    "aboutPlaceholder": "Nail studio in Pocitos. Gel, sculpted and semi-permanent with on-time appointments.",
+    "areaLabel": "Neighbourhood or area",
+    "areaHint": "The one people type when searching.",
+    "areaPlaceholder": "Pocitos, Montevideo",
+    "igLabel": "Instagram",
+    "badInstagram": "Write just the handle, for example @yourbusiness.",
+    "gbpTitle": "Add it to Google Maps",
+    "gbpHint": "In your Google Business Profile, go to Edit profile, Contact, and paste this link as the booking link. Google's Book button will then open your calendar."
   }
 }

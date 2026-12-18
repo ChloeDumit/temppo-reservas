@@ -153,6 +153,37 @@ export async function toggleSuspendAction(formData: FormData) {
   await finishAdminAction(formData.get("returnTo"));
 }
 
+/** Extras billed apart from the plan ("seo": Tu página en Google). */
+const EXTRAS = ["seo"];
+
+export async function toggleExtraAction(formData: FormData) {
+  const admin = await assertPlatformAdmin();
+  const studioId = String(formData.get("studioId") ?? "");
+  const extra = String(formData.get("extra") ?? "");
+  if (!EXTRAS.includes(extra)) return;
+
+  const studio = await db.studio.findUnique({ where: { id: studioId }, select: { extras: true } });
+  if (!studio) return;
+  const on = !studio.extras.includes(extra);
+
+  await db.studio.update({
+    where: { id: studioId },
+    data: { extras: on ? [...studio.extras, extra] : studio.extras.filter((e) => e !== extra) },
+  });
+  await recordAudit({
+    studioId,
+    actorId: admin.id,
+    actorLabel: `${admin.name} (plataforma)`,
+    action: on ? "platform.extra_on" : "platform.extra_off",
+    entityType: "Studio",
+    entityId: studioId,
+    metadata: { extra },
+  });
+  // The public page, its metadata and the sitemap all change.
+  revalidatePath("/", "layout");
+  await finishAdminAction(formData.get("returnTo"));
+}
+
 export async function toggleUserActiveAction(formData: FormData) {
   const admin = await assertPlatformAdmin();
   const userId = String(formData.get("userId") ?? "");
