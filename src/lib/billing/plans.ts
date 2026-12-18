@@ -36,6 +36,17 @@ export const PLAN_PRICE_CENTS: Record<PaidPlan, number> = {
   NETWORK: 349_000, // UYU 3.490
 };
 
+/**
+ * Launch price on the clases and canchas pages: what the first LAUNCH_SPOTS
+ * businesses pay for LAUNCH_LOCK_MONTHS, shown under the regular price (the
+ * console's, crossed out). Display only, like the turnos one.
+ */
+export const PLAN_LAUNCH_PRICE_CENTS: Record<PaidPlan, number> = {
+  ESSENTIAL: 69_000, // UYU 690
+  STUDIO: 139_000, // UYU 1.390
+  NETWORK: 249_000, // UYU 2.490
+};
+
 /** Synchronous fallback. Prefer `planPrices()`, which reads the console's values. */
 export function defaultPlanPriceCents(plan: PaidPlan) {
   return PLAN_PRICE_CENTS[plan];

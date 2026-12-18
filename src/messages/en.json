@@ -600,6 +600,7 @@
     "networkAppointments": "no limit",
     "networkLocations": "several",
     "mostChosen": "Most chosen",
+    "launchBadge": "Launch price: the first {spots} businesses keep it for {months} months",
     "faq5Q": "Does the price go up as I grow?",
     "faq5A": "Not within your plan: 20 students or 300 cost the same. If you pass it we tell you so you can move up — we never block a booking.",
     "stat1Value": "0%",
