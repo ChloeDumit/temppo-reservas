@@ -297,19 +297,28 @@ export async function BusinessPage({
 
   return (
     <div className={cn("accent-scope page-font flex min-h-dvh flex-col", elegant.variable)} style={{ ...accentVars(studio.accentColor), ...fontStyle }}>
-      {hero}
+      {hero && (
+        <>
+          <div data-page-extra>{hero}</div>
+          {/* While she books: just who she is booking with. */}
+          <header data-page-booking className={cn("mx-auto w-full items-center gap-3 px-4 pt-6 sm:px-5", main)}>
+            {logo("size-10", "rounded-xl", "shrink-0 !text-sm")}
+            <span className="min-w-0 truncate text-lg font-bold">{studio.name}</span>
+          </header>
+        </>
+      )}
       <main className={cn("mx-auto w-full flex-1 px-4 pb-16 sm:px-5", main, style === "CLASSIC" ? "pt-8" : "pt-6")}>
         {style === "CLASSIC" && classicHeader}
         {style !== "CLASSIC" && studio.pageNotice && (
-          <p className="mb-5 flex items-center gap-3 rounded-[var(--radius-lg)] bg-accent-soft p-4 text-[15px] font-semibold text-accent-ink">
+          <p data-page-extra className="mb-5 flex items-center gap-3 rounded-[var(--radius-lg)] bg-accent-soft p-4 text-[15px] font-semibold text-accent-ink">
             <Icon name="spark" className="size-5 shrink-0 text-accent" />
             <span className="min-w-0">{studio.pageNotice}</span>
           </p>
         )}
-        {before.length > 0 && <div className="mb-6 space-y-6">{before.map((k) => <div key={k}>{render(k)}</div>)}</div>}
+        {before.length > 0 && <div data-page-extra className="mb-6 space-y-6">{before.map((k) => <div key={k}>{render(k)}</div>)}</div>}
         <div id="reservar" className="scroll-mt-4">
           {style !== "CLASSIC" && flowTitle && (
-            <div className="mb-4">
+            <div data-page-extra className="mb-4">
               <h2 className="text-2xl font-bold leading-tight">{flowTitle.title}</h2>
               {flowTitle.subtitle && <p className="mt-1 text-sm text-muted">{flowTitle.subtitle}</p>}
             </div>
@@ -317,7 +326,7 @@ export async function BusinessPage({
           {children}
         </div>
         {after.length > 0 && (
-          <div className="mt-10 space-y-8">
+          <div data-page-extra className="mt-10 space-y-8">
             {after.map((k) => (
               <div key={k}>{render(k)}</div>
             ))}
@@ -325,7 +334,11 @@ export async function BusinessPage({
         )}
       </main>
       {/* With the Google extra and no "about" section of her own: as before. */}
-      {seo && profile && !sections.includes("about") && <BusinessAbout profile={profile} locale={locale} />}
+      {seo && profile && !sections.includes("about") && (
+        <div data-page-extra>
+          <BusinessAbout profile={profile} locale={locale} />
+        </div>
+      )}
       {footer}
     </div>
   );

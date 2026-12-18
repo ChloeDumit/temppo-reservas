@@ -521,3 +521,12 @@
       color-mix(in oklab, var(--color-accent) 72%, #0b1312) 0%,
       color-mix(in oklab, var(--color-accent) 48%, #0b1312) 100%);
 }
+
+/* Once she starts booking, the page keeps only the steps (set by the booking flow). */
+html[data-booking] [data-page-extra],
+html:not([data-booking]) [data-page-booking] {
+  display: none;
+}
+html[data-booking] [data-page-booking] {
+  display: flex;
+}
