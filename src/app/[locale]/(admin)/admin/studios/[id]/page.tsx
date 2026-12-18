@@ -26,6 +26,7 @@ import { StudioLogoForm } from "./logo-form";
 import { billingMessage } from "@/lib/billing/beauty-server";
 import { CopyText } from "../../content/copy-text";
 import { signupSourceLabel } from "@/lib/signup-source";
+import { FLAG_KEYS, FLAGS, flagModes, onWithMode } from "@/lib/flags";
 
 const TIMEZONES = [
   "America/Montevideo",
@@ -66,6 +67,7 @@ export default async function AdminStudioPage({
   const { locale, id } = await params;
   setRequestLocale(locale);
   await requirePlatformAdmin();
+  const modes = await flagModes();
 
   const monthStart = new Date();
   monthStart.setDate(1);
@@ -391,33 +393,51 @@ export default async function AdminStudioPage({
         </form>
       </section>
 
-      {/* ── Extras ─────────────────────────────────────────── */}
+      {/* ── Features ───────────────────────────────────────── */}
       <section className="mt-4 rounded-[var(--radius-lg)] border border-white/10 p-5">
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-white/50">Extras</h2>
+        <h2 className="text-sm font-semibold uppercase tracking-wider text-white/50">Funciones</h2>
         <p className="mt-2 text-sm text-white/50">
-          Se cobran aparte del plan. Activar uno lo deja disponible en sus Ajustes al instante.
+          Elegí este negocio para las funciones que están en modo «Elegidos». El modo de cada una se cambia en{" "}
+          <Link href="/admin/flags" className="underline underline-offset-4">
+            Funciones
+          </Link>
+          .
         </p>
-        <form action={toggleExtraAction} className="mt-3 flex flex-wrap items-center justify-between gap-2">
-          <input type="hidden" name="studioId" value={studio.id} />
-          <input type="hidden" name="extra" value="seo" />
-          <input type="hidden" name="returnTo" value={`/admin/studios/${studio.id}`} />
-          <span className="text-sm text-white">
-            Tu página en Google{" "}
-            <span className={studio.extras.includes("seo") ? "text-emerald-300" : "text-white/40"}>
-              · {studio.extras.includes("seo") ? "activo" : "apagado"}
-            </span>
-          </span>
-          <button
-            type="submit"
-            className={
-              studio.extras.includes("seo")
-                ? "rounded-[var(--radius-pill)] bg-white/10 px-4 py-2 text-sm text-white/70 hover:bg-white/15"
-                : "rounded-[var(--radius-pill)] bg-emerald-500/20 px-4 py-2 text-sm text-emerald-200 hover:bg-emerald-500/30"
-            }
-          >
-            {studio.extras.includes("seo") ? "Apagar" : "Activar"}
-          </button>
-        </form>
+        <ul className="mt-3 divide-y divide-white/10">
+          {FLAG_KEYS.map((key) => {
+            const chosen = studio.extras.includes(key);
+            const mode = modes[key];
+            const on = onWithMode(mode, studio, key);
+            return (
+              <li key={key}>
+                <form action={toggleExtraAction} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                  <input type="hidden" name="studioId" value={studio.id} />
+                  <input type="hidden" name="extra" value={key} />
+                  <input type="hidden" name="returnTo" value={`/admin/studios/${studio.id}`} />
+                  <span className="min-w-0 text-sm text-white">
+                    {FLAGS[key].label}{" "}
+                    <span className={on ? "text-emerald-300" : "text-white/40"}>
+                      · {on ? "activa" : "apagada"}
+                      {mode !== "SOME" && ` (${mode === "ALL" ? "para todos" : "para nadie"})`}
+                    </span>
+                  </span>
+                  {mode === "SOME" && (
+                    <button
+                      type="submit"
+                      className={
+                        chosen
+                          ? "rounded-[var(--radius-pill)] bg-white/10 px-4 py-2 text-sm text-white/70 hover:bg-white/15"
+                          : "rounded-[var(--radius-pill)] bg-emerald-500/20 px-4 py-2 text-sm text-emerald-200 hover:bg-emerald-500/30"
+                      }
+                    >
+                      {chosen ? "Quitar" : "Elegir"}
+                    </button>
+                  )}
+                </form>
+              </li>
+            );
+          })}
+        </ul>
       </section>
 
       {/* ── Logo ───────────────────────────────────────────── */}

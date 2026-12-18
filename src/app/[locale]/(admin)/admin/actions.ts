@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { isFlagKey } from "@/lib/flags";
 import { redirect } from "next/navigation";
 import { getLocale } from "next-intl/server";
 import { z } from "zod";
@@ -153,14 +154,12 @@ export async function toggleSuspendAction(formData: FormData) {
   await finishAdminAction(formData.get("returnTo"));
 }
 
-/** Extras billed apart from the plan ("seo": Tu página en Google). */
-const EXTRAS = ["seo"];
-
+/** Turns a feature on or off for one business (counts while its flag is in SOME mode). */
 export async function toggleExtraAction(formData: FormData) {
   const admin = await assertPlatformAdmin();
   const studioId = String(formData.get("studioId") ?? "");
   const extra = String(formData.get("extra") ?? "");
-  if (!EXTRAS.includes(extra)) return;
+  if (!isFlagKey(extra)) return;
 
   const studio = await db.studio.findUnique({ where: { id: studioId }, select: { extras: true } });
   if (!studio) return;
@@ -180,6 +179,19 @@ export async function toggleExtraAction(formData: FormData) {
     metadata: { extra },
   });
   // The public page, its metadata and the sitemap all change.
+  revalidatePath("/", "layout");
+  await finishAdminAction(formData.get("returnTo"));
+}
+
+/** A feature's mode for the whole platform: nobody, the chosen businesses, or everyone. */
+export async function setFlagModeAction(formData: FormData) {
+  const admin = await assertPlatformAdmin();
+  const key = String(formData.get("key") ?? "");
+  const mode = String(formData.get("mode") ?? "");
+  if (!isFlagKey(key) || !["OFF", "SOME", "ALL"].includes(mode)) return;
+  const data = { mode: mode as "OFF" | "SOME" | "ALL", updatedBy: admin.name };
+  await db.featureFlag.upsert({ where: { key }, create: { key, ...data }, update: data });
+  // The trail is the row itself (updatedBy, updatedAt): the audit log is per business.
   revalidatePath("/", "layout");
   await finishAdminAction(formData.get("returnTo"));
 }

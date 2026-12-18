@@ -48,6 +48,7 @@ export default async function AdminLayout({
           { href: "/admin/whatsapp", label: "WhatsApp" },
         ]
       : []),
+    { href: "/admin/flags", label: "Funciones" },
     { href: "/admin/users", label: "Usuarios" },
   ];
 
