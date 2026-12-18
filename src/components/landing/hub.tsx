@@ -13,7 +13,7 @@ export async function HubLanding() {
 
   const doors = [
     { href: "/turnos", icon: "calendar", name: t("doorTurnos"), who: t("doorTurnosWho"), body: t("doorTurnosBody"), tone: "bg-accent text-white", chip: "bg-white/20" },
-    { href: "/clases", icon: "repeat", name: t("doorClases"), who: t("doorClasesWho"), body: t("doorClasesBody"), tone: "bg-sun text-ink", chip: "bg-ink/10" },
+    { href: "/clases", icon: "repeat", name: t("doorClases"), who: t("doorClasesWho"), body: t("doorClasesBody"), tone: "bg-clases text-white", chip: "bg-white/20" },
     { href: "/canchas", icon: "court", name: t("doorCanchas"), who: t("doorCanchasWho"), body: t("doorCanchasBody"), tone: "bg-money text-white", chip: "bg-white/20" },
   ];
   const stats = [

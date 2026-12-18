@@ -46,6 +46,7 @@
   --color-money-soft: #e6f1ec;
   --color-sun: #f2d38f;
   --color-cocoa: #243447;
+  --color-clases: #bd5512;
 
   /*
     Shadows are warm and wide rather than grey and tight, so cards feel lit
@@ -505,21 +506,19 @@ html[data-brand="beauty"] :is(h1, h2, h3, .font-display) {
 }
 
 /*
-  Each audience's landing in its colour from the hub's doors: pistachio for
-  clases, green for canchas. Pistachio is too light to carry white text or
-  to be read as text, so on /clases it tints the page and its deeper olive
-  takes the buttons and the words in colour.
+  Each audience's landing in its colour from the hub's doors: orange for
+  clases (TEMPPO Reservas' own colour), green for canchas.
 */
 .landing.clases {
-  --color-accent: #5d7a1e;
-  --color-accent-hover: #4a6217;
-  --color-accent-soft: #eef4dc;
-  --color-blush: #eef2df;
-  --color-sun: #cfe0a0;
-  --mascot-body: #a9c25a;
-  --mascot-shade: #5d7a1e;
-  --mascot-tail: #5d7a1e;
-  --mascot-blush: #f2c9a0;
+  --color-accent: #bd5512;
+  --color-accent-hover: #9c440c;
+  --color-accent-soft: #fbe7d8;
+  --color-blush: #fcf0e6;
+  --color-sun: #f6c58f;
+  --mascot-body: #f0965a;
+  --mascot-shade: #bd5512;
+  --mascot-tail: #bd5512;
+  --mascot-blush: #f9c6d3;
 }
 .landing.canchas {
   --color-accent: #2f7f6a;
