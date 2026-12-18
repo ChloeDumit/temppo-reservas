@@ -46,7 +46,11 @@ export default async function SettingsPage({
   const tpush = await getTranslations("push");
 
   const tl = await getTranslations("loyalty");
-  const loyaltyKinds = ({ CLASSES: ["CREDIT", "DISCOUNT", "GIFT"], APPOINTMENTS: ["DISCOUNT", "GIFT"], VENUES: ["GIFT"] } as const)[studio.vertical];
+  const loyaltyKinds = (["CREDIT", "DISCOUNT", "GIFT"] as const).filter((k) =>
+    (mixed ? studioVerticals(studio) : [studio.vertical]).some((v) =>
+      ({ CLASSES: ["CREDIT", "DISCOUNT", "GIFT"], APPOINTMENTS: ["DISCOUNT", "GIFT"], VENUES: ["GIFT"] })[v].includes(k),
+    ),
+  );
   const loyaltyOn = await isOn(studio, "loyalty");
   const program = await db.loyaltyProgram.findUnique({ where: { studioId: studio.id } });
   // Before the first save: a sensible rule for the rubro, switched off.

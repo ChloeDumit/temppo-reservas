@@ -18,6 +18,7 @@ import { STATUS_TONE } from "../../agenda/appointment-sheet";
 import { ClientForm } from "./client-form";
 import { LoyaltyPanel } from "@/components/app/loyalty-panel";
 import { unblockClientAction } from "../actions";
+import { ClientOtherSide } from "@/components/app/client-other-side";
 
 export default async function ClientPage({ params }: { params: Promise<{ locale: string; id: string }> }) {
   const { locale, id } = await params;
@@ -118,6 +119,8 @@ export default async function ClientPage({ params }: { params: Promise<{ locale:
           />
         </CardBody>
       </Card>
+
+      <ClientOtherSide studio={studio} clientId={client.id} side="CLASSES" locale={locale} />
 
       <Card>
         <CardHeader title={t("history")} />

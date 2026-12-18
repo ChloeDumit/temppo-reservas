@@ -2114,5 +2114,15 @@
     "kindAPPOINTMENTS": "Turno",
     "kindCLASSES": "Clase",
     "kindVENUES": "Cancha"
+  },
+  "clientSides": {
+    "classes": "Clases",
+    "appointments": "Turnos",
+    "noClasses": "Sin packs activos ni clases reservadas.",
+    "noAppointments": "Sin turnos reservados.",
+    "unlimited": "ilimitado",
+    "left": "{count, plural, one {queda # clase} other {quedan # clases}}",
+    "seeClasses": "Ver packs y asistencias",
+    "seeAppointments": "Ver ficha, alergias e historial de turnos"
   }
 }

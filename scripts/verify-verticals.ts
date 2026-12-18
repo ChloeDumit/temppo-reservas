@@ -130,6 +130,26 @@ async function main() {
   await db.featureFlag.update({ where: { key: "mixed" }, data: { mode: "OFF" } });
   check("flag off: nothing is flagged", (await classClashes(on, {})).count, 0);
 
+  // The attendance card counts a visit to either side, with the flag on.
+  const { syncLoyalty } = await import("../src/lib/loyalty");
+  const past = new Date(Date.now() - 2 * 86_400_000);
+  await db.loyaltyProgram.create({ data: { studioId: on.id, stampsNeeded: 99, countsFrom: new Date(past.getTime() - 86_400_000) } });
+  await db.appointment.create({
+    data: {
+      studioId: on.id, staffId: pro.id, clientId: client0.studentProfile!.id, serviceId: svc0.id, serviceName: "Masaje", status: "COMPLETED",
+      startsAt: past, endsAt: new Date(past.getTime() + 3_600_000), blockedUntil: new Date(past.getTime() + 3_600_000),
+      priceCents: 100_000, manageTokenHash: `verify-verticals-past-${Date.now()}`,
+    },
+  });
+  const pastClass = await db.classInstance.create({
+    data: { studioId: on.id, name: "Pilates", startsAt: new Date(past.getTime() + 7_200_000), endsAt: new Date(past.getTime() + 10_800_000), capacity: 8 },
+  });
+  await db.booking.create({ data: { studioId: on.id, studentId: client0.studentProfile!.id, classInstanceId: pastClass.id, status: "ATTENDED", checkInToken: `verify-verticals-${Date.now()}` } });
+  await db.featureFlag.update({ where: { key: "mixed" }, data: { mode: "ALL" } });
+  check("flag on: a turno and a clase are two visits", (await syncLoyalty(on.id, client0.studentProfile!.id))?.visits, 2);
+  await db.featureFlag.update({ where: { key: "mixed" }, data: { mode: "OFF" } });
+  check("flag off: only the main product counts", (await syncLoyalty(on.id, client0.studentProfile!.id))?.visits, 1);
+
   await db.featureFlag.update({ where: { key: "mixed" }, data: { mode: "SOME" } });
   await db.studio.update({ where: { id: on.id }, data: { extras: ["mixed"] } });
   check("flag for chosen, chosen: offers both", await offersNow({ ...on, extras: ["mixed"] }, "CLASSES"), true);
@@ -141,6 +161,7 @@ async function main() {
   const mixedNav = navFor("OWNER", "APPOINTMENTS", ["CLASSES"]);
   check("mixed: shared sections appear once", hrefs(mixedNav).filter((h) => h === "/payments" || h === "/settings").length, 2);
   check("mixed: the class timetable is under Clases, with a name of its own", mixedNav.find((i) => i.href === "/schedule"), { href: "/schedule", label: "classSchedule", icon: "calendar", group: "CLASSES" });
+  check("mixed: one list of people (Clientes), not Alumnos too", hrefs(mixedNav).includes("/students"), false);
   check("mixed client: classes and appointments both", hrefs(navFor("STUDENT", "CLASSES", ["APPOINTMENTS"])), ["/my", "/book", "/buy", "/appointments"]);
 
   // ------------------------------------------------------------ coupons in a business with both

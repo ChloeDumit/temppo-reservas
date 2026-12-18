@@ -148,6 +148,8 @@ export function navFor(role: Role, vertical: Vertical = "CLASSES", extra: Vertic
     const items = role === "STUDENT" ? clientNavFor(v) : staffNavFor(role, v);
     for (const item of items) {
       if (seen.has(item.href) || SHARED.includes(item.href)) continue;
+      // One list of people: Clientes and Alumnos are the same people, so only the main one shows.
+      if ((item.href === "/students" && seen.has("/clients")) || (item.href === "/clients" && seen.has("/students"))) continue;
       seen.add(item.href);
       more.push({ ...item, label: EXTRA_LABEL[item.href] ?? item.label, group: role === "STUDENT" ? undefined : v });
     }

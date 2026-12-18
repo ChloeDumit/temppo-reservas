@@ -2114,5 +2114,15 @@
     "kindAPPOINTMENTS": "Appt.",
     "kindCLASSES": "Class",
     "kindVENUES": "Court"
+  },
+  "clientSides": {
+    "classes": "Classes",
+    "appointments": "Appointments",
+    "noClasses": "No active packs or booked classes.",
+    "noAppointments": "No appointments booked.",
+    "unlimited": "unlimited",
+    "left": "{count, plural, one {# class left} other {# classes left}}",
+    "seeClasses": "See packs and attendance",
+    "seeAppointments": "See file, allergies and appointment history"
   }
 }

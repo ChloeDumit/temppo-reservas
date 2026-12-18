@@ -20,7 +20,7 @@ import { appUrlFor } from "@/lib/brand/url";
 import { deleteLogo, readLogo, storeLogo } from "@/lib/logo/store";
 import { beautyPlan } from "@/lib/billing/beauty";
 import { studioVerticals } from "@/lib/verticals";
-import { offersNow } from "@/lib/verticals-server";
+import { isMixedNow, offersNow } from "@/lib/verticals-server";
 
 export type ActionState = {
   error?: string;
@@ -497,7 +497,8 @@ export async function updateLoyaltyAction(_prev: ActionState, formData: FormData
   const parsed = loyaltySchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: "generic" };
   const v = parsed.data;
-  if (!(LOYALTY_KINDS[user.studio.vertical] as readonly string[]).includes(v.rewardKind)) return { error: "generic" };
+  const kinds = (await isMixedNow(user.studio)) ? studioVerticals(user.studio) : [user.studio.vertical];
+  if (!kinds.some((k) => (LOYALTY_KINDS[k] as readonly string[]).includes(v.rewardKind))) return { error: "generic" };
   if (v.rewardKind === "DISCOUNT" && !v.percentOff) return { error: "loyaltyPercent" };
   if (v.rewardKind === "GIFT" && !v.giftText) return { error: "loyaltyGift" };
 

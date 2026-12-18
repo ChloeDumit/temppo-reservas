@@ -3,6 +3,8 @@ import { randomBytes } from "node:crypto";
 import type { LoyaltyProgram, LoyaltyReward, LoyaltyRewardKind, Vertical } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { isOn } from "@/lib/flags";
+import { isMixedNow } from "@/lib/verticals-server";
+import { studioVerticals } from "@/lib/verticals";
 
 /*
   The attendance card. A business sets one rule ("cada 10 clases, 1 gratis";
@@ -194,15 +196,17 @@ async function issue(
 export async function syncLoyalty(studioId: string, clientId: string, now = new Date()): Promise<LoyaltyCard | null> {
   const program = await db.loyaltyProgram.findUnique({
     where: { studioId },
-    include: { studio: { select: { id: true, vertical: true, locale: true, extras: true } } },
+    include: { studio: { select: { id: true, vertical: true, verticals: true, locale: true, extras: true } } },
   });
   if (!program || !program.isActive || program.stampsNeeded < 1) return null;
   // The "loyalty" flag switched off: no card anywhere, and no prizes issued.
   if (!(await isOn(program.studio, "loyalty"))) return null;
-  const { studio: { extras: _extras, ...studio }, ...rule } = program;
+  // A business with more than one product (flag on) counts a visit to any of them.
+  const kinds = (await isMixedNow(program.studio)) ? studioVerticals(program.studio) : [program.studio.vertical];
+  const { studio: { extras: _extras, verticals: _verticals, ...studio }, ...rule } = program;
 
   const [visits, rewards] = await Promise.all([
-    countVisits(studioId, studio.vertical, clientId, program.countsFrom, now),
+    Promise.all(kinds.map((k) => countVisits(studioId, k, clientId, program.countsFrom, now))).then((n) => n.reduce((a, b) => a + b, 0)),
     db.loyaltyReward.findMany({ where: { studioId, clientId }, orderBy: { seq: "asc" } }),
   ]);
   let used = rewards.reduce((sum, r) => sum + r.stamps, 0);
