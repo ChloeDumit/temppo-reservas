@@ -2082,5 +2082,22 @@
     "worksBoth": "Turnos y clases",
     "todayOthers": "Hoy en tus otros rubros",
     "todayNothing": "Nada más por hoy."
+  },
+  "bookDoors": {
+    "question": "¿Qué querés reservar?",
+    "doorAPPOINTMENTS": "Un turno",
+    "doorCLASSES": "Una clase",
+    "doorVENUES": "Una cancha",
+    "doorHintAPPOINTMENTS": "Elegí el servicio, quién te atiende y el horario.",
+    "doorHintCLASSES": "Mirá las clases de la semana y los cupos libres.",
+    "doorHintVENUES": "Elegí la cancha, el día y la hora.",
+    "back": "Volver",
+    "classesTitle": "Clases de esta semana",
+    "classesEmpty": "No hay clases cargadas para los próximos días. Escribinos y te contamos.",
+    "spots": "{count, plural, one {# lugar} other {# lugares}}",
+    "full": "Completa",
+    "trial": "Reservar una clase de prueba",
+    "signIn": "Ya tengo cuenta: entrar",
+    "classesHint": "Para reservar tus clases entrá con tu cuenta. Si es tu primera vez, empezá con una clase de prueba."
   }
 }

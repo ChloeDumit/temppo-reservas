@@ -2082,5 +2082,22 @@
     "worksBoth": "Appointments and classes",
     "todayOthers": "Today in your other businesses",
     "todayNothing": "Nothing else today."
+  },
+  "bookDoors": {
+    "question": "What would you like to book?",
+    "doorAPPOINTMENTS": "An appointment",
+    "doorCLASSES": "A class",
+    "doorVENUES": "A court",
+    "doorHintAPPOINTMENTS": "Pick the service, who does it and the time.",
+    "doorHintCLASSES": "See this week's classes and open spots.",
+    "doorHintVENUES": "Pick the court, the day and the time.",
+    "back": "Back",
+    "classesTitle": "This week's classes",
+    "classesEmpty": "No classes on the schedule for the next few days. Message us and we'll tell you more.",
+    "spots": "{count, plural, one {# spot} other {# spots}}",
+    "full": "Full",
+    "trial": "Book a trial class",
+    "signIn": "I have an account: sign in",
+    "classesHint": "Sign in with your account to book your classes. First time? Start with a trial class."
   }
 }
