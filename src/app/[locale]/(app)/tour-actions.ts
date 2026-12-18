@@ -51,6 +51,21 @@ export async function tourProgressAction(): Promise<Record<string, number>> {
     };
   }
 
+  if (user.studio.vertical === "VENUES") {
+    const [spaces, bands, deposits] = await Promise.all([
+      db.space.count({ where: { studioId, isActive: true, hours: { some: {} } } }),
+      db.spacePriceBand.count({ where: { space: { studioId, isActive: true } } }),
+      db.space.count({ where: { studioId, isActive: true, depositType: { not: "NONE" } } }),
+    ]);
+    return {
+      spaces,
+      bands,
+      deposits,
+      whatsapp: user.studio.whatsappNumber ? 1 : 0,
+      mercadoPago: user.studio.mpConnectedAt ? 1 : 0,
+    };
+  }
+
   const [locations, teachers, packs, classes, students, spots] = await Promise.all([
     db.location.count({ where: { studioId, isActive: true } }),
     db.instructorProfile.count({ where: { user: { studioId, isActive: true } } }),

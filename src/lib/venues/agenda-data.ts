@@ -8,12 +8,17 @@ export type AgendaRental = {
   spaceId: string;
   contactName: string;
   contactPhone: string | null;
+  spaceName: string;
   startsAt: Date;
   endsAt: Date;
   priceCents: number;
   status: string;
   source: string;
   notes: string | null;
+  /** Set when the booking is one week of a standing booking. */
+  seriesId: string | null;
+  depositCents: number;
+  depositStatus: string;
 };
 
 export type AgendaSpace = {
@@ -113,12 +118,16 @@ export async function dayAgenda(
       spaceId: r.spaceId,
       contactName: r.contactName,
       contactPhone: r.contactPhone,
+      spaceName: r.spaceName,
       startsAt: r.startsAt,
       endsAt: r.endsAt,
       priceCents: r.priceCents,
       status: r.status,
       source: r.source,
       notes: r.notes,
+      seriesId: r.seriesId,
+      depositCents: r.depositCents,
+      depositStatus: r.depositStatus,
     })),
     blocks,
     // A club with nothing open today still gets a readable, empty frame.

@@ -117,7 +117,7 @@ export async function availabilityQuery(
   const windowStart = wallTimeToUtc(shiftDateKey(opts.fromDate, -1), "00:00", studio.timezone);
   const windowEnd = wallTimeToUtc(shiftDateKey(opts.fromDate, opts.days + 1), "00:00", studio.timezone);
 
-  const [hours, appointments, blocks] = await Promise.all([
+  const [hours, appointments, blocks, sessions] = await Promise.all([
     client.workingHours.findMany({
       where: {
         studioId: studio.id,
@@ -144,11 +144,17 @@ export async function availabilityQuery(
         endsAt: { gt: windowStart },
       },
     }),
+    // A course she teaches takes her out of the chair for its sessions.
+    client.courseSession.findMany({
+      where: { studioId: studio.id, staffId: { in: staffIds }, startsAt: { lt: windowEnd }, endsAt: { gt: windowStart } },
+      select: { staffId: true, startsAt: true, endsAt: true },
+    }),
   ]);
 
   const busyFor = (id: string): Interval[] => [
     ...appointments.filter((a) => a.staffId === id).map((a) => ({ start: a.startsAt, end: a.blockedUntil })),
     ...blocks.filter((b) => b.staffId === null || b.staffId === id).map((b) => ({ start: b.startsAt, end: b.endsAt })),
+    ...sessions.filter((c) => c.staffId === id).map((c) => ({ start: c.startsAt, end: c.endsAt })),
   ];
 
   return {

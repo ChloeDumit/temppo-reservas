@@ -48,9 +48,12 @@ function useMessage(state: ActionState) {
 export function StudioForm({
   values,
   beauty = false,
+  rubroAccent,
 }: {
-  /** An appointment business: "tu negocio", and receipts from clientas. */
+  /** An appointment business or a club: "tu negocio", and receipts from clients. */
   beauty?: boolean;
+  /** The rubro's own colour, offered back when the business wears another. */
+  rubroAccent?: { color: string; label: string };
   values: {
     name: string;
     timezone: string;
@@ -162,6 +165,20 @@ export function StudioForm({
                 maxLength={7}
               />
             </div>
+            {/*
+              Businesses made before each rubro had its colour kept the old
+              default. Offered, never forced: a colour picked on purpose stays.
+            */}
+            {rubroAccent && accent.toLowerCase() !== rubroAccent.color.toLowerCase() && (
+              <button
+                type="button"
+                onClick={() => setAccent(rubroAccent.color)}
+                className="mt-2 inline-flex items-center gap-2 text-xs font-medium text-accent underline-offset-4 hover:underline"
+              >
+                <span className="size-4 shrink-0 rounded-full ring-1 ring-line-strong" style={{ backgroundColor: rubroAccent.color }} aria-hidden />
+                {rubroAccent.label}
+              </button>
+            )}
           </Field>
           <Field label={t("logo")} hint={t("logoHint")} error={logoError ?? serverLogoError ?? message}>
             <div className="flex items-center gap-3">
@@ -208,7 +225,10 @@ export function StudioForm({
 
 export function RulesForm({
   values,
+  venues = false,
 }: {
+  /** A club: no waitlist, standing spots or no-show limit to set. */
+  venues?: boolean;
   values: {
     cancellationCutoffHours: number;
     reminderHoursBefore: number;
@@ -226,7 +246,7 @@ export function RulesForm({
   return (
     <form action={submit} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={t("cancellationCutoff")} hint={t("cancellationCutoffHint")}>
+        <Field label={t("cancellationCutoff")} hint={t(venues ? "cancellationCutoffHintVenues" : "cancellationCutoffHint")}>
           <Input
             name="cancellationCutoffHours"
             type="number"
@@ -256,6 +276,15 @@ export function RulesForm({
             defaultValue={values.reminderHoursBefore}
           />
         </Field>
+        {venues ? (
+          <>
+            {/* Kept as they are: the form saves every rule at once. */}
+            <input type="hidden" name="waitlistClaimWindowMins" value={values.waitlistClaimWindowMins} />
+            <input type="hidden" name="monthlyChangesAllowed" value={values.monthlyChangesAllowed} />
+            <input type="hidden" name="noShowLimit" value={values.noShowLimit} />
+          </>
+        ) : (
+        <>
         <Field label={t("waitlistWindow")}>
           <Input
             name="waitlistClaimWindowMins"
@@ -285,7 +314,10 @@ export function RulesForm({
             defaultValue={values.noShowLimit}
           />
         </Field>
+        </>
+        )}
       </div>
+      {venues && message && <p className="text-sm text-critical">{message}</p>}
       <div className="flex items-center gap-3">
         <SubmitButton pendingLabel={tc("saving")}>{tc("save")}</SubmitButton>
         {state?.ok && <span className="text-sm text-positive">{tc("saved")}</span>}

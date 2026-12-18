@@ -10,6 +10,10 @@ import { Card, CardBody } from "@/components/ui/card";
 import { EmptyState, PageHeader, SectionLabel } from "@/components/ui/page-header";
 import { Stat } from "@/components/ui/stat";
 import { DayCard, dayCardButton } from "@/components/app/day-card";
+import { CopyButton } from "@/components/app/copy-button";
+import { Icon } from "@/components/app/icon";
+import { appUrlFor } from "@/lib/brand/url";
+import { localePath } from "@/i18n/routing";
 
 /**
  * A club's home: how today is selling, what is coming in the next hours, and
@@ -32,6 +36,7 @@ export async function VenueDashboard({ user, locale }: { user: SessionUser; loca
   ]);
 
   const money = (cents: number) => formatMoney(cents, studio.currency, locale);
+  const bookingUrl = `${appUrlFor(studio)}${localePath(studio.locale, `/r/${studio.slug}`)}`;
   const clock = new Intl.DateTimeFormat(locale, {
     hour: "2-digit",
     minute: "2-digit",
@@ -71,12 +76,12 @@ export async function VenueDashboard({ user, locale }: { user: SessionUser; loca
   if (spaceCount === 0) {
     return (
       <>
-        <PageHeader title={t("welcome", { name: user.name })} description={t("setupHint")} />
+        <PageHeader title={t("welcome", { name: user.name })} description={t("setupHint", { noun: "court" })} />
         <Card>
-          <EmptyState message={t("noSpaces")} />
+          <EmptyState message={t("noSpaces", { noun: "court" })} />
           <div className="pb-5 text-center">
             <Link href="/spaces" className={buttonClass("primary", "md")}>
-              {t("addSpaces")}
+              {t("addSpaces", { noun: "court" })}
             </Link>
           </div>
         </Card>
@@ -121,6 +126,31 @@ export async function VenueDashboard({ user, locale }: { user: SessionUser; loca
           <Stat label={t("next24")} value={String(summary.todayCount)} />
         </div>
       </div>
+
+      {/*
+        The link players book from. Without it on Inicio a club had no way to
+        find its own booking page short of typing the address.
+      */}
+      <Card className="mb-6">
+        <CardBody className="space-y-3">
+          <div>
+            <p className="text-[15px] font-semibold text-ink">{t("shareTitle")}</p>
+            <p className="mt-0.5 text-xs text-muted">{t("shareHint")}</p>
+          </div>
+          <p className="break-all rounded-[var(--radius-md)] bg-sunken px-3 py-2 text-sm text-ink-soft">{bookingUrl}</p>
+          <div className="flex flex-wrap gap-2">
+            <CopyButton value={bookingUrl} label={t("copyLink")} copiedLabel={t("copied")} className="min-h-10 px-4" />
+            <Link
+              href={`/r/${studio.slug}`}
+              target="_blank"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line bg-surface px-4 py-1 text-sm font-medium text-ink transition-colors hover:border-accent"
+            >
+              <Icon name="eye" className="size-4" />
+              {t("viewPage")}
+            </Link>
+          </div>
+        </CardBody>
+      </Card>
 
       <SectionLabel>{t("coming")}</SectionLabel>
       {summary.upcoming.length === 0 ? (

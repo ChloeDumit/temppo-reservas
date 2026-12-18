@@ -74,32 +74,37 @@ model Studio {
 
   /// Which product the studio signed up to, and which brand (domain, name,
   /// colours, sender) it belongs to. Fixed at signup by the host it came from.
-  vertical Vertical @default(CLASSES)
-  brand    String   @default("temppo")
+  vertical  Vertical   @default(CLASSES)
+  brand     String     @default("temppo")
+  /// Every product the business offers: turnos, clases and canchas can live
+  /// under one roof, one agenda and one booking link. `vertical` above stays
+  /// the main one (home page, price list, domain). Empty on rows written
+  /// before this existed, which read as [vertical]: see offers().
+  verticals Vertical[] @default([])
 
   // Appointment rules — ignored by class studios.
   /// How long an unpaid booking holds its slot before it is released.
-  holdMinutes       Int     @default(15)
+  holdMinutes          Int     @default(15)
   /// The soonest a client may book online, in minutes from now.
-  minNoticeMinutes  Int     @default(120)
+  minNoticeMinutes     Int     @default(120)
   /// Granularity of offered start times.
-  slotStepMinutes   Int     @default(15)
+  slotStepMinutes      Int     @default(15)
   /// Fixed start times, in minutes from midnight (8:15 → 495). When set, a
   /// client can only book at these times and the step above is not used.
-  fixedStartTimes   Int[]   @default([])
+  fixedStartTimes      Int[]   @default([])
   /// Whether an in-time cancellation gives the deposit back. When false the
   /// deposit is kept as credit towards the next visit instead.
-  depositRefundable Boolean @default(false)
+  depositRefundable    Boolean @default(false)
   /// Which ways a client may pay a deposit. A studio that does not want Mercado
   /// Pago's fee can take transfers only; with both off, bookings confirm
   /// straight away and no deposit is asked.
-  acceptMercadoPago Boolean @default(true)
-  acceptTransfer    Boolean @default(true)
+  acceptMercadoPago    Boolean @default(true)
+  acceptTransfer       Boolean @default(true)
   /// When on, a client paying by Mercado Pago also pays its fee, so the studio
   /// receives the whole deposit. mpFeeBps is the studio's own rate (IVA
   /// included) in hundredths of a percent: 731 is 7.31%.
-  mpFeePassedOn Boolean @default(false)
-  mpFeeBps      Int     @default(0)
+  mpFeePassedOn        Boolean @default(false)
+  mpFeeBps             Int     @default(0)
   /// Where a deposit by transfer goes — bank, account, holder, alias — shown
   /// to the client next to her payment code.
   transferInstructions String?
@@ -117,9 +122,9 @@ model Studio {
   /// The plan a Temppo Beauty studio moves to at its next payment: the one
   /// chosen during the trial, or a smaller one chosen mid-month (a bigger one
   /// applies at once). Null: it stays where it is.
-  nextPlan         Plan?
+  nextPlan             Plan?
   /// Launch pricing kept until then (the first studios, for a year).
-  launchPriceUntil DateTime?
+  launchPriceUntil     DateTime?
   /// Billing reminders: the due date the last one was about, and how far they
   /// went — 1 three days before, 2 on the day, 3 three days late.
   billingRemindedFor   DateTime?
@@ -166,10 +171,39 @@ model Studio {
   recurringBookings RecurringBooking[]
   spaces            Space[]
   rentals           Rental[]
+  courses           Course[]
+  courseEnrollments CourseEnrollment[]
+  rentalSeries      RentalSeries[]
   subscription      Subscription?
   coupons           Coupon[]
   loyaltyProgram    LoyaltyProgram?
   loyaltyRewards    LoyaltyReward[]
+
+  /// Features turned on for this business from the console, used while the
+  /// feature's flag is in SOME mode (see FeatureFlag). E.g. "seo".
+  extras String[] @default([])
+
+  /// Public page look: CLASSIC (as it always was), COVER, BOLD or SHOWCASE.
+  pageStyle    String        @default("CLASSIC")
+  /// Headings: MODERN, ELEGANT or SOFT.
+  pageFont     String        @default("MODERN")
+  pageTagline  String?
+  /// A highlighted notice at the top ("Diciembre: 15% en kapping").
+  pageNotice   String?
+  /// Up to four short facts shown as chips ("Café de regalo").
+  pageChips    String[]      @default([])
+  pageQuote    String?
+  pageQuoteBy  String?
+  /// The sections shown, in order. Empty: the style's own default.
+  pageSections String[]      @default([])
+  pageImages   StudioImage[]
+
+  /// The Google page (extra "seo"): a few lines about the business, where it
+  /// is ("Pocitos, Montevideo") and its Instagram, shown on its public page
+  /// and read by search engines.
+  about     String?
+  seoArea   String?
+  instagram String?
 
   @@index([slug])
 }
@@ -195,6 +229,7 @@ model Location {
   workingHours   WorkingHours[]
   appointments   Appointment[]
   spaces         Space[]
+  courses        Course[]
 
   @@index([studioId])
 }
@@ -263,6 +298,7 @@ model User {
   workingHours      WorkingHours[]
   timeOff           TimeOff[]
   staffAppointments Appointment[]  @relation("AppointmentStaff")
+  coursesTaught     Course[]       @relation("CourseTeacher")
   /// Her face on the public booking page; the bytes live in StaffPhoto.
   photoUrl          String?
   photo             StaffPhoto?
@@ -312,6 +348,8 @@ model StudentProfile {
   recurringBookings RecurringBooking[]
   appointments      Appointment[]
   rentals           Rental[]
+  courseEnrollments CourseEnrollment[]
+  rentalSeries      RentalSeries[]
   loyaltyRewards    LoyaltyReward[]
 }
 
@@ -635,21 +673,25 @@ model Payment {
   rentalId String?
   rental   Rental? @relation(fields: [rentalId], references: [id], onDelete: SetNull)
 
+  /// Or for a place in a course.
+  courseEnrollmentId String?
+  courseEnrollment   CourseEnrollment? @relation(fields: [courseEnrollmentId], references: [id], onDelete: SetNull)
+
   /// Set once the platform has passed this money on to the studio. Only
   /// online deposits are collected by the platform; transfers and cash go
   /// straight to the studio and never appear in a payout.
-  payoutId String?
-  payout   StudioPayout? @relation(fields: [payoutId], references: [id], onDelete: SetNull)
+  payoutId          String?
+  payout            StudioPayout? @relation(fields: [payoutId], references: [id], onDelete: SetNull)
   /// Paid into the studio's own Mercado Pago account: nothing is owed to it.
-  collectedByStudio Boolean @default(false)
+  collectedByStudio Boolean       @default(false)
 
-  amountCents Int
+  amountCents    Int
   /// Mercado Pago's fee, paid by the client on top of amountCents when the
   /// studio passes it on. Never part of what the studio earns or is owed.
-  surchargeCents Int @default(0)
-  currency    String        @default("UYU")
-  method      PaymentMethod
-  status      PaymentStatus @default(PENDING)
+  surchargeCents Int           @default(0)
+  currency       String        @default("UYU")
+  method         PaymentMethod
+  status         PaymentStatus @default(PENDING)
 
   // Manual bank-transfer flow.
   /// Short code the student quotes when sending the receipt over WhatsApp, so
@@ -676,6 +718,7 @@ model Payment {
   @@index([studioId, shortCode])
   @@index([appointmentId])
   @@index([rentalId])
+  @@index([courseEnrollmentId])
   @@index([studioId, payoutId])
 }
 
@@ -829,18 +872,18 @@ model PushSubscription {
 }
 
 model Session {
-  id        String   @id @default(cuid())
-  userId    String
-  user      User     @relation("UserSessions", fields: [userId], references: [id], onDelete: Cascade)
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation("UserSessions", fields: [userId], references: [id], onDelete: Cascade)
   /// Set on a support visit: the platform admin acting as this user. Such a
   /// session lives in its own cookie and expires within the hour.
   supportById String?
-  supportBy   User?   @relation("SupportSessions", fields: [supportById], references: [id], onDelete: Cascade)
-  tokenHash String   @unique // the raw token lives only in the cookie
-  expiresAt DateTime
-  userAgent String?
-  ipAddress String?
-  createdAt DateTime @default(now())
+  supportBy   User?    @relation("SupportSessions", fields: [supportById], references: [id], onDelete: Cascade)
+  tokenHash   String   @unique // the raw token lives only in the cookie
+  expiresAt   DateTime
+  userAgent   String?
+  ipAddress   String?
+  createdAt   DateTime @default(now())
 
   @@index([userId])
 }
@@ -1006,9 +1049,9 @@ model Service {
   durationMin Int
   priceCents  Int
 
-  depositType  DepositType @default(NONE)
+  depositType      DepositType @default(NONE)
   /// Percent (0–100) for PERCENT, cents for FIXED.
-  depositValue Int         @default(0)
+  depositValue     Int         @default(0)
   /// A fixed amount of each appointment that goes to the business, whoever
   /// does it; the professional keeps the rest. Null: all hers.
   businessCutCents Int?
@@ -1156,21 +1199,21 @@ model Appointment {
   studioId String
   studio   Studio @relation(fields: [studioId], references: [id], onDelete: Cascade)
 
-  staffId   String
-  staff     User           @relation("AppointmentStaff", fields: [staffId], references: [id], onDelete: Cascade)
-  clientId  String
-  client    StudentProfile @relation(fields: [clientId], references: [id], onDelete: Cascade)
-  serviceId String?
-  service   Service?       @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  staffId       String
+  staff         User           @relation("AppointmentStaff", fields: [staffId], references: [id], onDelete: Cascade)
+  clientId      String
+  client        StudentProfile @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  serviceId     String?
+  service       Service?       @relation(fields: [serviceId], references: [id], onDelete: SetNull)
   /// A discount code used when booking, and what it took off priceCents
   /// (which is already the price after it).
   couponCode    String?
-  discountCents Int     @default(0)
+  discountCents Int            @default(0)
 
   /// The sucursal she comes to. Null for a business with a single location
   /// (and for appointments made before there were several).
   locationId String?
-  location   Location?     @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  location   Location? @relation(fields: [locationId], references: [id], onDelete: SetNull)
 
   /// Snapshot, so renaming or repricing the service leaves history alone.
   serviceName  String
@@ -1289,6 +1332,20 @@ model StaffPhoto {
   updatedAt DateTime @updatedAt
 }
 
+/// Pictures for the public page: one COVER and up to nine GALLERY shots.
+model StudioImage {
+  id        String   @id @default(cuid())
+  studioId  String
+  studio    Studio   @relation(fields: [studioId], references: [id], onDelete: Cascade)
+  kind      String
+  position  Int      @default(0)
+  data      Bytes
+  mimeType  String
+  createdAt DateTime @default(now())
+
+  @@index([studioId, kind, position])
+}
+
 model StudioLogo {
   studioId String @id
   studio   Studio @relation(fields: [studioId], references: [id], onDelete: Cascade)
@@ -1354,13 +1411,13 @@ model ContentPost {
   channel ContentChannel @default(INSTAGRAM)
   status  ContentStatus  @default(IDEA)
 
-  scheduledAt DateTime?
-  caption     String    @default("")
-  notes       String?
+  scheduledAt   DateTime?
+  caption       String    @default("")
+  notes         String?
   /// Instagram usernames invited as collaborators, so the post shows on
   /// their profile too. The parent brand, @temppo.uy, by default: every
   /// product's post also lands on the company's feed once it accepts.
-  collaborators String[] @default(["temppo.uy"])
+  collaborators String[]  @default(["temppo.uy"])
 
   /// Instagram's ids, kept so a video still processing is finished by the
   /// next sweep instead of uploaded twice.
@@ -1434,21 +1491,21 @@ model Space {
   locationId String?
   location   Location? @relation(fields: [locationId], references: [id], onDelete: SetNull)
 
-  name String
+  name        String
   /// Free text: "Pádel", "Fútbol 5", "Salón". Groups the booking page.
-  kind String?
+  kind        String?
   description String?
   /// People it holds. Null where it does not matter, as on a padel court.
-  capacity Int?
+  capacity    Int?
 
   /// What an hour costs when no band applies.
   priceCentsPerHour Int
 
-  /*
-    The seña. A court held for nothing is a court lost when nobody turns up,
-    and a club that cannot ask for one carries that cost itself — so this is
-    the setting that earns the online booking page its keep.
-  */
+  /**
+   * The seña. A court held for nothing is a court lost when nobody turns up,
+   * and a club that cannot ask for one carries that cost itself — so this is
+   * the setting that earns the online booking page its keep.
+   */
   depositType  DepositType @default(NONE)
   /// Percent (0–100) for PERCENT, cents for FIXED.
   depositValue Int         @default(0)
@@ -1470,6 +1527,7 @@ model Space {
   hours   SpaceHours[]
   bands   SpacePriceBand[]
   rentals Rental[]
+  series  RentalSeries[]
   blocks  TimeOff[]
 
   @@index([studioId, isActive])
@@ -1562,6 +1620,10 @@ model Rental {
 
   remindersSentAt DateTime?
 
+  /// Set when this booking is one week of a standing booking.
+  seriesId String?
+  series   RentalSeries? @relation(fields: [seriesId], references: [id], onDelete: SetNull)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -1571,7 +1633,52 @@ model Rental {
   @@index([spaceId, startsAt])
   @@index([clientId, startsAt])
   @@index([status, holdExpiresAt])
+  @@index([seriesId, startsAt])
+}
 
+/**
+ * A standing booking: the same court, the same weekday and time, every week.
+ * Most of a five-a-side or padel club's week is these ("los martes a las
+ * 21"), so the counter sets it once and the weeks are booked ahead as real
+ * Rental rows, kept a booking horizon ahead by the cron. A week that clashes
+ * with a block or another booking is skipped, not forced.
+ */
+model RentalSeries {
+  id       String @id @default(cuid())
+  studioId String
+  studio   Studio @relation(fields: [studioId], references: [id], onDelete: Cascade)
+
+  spaceId String
+  space   Space  @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+
+  clientId String?
+  client   StudentProfile? @relation(fields: [clientId], references: [id], onDelete: SetNull)
+
+  contactName  String
+  contactPhone String?
+  notes        String?
+
+  /// 0=Sunday..6=Saturday, studio time.
+  weekday     Int
+  /// Minutes since local midnight.
+  startMin    Int
+  durationMin Int
+
+  /// The first week, as YYYY-MM-DD in studio time.
+  startsOn String
+  /// The last week it may run, inclusive. Null: until it is stopped.
+  endsOn   String?
+  /// The last date already written as a Rental, YYYY-MM-DD.
+  generatedThrough String
+
+  isActive Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  rentals Rental[]
+
+  @@index([studioId, isActive])
 }
 
 /**
@@ -1604,12 +1711,12 @@ model Coupon {
 }
 
 // ---------------------------------------------------------------- loyalty
-/*
-  The attendance card: every so many visits (classes attended, appointments
-  done, courts played), a prize. One rule per business, set in Ajustes. Only
-  visits from `countsFrom` on count, so turning it on never hands out a pile of
-  prizes for old history.
-*/
+/**
+ * The attendance card: every so many visits (classes attended, appointments
+ * done, courts played), a prize. One rule per business, set in Ajustes. Only
+ * visits from `countsFrom` on count, so turning it on never hands out a pile of
+ * prizes for old history.
+ */
 
 enum LoyaltyRewardKind {
   /// One class added to her pack (Reservas).
@@ -1662,4 +1769,110 @@ model LoyaltyReward {
 
   @@unique([clientId, studioId, seq])
   @@index([studioId, createdAt])
+}
+
+/// A feature that can be switched on for nobody, for chosen businesses
+/// (listed in Studio.extras) or for everyone, from the console. A feature with
+/// no row uses its default from src/lib/flags.ts.
+enum FlagMode {
+  OFF
+  SOME
+  ALL
+}
+
+model FeatureFlag {
+  key       String   @id
+  mode      FlagMode
+  updatedAt DateTime @updatedAt
+  updatedBy String?
+}
+
+// ---------------------------------------------------------------- courses
+
+/// A course a turnos business runs: a few sessions on fixed dates, a number
+/// of places and one price. Behind the "courses" extra.
+model Course {
+  id       String @id @default(cuid())
+  studioId String
+  studio   Studio @relation(fields: [studioId], references: [id], onDelete: Cascade)
+
+  /// Who gives it. Her sessions block her agenda, and her appointments block them.
+  staffId String
+  staff   User   @relation("CourseTeacher", fields: [staffId], references: [id], onDelete: Cascade)
+
+  locationId String?
+  location   Location? @relation(fields: [locationId], references: [id], onDelete: SetNull)
+
+  name         String
+  description  String?
+  capacity     Int
+  priceCents   Int
+  /// Paid to sign up, the rest on the day. Zero: signing up confirms the place.
+  depositCents Int     @default(0)
+  /// Open for sign-ups and shown on the booking page.
+  isOpen       Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  sessions    CourseSession[]
+  enrollments CourseEnrollment[]
+
+  @@index([studioId, isOpen])
+}
+
+model CourseSession {
+  id       String @id @default(cuid())
+  courseId String
+  course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  /// Copied from the course so the agenda and availability can look up a
+  /// person's sessions without a join.
+  studioId String
+  staffId  String
+
+  startsAt DateTime
+  endsAt   DateTime
+
+  @@index([courseId, startsAt])
+  @@index([staffId, startsAt])
+  @@index([studioId, startsAt])
+}
+
+enum CourseEnrollmentStatus {
+  /// Holding a place until the seña arrives or holdExpiresAt passes.
+  PENDING_PAYMENT
+  CONFIRMED
+  CANCELLED
+}
+
+model CourseEnrollment {
+  id       String         @id @default(cuid())
+  studioId String
+  studio   Studio         @relation(fields: [studioId], references: [id], onDelete: Cascade)
+  courseId String
+  course   Course         @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  clientId String
+  client   StudentProfile @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  status        CourseEnrollmentStatus @default(PENDING_PAYMENT)
+  /// Snapshots, so repricing the course leaves who already signed up alone.
+  priceCents    Int
+  depositCents  Int                    @default(0)
+  depositStatus DepositStatus          @default(NONE)
+  holdExpiresAt DateTime?
+
+  /// sha256 of the token in the client's link.
+  manageTokenHash String @unique
+
+  cancelledAt  DateTime?
+  cancelReason String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  payments Payment[]
+
+  @@index([courseId, status])
+  @@index([clientId])
+  @@index([status, holdExpiresAt])
 }

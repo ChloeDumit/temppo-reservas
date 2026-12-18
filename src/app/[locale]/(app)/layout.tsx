@@ -1,4 +1,8 @@
 import type { ReactNode } from "react";
+import type { Metadata } from "next";
+import { getCurrentUser } from "@/lib/auth/session";
+import { VENUE_ICONS } from "@/lib/venues/icons";
+import { venueNoun } from "@/lib/venues/noun";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { redirect } from "next/navigation";
@@ -8,17 +12,24 @@ import { exitSupportAction } from "./support-actions";
 import { brandByKey, brandOverrideAllowed, getBrand } from "@/lib/brand/server";
 import { appUrlFor } from "@/lib/brand/url";
 import { accentVars } from "@/lib/color";
-import { BeautyMascot, BeautyWordmark, Brand, BrandMark } from "@/components/brand";
+import { BeautyMascot, BeautyWordmark, Brand, BrandMark, mascotVars } from "@/components/brand";
 import { SidebarNav, MobileTabBar } from "@/components/app/sidebar-nav";
 import { LocaleSwitch } from "@/components/app/locale-switch";
 import { LogoutButton } from "@/components/app/logout-button";
 import { navFor, splitNav } from "@/components/app/nav-items";
+import { isOn } from "@/lib/flags";
 import { InstallPrompt } from "@/components/app/install-prompt";
 import { InboxBell, InboxProvider } from "@/components/app/inbox-bell";
 import { GuidedTour } from "@/components/app/guided-tour";
 import { isMercadoPagoOAuthConfigured } from "@/lib/payments/mercadopago-oauth";
 import { LocationSwitcher } from "@/components/app/location-switcher";
 import { locationsFor, currentLocationId } from "@/lib/locations";
+
+/** A club wears the canchas icons; everyone else keeps the domain's. */
+export async function generateMetadata(): Promise<Metadata> {
+  const user = await getCurrentUser();
+  return user?.studio.vertical === "VENUES" ? VENUE_ICONS : {};
+}
 
 export default async function AppLayout({
   children,
@@ -54,8 +65,10 @@ export default async function AppLayout({
     />
   );
 
-  const { primary, overflow } = splitNav(user.role, studio.vertical);
+  const halls = studio.vertical === "VENUES" && (await venueNoun(studio.id)) === "space";
   const beauty = studio.vertical === "APPOINTMENTS";
+  const navExtras = { courses: beauty && (await isOn(studio, "courses")), halls };
+  const { primary, overflow } = splitNav(user.role, studio.vertical, navExtras);
   const isStaff = user.role !== "STUDENT";
   const pushKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
   const home = user.role === "STUDENT" ? (beauty ? "/appointments" : "/my") : "/dashboard";
@@ -67,6 +80,17 @@ export default async function AppLayout({
   if (brand.key !== brandByKey(studio.brand).key && !brandOverrideAllowed()) {
     redirect(`${appUrlFor(studio)}/${locale}${home}`);
   }
+
+  const scope = { ...accentVars(studio.accentColor), ...mascotVars(studio.vertical) };
+  /*
+    Sheets and the tour are portalled to <body>, outside the wrapper below, so
+    the same colours are set on <body> too: otherwise a club's booking form
+    opens in raspberry. Only plain hex values get through.
+  */
+  const bodyScope = Object.entries(scope)
+    .filter(([, value]) => /^#[0-9a-fA-F]{3,8}$/.test(String(value)))
+    .map(([key, value]) => `${key}:${value}`)
+    .join(";");
 
   const StudioAvatar = () =>
     studio.logoUrl ? (
@@ -81,7 +105,8 @@ export default async function AppLayout({
   return (
     // Studio branding is applied here, on every plan.
     <InboxProvider pushKey={pushKey} enabled={isStaff}>
-    <div className="accent-scope min-h-dvh" style={accentVars(studio.accentColor)}>
+    <div className="accent-scope min-h-dvh" style={scope}>
+      <style>{`body{${bodyScope}}`}</style>
       {/*
         A platform admin inside a studio's app. Dark and outside the studio's
         colours, like the console, so it never passes for part of the app.
@@ -139,7 +164,7 @@ export default async function AppLayout({
 
           <div className="mb-4 hidden px-1 lg:block">{locationSwitcher("w-full")}</div>
 
-          <SidebarNav items={navFor(user.role, studio.vertical)} />
+          <SidebarNav items={navFor(user.role, studio.vertical, navExtras)} />
 
           <div className="mt-auto space-y-3 pt-4">
             <div className="hidden px-3 lg:block">
@@ -169,7 +194,9 @@ export default async function AppLayout({
         role={user.role}
         alreadySeen={Boolean(user.tourSeenAt) || Boolean(support)}
         beauty={beauty}
-        mercadoPago={beauty && isMercadoPagoOAuthConfigured()}
+        venues={studio.vertical === "VENUES"}
+        scope={scope}
+        mercadoPago={(beauty || studio.vertical === "VENUES") && isMercadoPagoOAuthConfigured()}
       />
 
       <MobileTabBar

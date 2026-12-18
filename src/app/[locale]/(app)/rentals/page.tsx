@@ -9,7 +9,10 @@ import { Card } from "@/components/ui/card";
 import { EmptyState, PageHeader } from "@/components/ui/page-header";
 import { Icon } from "@/components/app/icon";
 import { RentalsClient } from "./rentals-client";
+import { venueNoun } from "@/lib/venues/noun";
 import type { GridBlock, GridRental } from "./rental-grid";
+import { rentalReminderText } from "@/lib/venues/whatsapp-text";
+import { waLink } from "@/lib/appointments/whatsapp-text";
 
 /** "YYYY-MM-DD" plus n days, as calendar arithmetic with no zone involved. */
 function shiftDay(dateKey: string, n: number) {
@@ -35,7 +38,7 @@ export default async function RentalsPage({
   const today = dateKeyInZone(new Date(), studio.timezone);
   const day = /^\d{4}-\d{2}-\d{2}$/.test(date ?? "") ? date! : today;
 
-  const agenda = await dayAgenda(studio, day);
+  const [agenda, noun] = await Promise.all([dayAgenda(studio, day), venueNoun(studio.id)]);
 
   const money = (cents: number) => formatMoney(cents, studio.currency, locale);
   const timeOf = (at: Date) => minutesIntoDayInZone(at, studio.timezone);
@@ -63,6 +66,17 @@ export default async function RentalsPage({
     status: r.status,
     source: r.source,
     notes: r.notes,
+    series: Boolean(r.seriesId),
+    depositLabel:
+      r.depositStatus === "PAID"
+        ? t("depositPaid", { amount: money(r.depositCents) })
+        : r.depositStatus === "PENDING"
+          ? t("depositPending", { amount: money(r.depositCents) })
+          : null,
+    reminderLink: waLink(
+      r.contactPhone,
+      rentalReminderText({ spaceName: r.spaceName, startsAt: r.startsAt }, studio, r.contactName),
+    ),
   }));
 
   const blocks: GridBlock[] = agenda.blocks.map((b) => ({
@@ -89,15 +103,15 @@ export default async function RentalsPage({
     force: t("force"),
     confirm: t("confirm"),
     taken: t("taken"),
-    badDuration: t("badDuration"),
+    badDuration: t("badDuration", { noun }),
     generic: t("generic"),
     bookAt: t("bookAt"),
     blocked: t("blocked"),
     blockButton: t("blockButton"),
     blockTitle: t("blockTitle"),
     blockConfirm: t("blockConfirm"),
-    allCourts: t("allCourts"),
-    court: t("court"),
+    allCourts: t("allCourts", { noun }),
+    court: t("court", { noun }),
     from: t("from"),
     to: t("to"),
     reason: t("reason"),
@@ -108,6 +122,14 @@ export default async function RentalsPage({
     awaitingPayment: t("awaitingPayment"),
     sourceOnline: t("sourceOnline"),
     sourceCounter: t("sourceCounter"),
+    standing: t("standing"),
+    endSeries: t("endSeries"),
+    remindWa: t("remindWa"),
+    repeat: t("repeat"),
+    repeatHint: t("repeatHint"),
+    until: t("until"),
+    seriesBooked: t.raw("seriesBooked") as string,
+    seriesSkipped: t("seriesSkipped"),
   };
 
   return (
@@ -145,10 +167,10 @@ export default async function RentalsPage({
 
       {agenda.spaces.length === 0 ? (
         <Card>
-          <EmptyState message={t("noSpaces")} />
+          <EmptyState message={t("noSpaces", { noun })} />
           <div className="pb-5 text-center">
             <Link href="/spaces" className={buttonClass("primary", "md")}>
-              {t("addSpaces")}
+              {t("addSpaces", { noun })}
             </Link>
           </div>
         </Card>

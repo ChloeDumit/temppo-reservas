@@ -2,7 +2,7 @@ import "server-only";
 import { redirect } from "next/navigation";
 import type { Role } from "@/generated/prisma/enums";
 import { db } from "@/lib/db";
-import { getCurrentUser, getSupportSession, type SessionUser } from "./session";
+import { getCurrentUser, getOwnUser, getSupportSession, type SessionUser } from "./session";
 
 export const STAFF_ROLES: Role[] = ["OWNER", "ADMIN", "INSTRUCTOR"];
 export const ADMIN_ROLES: Role[] = ["OWNER", "ADMIN"];
@@ -96,14 +96,19 @@ export async function assertUser(): Promise<SessionUser> {
  * shown a 403, which would confirm the console exists.
  */
 export async function requirePlatformAdmin(): Promise<SessionUser> {
+  // Their own sign-in, not a support visit they may have open in this browser.
+  const own = await getOwnUser();
+  if (own?.isPlatformAdmin) {
+    if (own.mustChangePassword) redirect("/password");
+    return own;
+  }
   const user = await requireUser();
-  if (!user.isPlatformAdmin) redirect(homePathFor(user.role));
-  return user;
+  redirect(homePathFor(user.role));
 }
 
 /** For server actions: throws instead of redirecting. */
 export async function assertPlatformAdmin(): Promise<SessionUser> {
-  const user = await getCurrentUser();
+  const user = await getOwnUser();
   if (!user) throw new Error("UNAUTHENTICATED");
   if (!user.isPlatformAdmin) throw new Error("FORBIDDEN");
   return user;

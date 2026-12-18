@@ -68,6 +68,7 @@ export function RentalFlow({
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [notes, setNotes] = useState("");
+  const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<{
     manageUrl: string;
@@ -191,6 +192,20 @@ export function RentalFlow({
           }
         >
           {done.pending ? copy.payNow : copy.manageLink}
+        </a>
+        {/*
+          The link is the player's only way back to the booking, and many
+          give no email. Sending it to their own WhatsApp keeps it in the one
+          place they will look.
+        */}
+        <a
+          href={`https://wa.me/?text=${encodeURIComponent(`${copy.savedText} ${typeof window === "undefined" ? done.manageUrl : new URL(done.manageUrl, window.location.href).href}`)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-3 flex items-center justify-center gap-1.5 text-sm font-medium text-ink-soft underline-offset-4 hover:underline"
+        >
+          <Icon name="share" className="size-4" />
+          {copy.saveLink}
         </a>
       </section>
     );
@@ -474,6 +489,21 @@ export function RentalFlow({
 
             <label className="block">
               <span className="mb-1 block text-xs font-medium uppercase tracking-widest text-muted">
+                {copy.email}
+              </span>
+              <input
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                type="email"
+                inputMode="email"
+                className="w-full rounded-[var(--radius-md)] border border-line-strong bg-paper px-3 py-2.5 text-[16px]"
+                autoComplete="email"
+              />
+              <span className="mt-1 block text-xs text-muted">{copy.emailHint}</span>
+            </label>
+
+            <label className="block">
+              <span className="mb-1 block text-xs font-medium uppercase tracking-widest text-muted">
                 {copy.notes}
               </span>
               <input
@@ -499,6 +529,7 @@ export function RentalFlow({
                     kind,
                     name,
                     phone,
+                    email,
                     notes,
                   });
                   if (result.ok) setDone(result);

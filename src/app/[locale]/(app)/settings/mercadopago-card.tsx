@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { db } from "@/lib/db";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { CardBody } from "@/components/ui/card";
+import { SettingsPanel } from "@/components/app/settings-panel";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonClass } from "@/components/ui/button";
 import { disconnectMercadoPagoAction } from "./actions";
@@ -26,8 +27,7 @@ export async function MercadoPagoCard({
   });
 
   return (
-    <Card id="mercadopago">
-      <CardHeader title={t("mpTitle")} />
+    <SettingsPanel id="mercadopago" title={t("mpTitle")} hint={t("mpHint")}>
       <CardBody className="space-y-3">
         {outcome === "connected" && account && <p className="text-sm text-positive">{t("mpConnectedNow")}</p>}
         {outcome === "error" && <p className="text-sm text-critical">{t("mpError")}</p>}
@@ -58,6 +58,6 @@ export async function MercadoPagoCard({
           </>
         )}
       </CardBody>
-    </Card>
+    </SettingsPanel>
   );
 }

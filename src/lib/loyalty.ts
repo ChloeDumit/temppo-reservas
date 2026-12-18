@@ -2,6 +2,7 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import type { LoyaltyProgram, LoyaltyReward, LoyaltyRewardKind, Vertical } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
+import { isOn } from "@/lib/flags";
 
 /*
   The attendance card. A business sets one rule ("cada 10 clases, 1 gratis";
@@ -193,10 +194,12 @@ async function issue(
 export async function syncLoyalty(studioId: string, clientId: string, now = new Date()): Promise<LoyaltyCard | null> {
   const program = await db.loyaltyProgram.findUnique({
     where: { studioId },
-    include: { studio: { select: { id: true, vertical: true, locale: true } } },
+    include: { studio: { select: { id: true, vertical: true, locale: true, extras: true } } },
   });
   if (!program || !program.isActive || program.stampsNeeded < 1) return null;
-  const { studio, ...rule } = program;
+  // The "loyalty" flag switched off: no card anywhere, and no prizes issued.
+  if (!(await isOn(program.studio, "loyalty"))) return null;
+  const { studio: { extras: _extras, ...studio }, ...rule } = program;
 
   const [visits, rewards] = await Promise.all([
     countVisits(studioId, studio.vertical, clientId, program.countsFrom, now),

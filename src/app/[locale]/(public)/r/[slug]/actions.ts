@@ -1,5 +1,6 @@
 "use server";
 
+import { notifyRentalBooked } from "@/lib/venues/notify";
 import { db } from "@/lib/db";
 import { dateKeyInZone } from "@/lib/dates";
 import { findSlots } from "@/lib/appointments/slots";
@@ -132,19 +133,20 @@ export async function rentAction(input: {
       names. A seña needs one too — a payment belongs to a client.
     */
   const phone = input.phone?.trim() || "";
-  const client = phone
-    ? await findOrCreateClient(studio.id, { name, phone, email: input.email })
-    : null;
+  // Required here and not only in the form: without it there is no client to
+  // charge, and the booking would go through without its seña.
+  if (phone.replace(/\D/g, "").length < 6) return { ok: false, error: "generic" };
+  const client = await findOrCreateClient(studio.id, { name, phone, email: input.email });
 
   const result = await rentSpace(studio, {
     spaceId: input.spaceId || null,
     kind: input.kind || null,
-    clientId: client?.profile.id ?? null,
-    collectDeposit: Boolean(client),
+    clientId: client.profile.id,
+    collectDeposit: true,
     startsAt,
     durationMin: input.durationMin,
     contactName: name,
-    contactPhone: input.phone?.trim() || null,
+    contactPhone: phone,
     contactEmail: input.email?.trim() || null,
     notes: input.notes?.trim() || null,
     source: "ONLINE",
@@ -153,6 +155,11 @@ export async function rentAction(input: {
   if (!result.ok) {
     return { ok: false, error: result.code === "UNAVAILABLE" ? "unavailable" : "generic" };
   }
+
+  // The player's link and the club's heads-up. A failed send never undoes a booking.
+  await notifyRentalBooked(result.rentalId, result.manageToken).catch((error) =>
+    console.error("[rent] notify failed", error),
+  );
 
   return {
     ok: true,

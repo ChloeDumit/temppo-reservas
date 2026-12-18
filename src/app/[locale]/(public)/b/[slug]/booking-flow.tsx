@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useMemo, useState, useTransition } from "react";
+import { useActionState, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@/lib/cn";
 import { formatMoney } from "@/lib/money";
@@ -86,6 +86,7 @@ export function BookingFlow({
   mpFee,
   locations = [],
   staffLocations = {},
+  extras = [],
 }: {
   slug: string;
   services: FlowService[];
@@ -105,6 +106,8 @@ export function BookingFlow({
   locations?: FlowLocation[];
   /** Where each professional works: location ids, null for «any of them». */
   staffLocations?: Record<string, (string | null)[]>;
+  /** Extras for any service, offered with the services on the first step. */
+  extras?: FlowService["addOns"];
 }) {
   const t = useTranslations("bookPublic");
   const locale = useLocale();
@@ -121,7 +124,22 @@ export function BookingFlow({
     professional, and the services and times are then hers. The chips above
     the times still let her switch, or pick «Cualquiera», in one tap.
   */
-  const [step, setStep] = useState<Step>(multi ? "location" : prosAt(null).length > 1 ? "staff" : "service");
+  /*
+    What she wants comes first when there is a choice of services; then who
+    (with today's free times on top), then when. One service: straight to who.
+  */
+  const firstStep = (at: string | null): Step =>
+    services.length > 1 ? "service" : prosAt(at).length > 1 ? "staff" : "service";
+  const [step, setStep] = useState<Step>(multi ? "location" : firstStep(null));
+  // Past the first screen she is booking: the page around the flow steps aside.
+  const booking = step !== (multi ? "location" : firstStep(null));
+  useEffect(() => {
+    const root = document.documentElement;
+    if (!booking) return root.removeAttribute("data-booking");
+    root.setAttribute("data-booking", "");
+    document.getElementById("reservar")?.scrollIntoView({ block: "start" });
+    return () => root.removeAttribute("data-booking");
+  }, [booking]);
   const [locationId, setLocationId] = useState<string | null>(null);
   const location = locations.find((l) => l.id === locationId) ?? null;
   const worksHere = (id: string) => worksAt(id, locationId);
@@ -129,6 +147,10 @@ export function BookingFlow({
   // With several, who comes first: the services and times are then hers.
   const staffFirst = pros.length > 1;
   const [serviceId, setServiceId] = useState<string | null>(null);
+  // With extras on the first step, a tap marks the service and «Continuar» moves on.
+  const [picked, setPicked] = useState<string | null>(null);
+  // Today's open times for the chosen service with anyone, shown above «¿Con quién?».
+  const [todaySlots, setTodaySlots] = useState<DayOption["slots"] | null>(null);
   const [addOnIds, setAddOnIds] = useState<string[]>([]);
   const [staffId, setStaffId] = useState<string | null>(null);
   const [fromDate, setFromDate] = useState(today);
@@ -141,7 +163,7 @@ export function BookingFlow({
 
   const service = services.find((s) => s.id === serviceId) ?? null;
   const priced = service ? forStaff(service, staffId) : null;
-  const chosenAddOns = service?.addOns.filter((a) => addOnIds.includes(a.id)) ?? [];
+  const chosenAddOns = service ? [...extras, ...service.addOns].filter((a) => addOnIds.includes(a.id)) : [];
   const [couponInput, setCouponInput] = useState("");
   const [coupon, setCoupon] = useState<{ code: string; percentOff: number } | null>(null);
   const [couponError, setCouponError] = useState<string | null>(null);
@@ -188,26 +210,87 @@ export function BookingFlow({
     startLoading(async () => {
       const result = await getSlotsAction({ slug, serviceId, addOnIds, staffId, locationId, fromDate, days: WINDOW_DAYS });
       setDays(result);
+      // A time tapped higher up the page ("Libre hoy"): straight to her details if it is still free.
+      const wanted = pendingStart.current;
+      pendingStart.current = null;
+      const held = wanted ? result.find((d) => d.slots.some((x) => x.start === wanted)) : undefined;
+      if (wanted && held) {
+        setDate(held.date);
+        setStart(wanted);
+        setStep("details");
+        return;
+      }
       const first = result.find((d) => d.slots.length);
       setDate((current) => (current && result.some((d) => d.date === current && d.slots.length) ? current : (first?.date ?? null)));
     });
   }, [step, slug, serviceId, addOnIds, staffId, locationId, fromDate]);
 
+  useEffect(() => {
+    if (step !== "staff" || !serviceId) return;
+    let live = true;
+    setTodaySlots(null);
+    void getSlotsAction({ slug, serviceId, addOnIds, staffId: null, locationId, fromDate: today, days: 1 }).then((result) => {
+      if (live) setTodaySlots(result.find((d) => d.date === today)?.slots ?? []);
+    });
+    return () => {
+      live = false;
+    };
+  }, [step, slug, serviceId, addOnIds, locationId, today]);
+
+  /*
+    The page's own shortcuts ("Lo más pedido", "Libre hoy") link to
+    #reservar:s=<service> or #reservar:s=<service>&t=<start>: the flow starts
+    there with that service, and that time if it is still open, and comes into view.
+  */
+  const pendingStart = useRef<string | null>(null);
+  useEffect(() => {
+    const apply = () => {
+      const match = /^#reservar:(.+)$/.exec(window.location.hash);
+      if (!match) return;
+      const params = new URLSearchParams(match[1]);
+      // Cleared at once, so tapping the same shortcut again works again.
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      const picked = services.find((x) => x.id === params.get("s"));
+      document.getElementById("reservar")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      // With several sucursales she still says where first.
+      if (!picked || (multi && !locationId)) return;
+      const eligible = staff.filter((x) => picked.staffIds.includes(x.id) && worksAt(x.id, locationId));
+      setServiceId(picked.id);
+      setAddOnIds([]);
+      setCoupon(null);
+      setCouponError(null);
+      setStart(null);
+      setDays(null);
+      setFromDate(today);
+      setStaffId(eligible.length === 1 ? eligible[0].id : null);
+      pendingStart.current = params.get("t");
+      if (pendingStart.current) return setStep("time");
+      // A service tapped higher up: the same steps as picking it here.
+      setPicked(picked.id);
+      setStep(extras.length ? "service" : picked.addOns.length ? "extras" : eligible.length > 1 ? "staff" : "time");
+    };
+    apply();
+    window.addEventListener("hashchange", apply);
+    return () => window.removeEventListener("hashchange", apply);
+    // Only the page's data matters here; the handlers read the latest state when called.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [services, staff, today]);
+
   const pickService = (id: string) => {
     const s = services.find((x) => x.id === id)!;
     setServiceId(id);
-    setAddOnIds([]);
+    // The extras for any service she ticked stay; ones for another service go.
+    setAddOnIds((ids) => ids.filter((x) => extras.some((e) => e.id === x)));
     // A coupon can be for some services only: checked again for the new one.
     setCoupon(null);
     setCouponError(null);
     setStart(null);
     setDays(null);
     // Who she picked first stays; otherwise the only one who does it, if so.
-    if (!staffId) {
-      const eligible = staff.filter((x) => s.staffIds.includes(x.id) && worksHere(x.id));
-      if (eligible.length === 1) setStaffId(eligible[0].id);
-    }
-    setStep(s.addOns.length ? "extras" : "time");
+    const eligible = staff.filter((x) => s.staffIds.includes(x.id) && worksHere(x.id));
+    const keeps = staffId && s.staffIds.includes(staffId);
+    if (!keeps) setStaffId(eligible.length === 1 ? eligible[0].id : null);
+    setStep(s.addOns.length ? "extras" : !keeps && eligible.length > 1 ? "staff" : "time");
   };
 
   const pickStaff = (id: string | null) => {
@@ -224,7 +307,7 @@ export function BookingFlow({
     setStep(id && service?.staffIds.includes(id) ? "time" : "service");
   };
 
-  const afterExtras = () => setStep("time");
+  const afterExtras = () => setStep(!staffId && offeredStaff.length > 1 ? "staff" : "time");
 
   // Only what the chosen professional, or someone at the chosen sucursal, does.
   const servicesHere = services.filter((s) =>
@@ -312,7 +395,7 @@ export function BookingFlow({
                     setStaffId(null);
                     setStart(null);
                     setDays(null);
-                    setStep(prosAt(l.id).length > 1 ? "staff" : "service");
+                    setStep(firstStep(l.id));
                   }}
                 >
                   <span className="min-w-0">
@@ -364,8 +447,8 @@ export function BookingFlow({
 
       {step === "service" && (
         <div className="space-y-5">
-          {staffFirst ? back("staff") : multi && back("location")}
-          {staffFirst && (
+          {multi && back("location")}
+          {staffFirst && chosenPro && (
             <button type="button" onClick={() => setStep("staff")} className={cn(card, "flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-sm")}>
               <span className="flex min-w-0 items-center gap-2.5">
                 {chosenPro && <Avatar person={chosenPro} size="sm" />}
@@ -383,7 +466,12 @@ export function BookingFlow({
                   const p = forStaff(s, staffId);
                   return (
                   <li key={s.id}>
-                    <button type="button" className={choice} onClick={() => pickService(s.id)}>
+                    <button
+                      type="button"
+                      className={cn(choice, extras.length > 0 && picked === s.id && "bg-accent-soft hover:bg-accent-soft")}
+                      aria-pressed={extras.length > 0 ? picked === s.id : undefined}
+                      onClick={() => (extras.length ? setPicked(s.id) : pickService(s.id))}
+                    >
                       <span className="min-w-0">
                         <span className="block font-medium text-ink">{s.name}</span>
                         <span className="block text-sm text-muted">
@@ -402,6 +490,45 @@ export function BookingFlow({
               </ul>
             </section>
           ))}
+          {extras.length > 0 && (
+            <section>
+              <h3 className="mb-2 px-1 text-xs font-semibold uppercase tracking-wide text-muted">{t("addExtras")}</h3>
+              <ul className={cn(card, "divide-y divide-line overflow-hidden")}>
+                {extras.map((a) => {
+                  const on = addOnIds.includes(a.id);
+                  return (
+                    <li key={a.id}>
+                      <label className={cn(choice, "cursor-pointer")}>
+                        <span className="flex min-w-0 items-center gap-3">
+                          <input
+                            type="checkbox"
+                            checked={on}
+                            onChange={() => setAddOnIds((ids) => (on ? ids.filter((x) => x !== a.id) : [...ids, a.id]))}
+                            className="size-5 shrink-0 accent-[var(--color-accent)]"
+                          />
+                          <span className="min-w-0">
+                            <span className="block font-medium text-ink">{a.name}</span>
+                            {a.durationMin > 0 && <span className="block text-sm text-muted">+{duration(a.durationMin)}</span>}
+                          </span>
+                        </span>
+                        <span className="shrink-0 tabular-nums text-ink-soft">+{money(a.priceCents)}</span>
+                      </label>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
+          {extras.length > 0 && (
+            <button
+              type="button"
+              disabled={!picked}
+              onClick={() => picked && pickService(picked)}
+              className="pressable w-full rounded-full bg-accent px-5 py-3 font-medium text-white shadow-[var(--shadow-soft)] disabled:opacity-50"
+            >
+              {picked ? t("continue") : t("pickServiceFirst")}
+            </button>
+          )}
         </div>
       )}
 
@@ -445,7 +572,32 @@ export function BookingFlow({
 
       {step === "staff" && (
         <div className="space-y-3">
-          {service ? back("time") : multi && back("location")}
+          {service ? back(service.addOns.length ? "extras" : "service") : multi && back("location")}
+          {service && todaySlots && todaySlots.length > 0 && (
+            <section className={cn(card, "space-y-2 p-4")}>
+              <h2 className="text-lg">{t("freeToday")}</h2>
+              <p className="text-sm text-muted">{t("freeTodayHint")}</p>
+              <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
+                {todaySlots.slice(0, 8).map((x) => (
+                  <button
+                    key={x.start}
+                    type="button"
+                    onClick={() => {
+                      setStaffId(null);
+                      setDays([{ date: today, slots: todaySlots }]);
+                      setDate(today);
+                      setStart(x.start);
+                      setTimeNote(null);
+                      setStep("details");
+                    }}
+                    className="pressable rounded-[var(--radius-md)] border-2 border-ink bg-surface py-2.5 text-sm font-semibold tabular-nums text-ink hover:bg-accent-soft"
+                  >
+                    {timeFmt.format(new Date(x.start))}
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
           <h2 className="px-1 text-lg">{t("withWhom")}</h2>
           <ul className="grid grid-cols-2 gap-3">
             {pros.map((s) => (
@@ -491,7 +643,7 @@ export function BookingFlow({
 
       {step === "time" && service && (
         <div className="space-y-3">
-          {back(service.addOns.length ? "extras" : "service")}
+          {back(offeredStaff.length > 1 ? "staff" : service.addOns.length ? "extras" : "service")}
           <div className="flex items-center justify-between px-1">
             <h2 className="text-lg">{t("when")}</h2>
             <div className="flex gap-1">

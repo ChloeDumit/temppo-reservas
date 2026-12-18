@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { findRentalByManageToken, cancelRental } from "@/lib/venues/book";
 import { startRentalDepositCheckout, submitRentalTransfer } from "@/lib/venues/payments";
+import { notifyRentalCancelledByClient, notifyRentalTransferAnnounced } from "@/lib/venues/notify";
 
 export type RentalManageState = { error?: string } | null;
 
@@ -36,6 +37,7 @@ export async function payRentalAction(
   if (method === "transfer") {
     const payment = await submitRentalTransfer(rental.id);
     if (!payment) return { error: "generic" };
+    await notifyRentalTransferAnnounced(rental.id).catch((error) => console.error("[rental] notify failed", error));
     revalidatePath(`/[locale]/(public)/m/[token]`, "page");
     return null;
   }
@@ -73,7 +75,9 @@ export async function cancelRentalByTokenAction(
   );
   if (new Date() > cutoff) return { error: "generic" };
 
-  await cancelRental(rental.studioId, rental.id, "client");
+  if (await cancelRental(rental.studioId, rental.id, "client")) {
+    await notifyRentalCancelledByClient(rental.id).catch((error) => console.error("[rental] notify failed", error));
+  }
   revalidatePath(`/[locale]/(public)/m/[token]`, "page");
   return null;
 }

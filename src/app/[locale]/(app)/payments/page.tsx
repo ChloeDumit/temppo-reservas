@@ -43,12 +43,18 @@ export default async function PaymentsPage({
         ...(locationId ? { student: atLocation } : {}),
         // An online deposit settles itself through the provider; only what a
         // person has to check by hand belongs in this queue.
-        NOT: { appointmentId: { not: null }, method: "MERCADO_PAGO" },
+        AND: [
+          { NOT: { appointmentId: { not: null }, method: "MERCADO_PAGO" } },
+          { NOT: { rentalId: { not: null }, method: "MERCADO_PAGO" } },
+          { NOT: { courseEnrollmentId: { not: null }, method: "MERCADO_PAGO" } },
+        ],
       },
       include: {
         student: { include: { user: true } },
         studentPack: { include: { pack: true } },
         appointment: { select: { serviceName: true, startsAt: true } },
+        rental: { select: { spaceName: true, startsAt: true } },
+        courseEnrollment: { select: { course: { select: { name: true } } } },
       },
       orderBy: { createdAt: "asc" },
     }),
@@ -62,6 +68,8 @@ export default async function PaymentsPage({
         student: { include: { user: true } },
         studentPack: { include: { pack: { select: { name: true } } } },
         appointment: { select: { serviceName: true } },
+        rental: { select: { spaceName: true } },
+        courseEnrollment: { select: { course: { select: { name: true } } } },
       },
       orderBy: { createdAt: "desc" },
       take: 40,
@@ -86,13 +94,32 @@ export default async function PaymentsPage({
   const expenses = monthTx.find((r) => r.type === "EXPENSE")?._sum.amountCents ?? 0;
   const money = (cents: number) => formatMoney(cents, studio.currency, locale);
   const beauty = studio.vertical === "APPOINTMENTS";
+  const venues = studio.vertical === "VENUES";
   const peopleBase = beauty ? "/clients" : "/students";
+  /*
+    A club has no player screen yet, so a player's name is just a name. Linking
+    it to Alumnos would send the club to a page for classes it does not run.
+  */
+  const person = (payment: { studentId: string; student: { user: { name: string } } }, className: string) =>
+    venues ? (
+      <span className={className}>{payment.student.user.name}</span>
+    ) : (
+      <Link href={`${peopleBase}/${payment.studentId}`} className={className}>
+        {payment.student.user.name}
+      </Link>
+    );
   // What a payment was for: the service of its appointment, or the pack.
   const forWhat = (p: (typeof history)[number]) =>
-    p.appointment ? p.appointment.serviceName : (p.studentPack?.pack.name ?? null);
+    p.appointment
+      ? p.appointment.serviceName
+      : p.rental
+        ? p.rental.spaceName
+        : p.courseEnrollment
+          ? `Curso ${p.courseEnrollment.course.name}`
+          : (p.studentPack?.pack.name ?? null);
 
   // Online deposits are collected by the platform and handed over in payouts.
-  const [owed, lastPayout] = beauty
+  const [owed, lastPayout] = beauty || venues
     ? await Promise.all([
         owedToStudio(studio.id),
         db.studioPayout.findFirst({ where: { studioId: studio.id }, orderBy: { createdAt: "desc" } }),
@@ -128,7 +155,7 @@ export default async function PaymentsPage({
       </div>
 
       <div className="mb-5 flex flex-wrap gap-2">
-        {beauty ? (
+        {beauty || venues ? (
           // A service is charged from its appointment in the agenda; this is
           // for money in that is not an appointment.
           <SheetForm label={t("addIncome")} title={t("addIncome")}>
@@ -163,12 +190,7 @@ export default async function PaymentsPage({
               <li key={payment.id} className="space-y-3 px-4 py-4 sm:px-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <Link
-                      href={`${peopleBase}/${payment.studentId}`}
-                      className="text-sm font-medium text-ink hover:text-accent"
-                    >
-                      {payment.student.user.name}
-                    </Link>
+                    {person(payment, "text-sm font-medium text-ink hover:text-accent")}
                     {/* The code the student quotes in their WhatsApp message. */}
                     {payment.shortCode && (
                       <p className="mt-1 font-display text-lg font-bold tracking-wider text-accent">
@@ -182,6 +204,17 @@ export default async function PaymentsPage({
                     </p>
                     {payment.studentPack && (
                       <p className="text-xs text-muted">{payment.studentPack.pack.name}</p>
+                    )}
+                    {payment.rental && (
+                      <p className="text-xs text-muted">
+                        {t("depositFor", {
+                          service: payment.rental.spaceName,
+                          when: formatDate(payment.rental.startsAt, studio.timezone, locale),
+                        })}
+                      </p>
+                    )}
+                    {payment.courseEnrollment && (
+                      <p className="text-xs text-muted">Seña del curso {payment.courseEnrollment.course.name}</p>
                     )}
                     {payment.appointment && (
                       <p className="text-xs text-muted">
@@ -211,7 +244,7 @@ export default async function PaymentsPage({
                 <div className="flex flex-wrap items-end gap-3">
                   <form action={approvePaymentAction} className="flex flex-wrap items-end gap-2">
                     <input type="hidden" name="paymentId" value={payment.id} />
-                    {!payment.studentPackId && !payment.appointmentId && (
+                    {!payment.studentPackId && !payment.appointmentId && !payment.rentalId && !payment.courseEnrollmentId && (
                       <select
                         name="packId"
                         required
@@ -253,12 +286,7 @@ export default async function PaymentsPage({
               {history.map((payment) => (
                 <li key={payment.id} className="flex items-center gap-3 px-4 py-3">
                   <div className="min-w-0 flex-1">
-                    <Link
-                      href={`${peopleBase}/${payment.studentId}`}
-                      className="block truncate text-[15px] font-medium text-ink"
-                    >
-                      {payment.student.user.name}
-                    </Link>
+                    {person(payment, "block truncate text-[15px] font-medium text-ink")}
                     <p className="mt-0.5 truncate text-xs text-muted">
                       {forWhat(payment) && `${forWhat(payment)} · `}
                       {t(`method${payment.method}`)} ·{" "}
@@ -289,7 +317,7 @@ export default async function PaymentsPage({
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-line text-left text-xs uppercase tracking-wide text-muted">
-                    <th className="px-5 py-2 font-medium">{t(beauty ? "client" : "student")}</th>
+                    <th className="px-5 py-2 font-medium">{t(beauty || venues ? "client" : "student")}</th>
                     <th className="px-4 py-2 font-medium">{t("amount")}</th>
                     <th className="px-4 py-2 font-medium">{t("method")}</th>
                     <th className="px-4 py-2 font-medium">{t("date")}</th>
@@ -300,9 +328,7 @@ export default async function PaymentsPage({
                   {history.map((payment) => (
                     <tr key={payment.id}>
                       <td className="px-5 py-2.5">
-                        <Link href={`${peopleBase}/${payment.studentId}`} className="hover:text-accent">
-                          {payment.student.user.name}
-                        </Link>
+                        {person(payment, "hover:text-accent")}
                         {forWhat(payment) && <span className="block text-xs text-muted">{forWhat(payment)}</span>}
                       </td>
                       <td className="px-4 py-2.5 tabular-nums">{money(payment.amountCents)}</td>

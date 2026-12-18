@@ -65,3 +65,28 @@ export async function shrinkPhoto(file: File) {
     URL.revokeObjectURL(url);
   }
 }
+
+/** Longest side of a cover or gallery picture: sharp across a phone, a few hundred kB. */
+const PAGE_PHOTO_SIDE = 1600;
+
+/** Redraws a page picture as a JPEG no larger than PAGE_PHOTO_SIDE, keeping its shape. */
+export async function shrinkPagePhoto(file: File) {
+  const url = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    const { naturalWidth: w, naturalHeight: h } = image;
+    if (!w || !h) throw new Error("empty");
+    const scale = Math.min(1, PAGE_PHOTO_SIDE / Math.max(w, h));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(w * scale);
+    canvas.height = Math.round(h * scale);
+    canvas.getContext("2d")?.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.82));
+    if (!blob) throw new Error("toBlob");
+    return blob;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}

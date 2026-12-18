@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { redirectHere } from "@/lib/http";
+import type { NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { createSession } from "@/lib/auth/session";
 import { bookClass } from "@/lib/booking";
@@ -16,7 +17,7 @@ export async function GET(request: NextRequest) {
   const locale = routing.locales.includes(requested as never) ? requested : routing.defaultLocale;
 
   const back = (status: string) =>
-    NextResponse.redirect(new URL(localePath(locale, `/my?waitlist=${status}`), request.url));
+    redirectHere(localePath(locale, `/my?waitlist=${status}`));
 
   if (!token) return back("invalid");
 

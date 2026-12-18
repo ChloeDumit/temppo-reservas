@@ -1,18 +1,41 @@
+import type { CSSProperties } from "react";
 import { cn } from "@/lib/cn";
 
 /*
   The Temppo mascot in the rebrand's colours, the same one the landings wear
-  (src/components/landing/parts.tsx draws it from CSS variables; here the
-  colours are literal, because it is the company mark and stays constant
-  when a studio sets its own accent).
+  (src/components/landing/parts.tsx draws it from the same variables). It
+  follows the rubro, never the studio's own accent: a club that picks blue
+  still has the green mascot.
 
-  The PWA icons in public/ are still the previous artwork: scripts/icons.mjs
-  rasterises them, and they change together with the app-store icons.
+  The root PWA icons in public/ are still the previous artwork; canchas has
+  its own green set under public/canchas/. scripts/icons.mjs rasterises them.
+
+  Colours are read through CSS variables so a business wears its rubro's mascot: the app
+  and the public pages set them with mascotVars() below. Without them (the
+  console, the gate pages) it falls back to the company raspberry.
 */
-const BODY = "#E2789C";
-const SHADE = "#B8325E";
-const BLUSH = "#F9C6D3";
-const INK = "#17302F";
+const BODY = "var(--mascot-body, #E2789C)";
+const SHADE = "var(--mascot-shade, #B8325E)";
+const BLUSH = "var(--mascot-blush, #F9C6D3)";
+const INK = "var(--mascot-ink, #17302F)";
+
+/** The mascot per rubro, as on the landings: raspberry, orange, green. */
+const RUBRO_MASCOT = {
+  APPOINTMENTS: { body: "#E2789C", shade: "#B8325E", blush: "#F9C6D3" },
+  CLASSES: { body: "#F0965A", shade: "#BD5512", blush: "#F9C6D3" },
+  VENUES: { body: "#5FAE96", shade: "#2F7F6A", blush: "#F2C9A0" },
+} as const;
+
+/** Style for a wrapper whose mascots should wear this rubro's colours. */
+export function mascotVars(vertical: keyof typeof RUBRO_MASCOT | null | undefined): CSSProperties {
+  const m = RUBRO_MASCOT[vertical ?? "APPOINTMENTS"] ?? RUBRO_MASCOT.APPOINTMENTS;
+  return {
+    "--mascot-body": m.body,
+    "--mascot-shade": m.shade,
+    "--mascot-tail": m.shade,
+    "--mascot-blush": m.blush,
+  } as CSSProperties;
+}
 const WORDMARK = "#B8325E";
 
 export function Mascot({ className, size = 32 }: { className?: string; size?: number }) {

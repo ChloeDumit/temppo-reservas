@@ -111,7 +111,17 @@ export async function endSupportSession() {
 export const getCurrentUser = cache(async () => {
   const support = await getSupportSession();
   if (support) return support.user;
+  return getOwnUser();
+});
 
+/**
+ * Whoever signed in on this browser with their own password, ignoring any
+ * support visit open beside it. The console goes by this one: a platform
+ * admin in the middle of a visit is still themselves there, so they can go
+ * back to the console, or start a visit to another business, without first
+ * ending the one they are in.
+ */
+export const getOwnUser = cache(async () => {
   const store = await cookies();
   const token = store.get(SESSION_COOKIE)?.value;
   if (!token) return null;
