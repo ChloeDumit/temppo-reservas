@@ -5,6 +5,7 @@
 */
 
 import { PLAN_TEMPPO_1, PLAN_TEMPPO_2 } from "./plan-temppo";
+import { PLAN_ENERO } from "./plan-enero";
 
 export type PlanItem = {
   title: string;
@@ -17,6 +18,12 @@ export type PlanItem = {
   notes: string;
   /** "MANUAL" for one that goes up by hand (a voice-over, an in-app audio). */
   channel?: "INSTAGRAM" | "MANUAL";
+  /**
+   * Instagram usernames to invite. Left out, the post gets the column's
+   * default (@temppo.uy); an empty list invites nobody — for the account
+   * that is itself @temppo.uy.
+   */
+  collaborators?: string[];
 };
 
 const TAGS_A = "#manicura #uñasuruguay #cosmetologa #pestañas #lashes #turnosonline #agendaonline #uruguay #montevideo #canelones";
@@ -193,4 +200,6 @@ export const CONTENT_PLANS: {
   { id: "noviembre-2", brand: "beauty", label: "Plan del 16 al 29 de noviembre", items: PLAN_NOVIEMBRE_2 },
   { id: "temppo-1", brand: "temppo", label: "Reservas · del 11 al 21 de noviembre", items: PLAN_TEMPPO_1 },
   { id: "temppo-2", brand: "temppo", label: "Reservas · del 23 de noviembre al 2 de diciembre", items: PLAN_TEMPPO_2 },
+  // The single Temppo account (@temppo.beauty renamed @temppouy): no collaborator, it would invite itself.
+  { id: "enero", brand: "beauty", label: "Temppo · del 18 de diciembre al 20 de enero", items: PLAN_ENERO.map((i) => ({ ...i, collaborators: [] })) },
 ];

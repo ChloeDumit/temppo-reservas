@@ -19,6 +19,7 @@ import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { CONTENT_PLANS } from "../src/lib/content/plan-noviembre";
+import { PLAN_ENERO } from "../src/lib/content/plan-enero";
 import { wallTimeToUtc } from "../src/lib/dates";
 
 const args = process.argv.slice(2);
@@ -63,6 +64,18 @@ const FILES: Record<string, Record<string, string[]>> = {
     "Carrusel · ¿Cuánto te cuesta una clienta que no viene?": [1, 2, 3, 4, 5].map((i) => `instagram/noviembre-2/carrusel-cuenta-${i}.png`),
     "Reel · La seña, explicada en 15 segundos": ["video/out/temppo-beauty-sena-15-musica.mp4"],
     "Post · Diciembre se acerca": ["instagram/noviembre-2/post-diciembre.png"],
+    // January, the single Temppo account. Empty until each piece is made:
+    // the post is created «sin archivos» and the files go up when they exist.
+    ...Object.fromEntries(PLAN_ENERO.map((i) => [i.title, [] as string[]])),
+    "Carrusel · Ahora somos Temppo": [1, 2, 3, 4, 5].map((i) => `instagram/enero/somos-temppo-${i}.png`),
+    "Carrusel · Marzo se llena en enero": [1, 2, 3, 4, 5, 6].map((i) => `instagram/enero/marzo-${i}.png`),
+    "Carrusel · Lo que te cuestan los que no vienen": [1, 2, 3, 4, 5].map((i) => `instagram/enero/no-vienen-${i}.png`),
+    "Carrusel · Tu política de cancelación, para copiar": [1, 2, 3, 4].map((i) => `instagram/enero/politica-${i}.png`),
+    "Carrusel · Cuánto sale Temppo": [1, 2, 3, 4, 5].map((i) => `instagram/enero/precios-${i}.png`),
+    "Carrusel · Tu página, con tu estilo": [1, 2, 3, 4, 5, 6].map((i) => `instagram/enero/estilos-${i}.png`),
+    "Carrusel · El equipo de los martes": [1, 2, 3, 4, 5].map((i) => `instagram/enero/fijos-${i}.png`),
+    "Carrusel · Cursos y talleres": [1, 2, 3, 4, 5].map((i) => `instagram/enero/cursos-${i}.png`),
+    "Post · Tu negocio, reservado solo": ["instagram/enero/reservado-solo.png"],
   },
 
   temppo: {
@@ -172,6 +185,7 @@ async function main() {
       caption: item.caption,
       notes: item.notes,
       ...(item.channel ? { channel: item.channel } : {}),
+      ...(item.collaborators ? { collaborators: item.collaborators } : {}),
       scheduledAt: at ? at.toISOString() : null,
     })) as { post: { id: string } };
 

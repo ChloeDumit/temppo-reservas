@@ -86,12 +86,24 @@ async function main() {
   check("and carries hashtags", /#\w+/.test(captions), true);
   check("with a reel among them", temppo.some((i) => i.kind === "REEL"), true);
 
+  console.log("\nJanuary goes out on the single Temppo account");
+
+  const enero = CONTENT_PLANS.find((p) => p.id === "enero");
+  check("it is on the account that becomes @temppo.uy", enero?.brand, "beauty");
+  check("and invites nobody, not even itself", enero?.items.filter((i) => i.collaborators?.length !== 0).map((i) => i.title), []);
+  const eneroText = (enero?.items ?? []).map((i) => i.caption).join(" ");
+  check("it talks to turnos, clases and canchas", [/turno/i, /clase/i, /cancha/i].map((r) => r.test(eneroText)), [true, true, true]);
+  check("the old name only where it says it changed", (enero?.items ?? []).filter((i) => /Temppo Beauty/.test(i.caption)).map((i) => i.title), ["Carrusel · Ahora somos Temppo"]);
+  check("no caption speaks only to women", /\bclientas\b/i.test(eneroText), false);
+  check("a placeholder quote is flagged in its notes", (enero?.items ?? []).filter((i) => /«FRASE DE/.test(i.caption) && !/ANTES DE PROGRAMAR/.test(i.notes)).map((i) => i.title), []);
+
   console.log("\nThe console loads them per brand");
 
   const actions = readFileSync("src/app/[locale]/(admin)/admin/content/actions.ts", "utf8");
   check("the post is created on the plan's brand", /brand: plan\.brand,/.test(actions), true);
   // The bug this replaces: every plan wrote onto beauty whatever it was for.
   check("and not on beauty regardless", /brand: "beauty",\n\s+title: item\.title,/.test(actions), false);
+  check("with the plan's collaborators when it names them", /item\.collaborators \? \{ collaborators: item\.collaborators \}/.test(actions), true);
 
   console.log(`\n${passed} passed, ${failed} failed\n`);
   if (failed > 0) process.exitCode = 1;
