@@ -62,8 +62,8 @@ export default async function AdminLayout({
           <div className="flex items-center justify-between gap-3">
             <Link href="/admin" className="flex min-w-0 items-center gap-2.5">
               {beauty ? <BeautyMascot size={28} /> : <Mascot size={28} />}
-              <span className={`font-brand text-lg ${beauty ? "text-[#DE8BA3]" : "text-[#E07A5F]"}`}>
-                temppo{beauty && <span className="ml-1 font-sans text-sm font-medium">Beauty</span>}
+              <span className="font-brand text-lg text-[#E2789C]">
+                temppo
               </span>
               <span className="rounded-[var(--radius-pill)] bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider">
                 Consola

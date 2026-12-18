@@ -3,65 +3,35 @@ import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
-import { Bricolage_Grotesque, Cormorant_Garamond, Fraunces, Inter, Jost, Karla, Fredoka } from "next/font/google";
+import { Bricolage_Grotesque, Inter, Fredoka } from "next/font/google";
 import { routing } from "@/i18n/routing";
 import { getBrand } from "@/lib/brand/server";
 import "../globals.css";
 import { MetaPixel } from "@/components/marketing/meta-pixel";
 
-const display = Fraunces({
-  subsets: ["latin"],
-  variable: "--font-display",
-  weight: ["600", "700"],
-  display: "swap",
-});
-
-/* The wordmark keeps temppo.uy's own typeface; the interface does not. */
-const brand = Fredoka({
-  subsets: ["latin"],
-  weight: ["500"],
-  variable: "--font-brand-face",
-  display: "swap",
-});
-
 /*
-  The beauty brand's type: a high-contrast Garamond for headings and the
-  wordmark — the register of a fashion magazine or a skincare label — over a
-  clean geometric sans that stays legible on small buttons. Only downloaded
-  by pages that use it.
+  Temppo's type, the same in the app and on the landings: Bricolage Grotesque
+  for headings (bold, friendly) over Inter, which stays legible on small
+  buttons and in dense tables. One pair for every business and every host.
 */
-const beautyDisplay = Cormorant_Garamond({
+const display = Bricolage_Grotesque({
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
-  style: ["normal", "italic"],
-  variable: "--font-beauty-display",
+  weight: ["500", "600", "700", "800"],
+  variable: "--font-display",
   display: "swap",
 });
 
-const beautyBody = Jost({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-beauty-body",
-  display: "swap",
-});
-
-/* The rebrand's type, used by the marketing pages only (.landing). */
-const landingDisplay = Bricolage_Grotesque({
-  subsets: ["latin"],
-  weight: ["600", "700", "800"],
-  variable: "--font-landing-display",
-  display: "swap",
-});
-
-const landingBody = Inter({
-  subsets: ["latin"],
-  variable: "--font-landing-body",
-  display: "swap",
-});
-
-const body = Karla({
+const body = Inter({
   subsets: ["latin"],
   variable: "--font-body",
+  display: "swap",
+});
+
+/* The wordmark keeps temppo.uy's own typeface. */
+const brand = Fredoka({
+  subsets: ["latin"],
+  weight: ["500", "600"],
+  variable: "--font-brand-face",
   display: "swap",
 });
 
@@ -154,7 +124,7 @@ export default async function LocaleLayout({
   const activeBrand = await getBrand();
 
   return (
-    <html lang={locale} data-brand={activeBrand.key} className={`${display.variable} ${body.variable} ${brand.variable} ${beautyDisplay.variable} ${beautyBody.variable} ${landingDisplay.variable} ${landingBody.variable}`}>
+    <html lang={locale} data-brand={activeBrand.key} className={`${display.variable} ${body.variable} ${brand.variable}`}>
       <body className="accent-scope min-h-dvh">
         <NextIntlClientProvider>{children}</NextIntlClientProvider>
         {/* Our own ads' measurement, in production only; see the component for where it runs. */}

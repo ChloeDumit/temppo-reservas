@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { getLocale } from "next-intl/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { RUBRO_ACCENT } from "@/lib/brand/registry";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { createSession, destroySession, getSupportSession } from "@/lib/auth/session";
 import { exitSupportAction } from "../(app)/support-actions";
@@ -251,7 +252,7 @@ export async function registerAction(_prev: AuthState, formData: FormData): Prom
         trialEndsAt,
         brand: brand.key,
         vertical,
-        accentColor: brand.accent,
+        accentColor: RUBRO_ACCENT[vertical],
         signupSource,
         // The trial includes a taste of automatic WhatsApp, once it sends.
         ...(appointments && WA_AUTO_LIVE ? { waMode: "CLOUD", waMonthlyQuota: BEAUTY_TRIAL_WA_QUOTA } : {}),
