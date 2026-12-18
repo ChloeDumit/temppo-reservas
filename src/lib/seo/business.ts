@@ -2,6 +2,7 @@ import "server-only";
 import type { Metadata } from "next";
 import type { Studio } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
+import { isOn } from "@/lib/flags";
 import { appUrlFor } from "@/lib/brand/url";
 import { localePath } from "@/i18n/routing";
 
@@ -21,10 +22,9 @@ import { localePath } from "@/i18n/routing";
   Without the extra the page stays exactly as it was.
 */
 
-export const SEO_EXTRA = "seo";
-
+/** Behind the "seo" feature flag: off, for chosen businesses, or for all. */
 export function hasSeo(studio: Pick<Studio, "extras">) {
-  return studio.extras.includes(SEO_EXTRA);
+  return isOn(studio, "seo");
 }
 
 /** The public page that represents the business: booking for turnos and canchas, the trial class for clases. */

@@ -12,7 +12,8 @@ import { generateToken, hashToken } from "@/lib/auth/tokens";
 import { hashPassword } from "@/lib/auth/password";
 import { generateTempPassword } from "@/lib/auth/temp-password";
 import { notify, notifyPlatformAdmins } from "@/lib/notifications";
-import { hasSeo, SEO_EXTRA } from "@/lib/seo/business";
+import { hasSeo } from "@/lib/seo/business";
+import { FLAGS, isFlagKey, isOn } from "@/lib/flags";
 import { disconnectMercadoPago } from "@/lib/payments/mercadopago-oauth";
 import { brandByKey } from "@/lib/brand/registry";
 import { appUrlFor } from "@/lib/brand/url";
@@ -535,7 +536,7 @@ const seoSchema = z.object({
 
 export async function updateSeoAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const user = await assertAdmin();
-  if (!hasSeo(user.studio)) return { error: "generic" };
+  if (!(await hasSeo(user.studio))) return { error: "generic" };
   const parsed = seoSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.issues.some((i) => i.path[0] === "instagram") ? "instagram" : "generic" };
   const data = {
@@ -564,12 +565,12 @@ export async function updateSeoAction(_prev: ActionState, formData: FormData): P
 export async function requestExtraAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const user = await assertAdmin();
   const extra = String(formData.get("extra") ?? "");
-  if (extra !== SEO_EXTRA) return { error: "generic" };
-  if (user.studio.extras.includes(extra)) return { ok: true };
+  if (!isFlagKey(extra) || !FLAGS[extra].requestable) return { error: "generic" };
+  if (await isOn(user.studio, extra)) return { ok: true };
   await notifyPlatformAdmins(user.studioId, {
     template: "extra_request_ops",
-    subject: `Pedido de extra — ${user.studio.name}: Tu página en Google`,
-    body: `${user.name} (${user.studio.name}) quiere activar "Tu página en Google". Se activa desde la consola, en la ficha del negocio.`,
+    subject: `Pedido de extra — ${user.studio.name}: ${FLAGS[extra].label}`,
+    body: `${user.name} (${user.studio.name}) quiere activar "${FLAGS[extra].label}". Se activa desde la consola, en la ficha del negocio.`,
     relatedType: "Studio",
     relatedId: user.studioId,
   });

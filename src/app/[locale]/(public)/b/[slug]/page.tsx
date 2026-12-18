@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const studio = await db.studio.findUnique({ where: { slug } });
   if (!studio) return {};
   // With the Google extra: a title, description and card made to be found.
-  if (hasSeo(studio)) return seoMetadata(await seoProfile(studio));
+  if (await hasSeo(studio)) return seoMetadata(await seoProfile(studio));
   return {
     title: `${studio.name} — reservá tu turno`,
     description: `Reservá online en ${studio.name}: elegí servicio, día y horario.`,
@@ -132,7 +132,7 @@ export default async function BookPage({ params }: { params: Promise<{ locale: s
           />
         )}
       </main>
-      {hasSeo(studio) && <BusinessAbout profile={await seoProfile(studio)} locale={locale} />}
+      {(await hasSeo(studio)) && <BusinessAbout profile={await seoProfile(studio)} locale={locale} />}
       <BrandFooter />
     </div>
   );

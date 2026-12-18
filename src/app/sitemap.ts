@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { db } from "@/lib/db";
 import { brandForHost } from "@/lib/brand/registry";
 import { publicPath } from "@/lib/seo/business";
+import { studiosWith } from "@/lib/flags";
 import { localePath } from "@/i18n/routing";
 
 export const dynamic = "force-dynamic";
@@ -21,7 +22,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const origin = `${proto}://${host}`;
 
   const studios = await db.studio.findMany({
-    where: { extras: { has: "seo" }, suspendedAt: null, brand: brand.key },
+    where: { ...(await studiosWith("seo")), suspendedAt: null, brand: brand.key },
     select: { slug: true, vertical: true, locale: true, updatedAt: true },
   });
 
