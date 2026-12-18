@@ -29,8 +29,8 @@ export async function ClientLoyalty({
   return (
     <div className={className}>
       {live.map((r) => (
-        <div key={r.id} className="mb-3 flex items-start gap-3 rounded-[var(--radius-lg)] bg-cocoa px-4 py-3.5 text-white">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent">
+        <div key={r.id} className="day-card mb-3 flex items-start gap-3 rounded-[var(--radius-lg)] px-4 py-3.5 text-white">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white/20">
             <Icon name="gift" className="size-5" />
           </span>
           <span className="min-w-0">

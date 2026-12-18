@@ -260,7 +260,7 @@ export default async function ManagePage({
                   {transfer.shortCode}
                 </p>
                 {receiptLink && (
-                  <ButtonLink href={receiptLink} className="w-full">
+                  <ButtonLink href={receiptLink} className="h-auto! min-h-12 w-full whitespace-normal! py-2 text-center leading-snug">
                     {t("sendReceipt")}
                   </ButtonLink>
                 )}

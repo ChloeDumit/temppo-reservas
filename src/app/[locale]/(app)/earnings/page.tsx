@@ -87,10 +87,13 @@ export default async function EarningsPage({
 
       {isAdmin ? (
         <>
-          <div className="mb-5 grid grid-cols-3 gap-3">
+          {/* Two across on a phone, the third underneath: three cut the amounts short. */}
+          <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
             <Stat label={t("billed")} value={money(total.billed)} />
             <Stat label={t("business")} value={money(total.business)} tone="positive" />
-            <Stat label={t("professionals")} value={money(total.staff)} />
+            <div className="col-span-2 sm:col-span-1">
+              <Stat label={t("professionals")} value={money(total.staff)} />
+            </div>
           </div>
 
           <Card>
@@ -104,7 +107,7 @@ export default async function EarningsPage({
                       <p className="truncate font-medium text-ink">{r.name}</p>
                       <p className="text-xs text-muted">{t("appointments", { count: r.appointments })} · {money(r.billedCents)}</p>
                     </div>
-                    {r.isOwner && <span className="text-xs text-muted">{t("ownerAll")}</span>}
+                    {r.isOwner && <span className="max-w-[45%] text-right text-xs text-muted">{t("ownerAll")}</span>}
                   </div>
                   {!r.isOwner && (
                     <div className="grid grid-cols-2 gap-2 text-sm">
@@ -125,10 +128,12 @@ export default async function EarningsPage({
         </>
       ) : me ? (
         <>
-          <div className="mb-5 grid grid-cols-3 gap-3">
+          <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
             <Stat label={t("yours")} value={money(me.staffCents)} tone="positive" />
             <Stat label={t("billed")} value={money(me.billedCents)} />
-            <Stat label={t("appointmentsDone")} value={me.appointments} />
+            <div className="col-span-2 sm:col-span-1">
+              <Stat label={t("appointmentsDone")} value={me.appointments} />
+            </div>
           </div>
           {me.businessCents > 0 && (
             <p className="mb-4 px-1 text-sm text-muted">{t("splitMine", { business: money(me.businessCents) })}</p>

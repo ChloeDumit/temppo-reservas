@@ -13,6 +13,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState, SectionLabel } from "@/components/ui/page-header";
 import { DayCard, dayCardButton } from "@/components/app/day-card";
+import { statCardClass, statValueClass, statValueStyle } from "@/components/ui/stat";
 
 export default async function DashboardPage({
   params,
@@ -286,21 +287,18 @@ export default async function DashboardPage({
 
       {/* Numbers live below the fold: useful, but not the daily question. */}
       <section className={`mb-4 grid gap-3 ${manages ? "grid-cols-2" : "grid-cols-1"}`}>
-        <Link href="/students" className="pressable card px-4 py-3.5">
+        <Link href="/students" className={`pressable card px-4 py-3.5 ${statCardClass}`}>
           <p className="text-[11px] uppercase tracking-wider text-muted">{t("studentsShort")}</p>
-          <p className="mt-1 font-display text-[32px] font-extrabold leading-tight tracking-tight tabular-nums text-ink sm:text-4xl">
+          <p className={`mt-1 text-ink ${statValueClass}`} style={statValueStyle(String(activeStudents))}>
             {activeStudents}
           </p>
         </Link>
         {manages && (
-          <Link href="/reports" className="pressable card px-4 py-3.5">
+          <Link href="/reports" className={`pressable card px-4 py-3.5 ${statCardClass}`}>
             <p className="text-[11px] uppercase tracking-wider text-muted">{t("balanceShort")}</p>
             <p
-              className={`mt-1 whitespace-nowrap font-display font-extrabold leading-tight tracking-tight tabular-nums ${
-                money(net).length > 7 ? "text-[22px] sm:text-[28px]" : "text-[32px] sm:text-4xl"
-              } ${
-                net >= 0 ? "text-positive" : "text-critical"
-              }`}
+              className={`mt-1 ${statValueClass} ${net >= 0 ? "text-positive" : "text-critical"}`}
+              style={statValueStyle(money(net))}
             >
               {money(net)}
             </p>

@@ -52,13 +52,13 @@ export function HoursForm({
             <div key={String(split[d])} className="flex flex-wrap items-center gap-2">
               {[1, 2].map((n) =>
                 n === 2 && !split[d] ? null : (
-                  <span key={n} className="flex items-center gap-1.5">
+                  <span key={n} className="flex w-full items-center gap-1.5 sm:w-auto">
                     <Input
                       type="time"
                       name={`d${d}s${n}from`}
                       required
                       defaultValue={week[d][n - 1]?.from ?? (n === 1 ? "09:00" : "15:00")}
-                      className="w-[6.5rem]"
+                      className="min-w-0 flex-1 sm:w-[7.5rem] sm:flex-none"
                       aria-label={t("from")}
                     />
                     <span className="text-muted">–</span>
@@ -71,7 +71,7 @@ export function HoursForm({
                           ? "13:00"
                           : (week[d][n - 1]?.to ?? (n === 1 && split[d] ? "13:00" : "19:00"))
                       }
-                      className="w-[6.5rem]"
+                      className="min-w-0 flex-1 sm:w-[7.5rem] sm:flex-none"
                       aria-label={t("to")}
                     />
                     {locations.length > 1 && (

@@ -505,3 +505,12 @@
 @media (prefers-reduced-motion: reduce) {
   .confetti-piece { display: none; }
 }
+
+/* "Tu día": the business colour, deepened so white text reads on any accent
+   a studio picks, pale ones included. */
+.day-card {
+  background:
+    linear-gradient(135deg,
+      color-mix(in oklab, var(--color-accent) 72%, #0b1312) 0%,
+      color-mix(in oklab, var(--color-accent) 48%, #0b1312) 100%);
+}

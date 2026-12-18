@@ -2,8 +2,9 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 /*
-  "Tu día": the dark card at the top of the home screen, the same ink green as
-  the day board on the landing. A bold headline with the count for today, then
+  "Tu día": the card at the top of the home screen, in the business's own
+  colour deepened so white text always reads on it (.day-card in globals.css).
+  A bold headline with the count for today, then
   what comes next and one button to act on it. When nothing is booked it says
   so and offers the one thing worth doing (sharing the link).
 */
@@ -39,12 +40,12 @@ export function DayCard({
   return (
     <section
       className={cn(
-        "relative mb-4 overflow-hidden rounded-[var(--radius-lg)] bg-cocoa px-5 py-5 text-white shadow-[var(--shadow-lift)] sm:px-6",
+        "day-card relative mb-4 overflow-hidden rounded-[var(--radius-lg)] px-5 py-5 text-white shadow-[var(--shadow-lift)] sm:px-6",
         className,
       )}
     >
-      {/* A soft glow in the business colour, top right. */}
-      <span aria-hidden className="pointer-events-none absolute -right-16 -top-20 size-56 rounded-full bg-accent opacity-25 blur-3xl" />
+      {/* A soft light, top right. */}
+      <span aria-hidden className="pointer-events-none absolute -right-16 -top-20 size-56 rounded-full bg-white opacity-15 blur-3xl" />
       <div className="relative">
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-white/60">{eyebrow}</p>
         <p className="mt-1 font-display text-[30px] font-extrabold leading-[1.05] tracking-tight sm:text-[40px]">{headline}</p>
@@ -52,17 +53,15 @@ export function DayCard({
 
         {next && (
           <div className="mt-4 flex items-center gap-4 rounded-[var(--radius-md)] bg-white/[0.08] px-4 py-3 ring-1 ring-white/10">
-            <span className="shrink-0 font-display text-2xl font-extrabold tabular-nums text-sun">{next.time}</span>
+            <span className="shrink-0 font-display text-2xl font-extrabold tabular-nums text-white">{next.time}</span>
             <span className="min-w-0 flex-1">
-              <span className="flex items-center gap-2">
-                <span className="truncate font-semibold">{next.title}</span>
-                {next.badge && (
-                  <span className="shrink-0 rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide">{next.badge}</span>
-                )}
-              </span>
+              {next.badge && (
+                <span className="mb-1 inline-block whitespace-nowrap rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide">{next.badge}</span>
+              )}
+              <span className="block truncate font-semibold">{next.title}</span>
               {next.detail && <span className="block truncate text-sm text-white/70">{next.detail}</span>}
               {next.flag && (
-                <span className="mt-1 inline-block rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold">{next.flag}</span>
+                <span className="mt-1 inline-block whitespace-nowrap rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-ink">{next.flag}</span>
               )}
             </span>
           </div>
