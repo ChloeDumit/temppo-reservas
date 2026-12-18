@@ -40,21 +40,26 @@ export async function TurnosLanding() {
   const testimonials = TESTIMONIALS.filter((x) => x.quote || showPlaceholders);
 
   return (
-    <div className="landing turnos min-h-dvh overflow-x-clip">
-      <LandingHeader registerHref={REGISTER} pricesHref="#precios" dark />
+    <div className="landing min-h-dvh overflow-x-clip">
+      <LandingHeader registerHref={REGISTER} pricesHref="#precios" />
 
       <main>
         {/* ----------------------------------------------------------- hero */}
-        <section className="bg-cocoa text-paper">
+        <section className="bg-blush">
           <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 pb-20 pt-8 sm:pb-28 sm:pt-14 md:grid-cols-[1.05fr_1fr]">
             <div className="min-w-0">
-              <p className="text-sm font-medium uppercase tracking-[0.28em] text-rose">{t("eyebrow")}</p>
-              <h1 className="mt-4 text-balance text-[2.9rem] leading-[1] sm:text-7xl lg:text-[5.25rem]">
+              <p className="text-sm font-bold uppercase tracking-[0.14em] text-accent-hover">{t("eyebrow")}</p>
+              <h1 className="mt-4 text-balance text-[2.6rem] font-extrabold leading-[1.04] sm:text-6xl lg:text-7xl">
                 {t("titleA")}{" "}
-                <em className="whitespace-nowrap font-medium text-rose">{t("titleB")}</em>{" "}
+                <span className="relative whitespace-nowrap text-accent">
+                  {t("titleB")}
+                  <svg className="absolute -bottom-1 left-0 h-2.5 w-full" viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden>
+                    <path d="M2 9 C 50 2, 150 2, 198 8" stroke="var(--color-sun)" strokeWidth="5" fill="none" strokeLinecap="round" />
+                  </svg>
+                </span>{" "}
                 {t("titleC")}
               </h1>
-              <p className="mt-6 max-w-xl text-lg leading-relaxed text-paper/75">{t("subtitle")}</p>
+              <p className="mt-6 max-w-xl text-lg leading-relaxed text-ink-soft">{t("subtitle")}</p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
                 <Link href={REGISTER} className={bigCta}>
                   {t("cta")}
@@ -64,13 +69,13 @@ export async function TurnosLanding() {
                     href={whatsapp}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="pressable inline-flex min-h-12 items-center justify-center rounded-full border border-paper/30 px-6 font-semibold text-paper sm:hover:border-paper"
+                    className="pressable inline-flex min-h-12 items-center justify-center rounded-full border border-line-strong bg-surface px-6 font-semibold text-ink sm:hover:border-ink"
                   >
                     {t("whatsapp")}
                   </a>
                 )}
               </div>
-              <p className="mt-4 text-sm text-paper/60">{t("trialNote")}</p>
+              <p className="mt-4 text-sm text-muted">{t("trialNote")}</p>
             </div>
             <DayBoard />
           </div>

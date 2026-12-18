@@ -46,7 +46,6 @@
   --color-money-soft: #e6f1ec;
   --color-sun: #f2d38f;
   --color-cocoa: #243447;
-  --color-rose: #e2b0c0;
 
   /*
     Shadows are warm and wide rather than grey and tight, so cards feel lit
@@ -499,48 +498,4 @@ html[data-brand="beauty"] :is(h1, h2, h3, .font-display) {
 /* The beauty host scales its Garamond headings; the landing's type needs none of it. */
 .landing.landing :is(h1, h2, h3, .font-display) {
   font-size-adjust: none;
-}
-
-/*
-  The turnos landing, in the colours of the Instagram posts: deep plum with
-  dusty rose, a champagne gold for highlights and sage for money, on an oat
-  cream paper. Garamond headings with a rose italic over Jost, the posts' type.
-*/
-.landing.turnos {
-  --color-accent: #b4577a;
-  --color-accent-hover: #8f3f5d;
-  --color-accent-soft: #f7e6ec;
-  --color-accent-ink: #3a1a24;
-  --color-rose: #e2b0c0;
-
-  --color-paper: #fbf6f1;
-  --color-blush: #f6ebee;
-  --color-sunken: #f3ece6;
-  --color-ink: #2b141c;
-  --color-ink-soft: #5f4b52;
-  --color-muted: #8d7b81;
-  --color-line: #ebe2dd;
-  --color-line-strong: #dccfc9;
-
-  --color-money: #5f8467;
-  --color-money-soft: #e8f0e8;
-  --color-sun: #e6c58e;
-  --color-cocoa: #381923;
-
-  --mascot-body: #e68fab;
-  --mascot-shade: #c9668a;
-  --mascot-tail: #c9668a;
-  --mascot-blush: #f9c6d3;
-  --mascot-ink: #3a1a24;
-
-  --font-display: var(--font-beauty-display), ui-serif, Georgia, serif;
-  --font-sans: var(--font-beauty-body), ui-sans-serif, system-ui, sans-serif;
-}
-.landing.turnos :is(h1, h2, h3, .font-display) {
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-.landing.turnos .pay-chip {
-  background: var(--color-accent);
-  box-shadow: 0 12px 30px rgba(20, 6, 11, 0.45);
 }

@@ -8,33 +8,21 @@ import { cn } from "@/lib/cn";
  * The marketing pages' header, on the soft hero band. Brand left; on a
  * phone the nav takes its own full-width row so nothing scrolls sideways.
  */
-export async function LandingHeader({
-  registerHref = "/register",
-  pricesHref,
-  dark = false,
-}: {
-  registerHref?: string;
-  pricesHref?: string;
-  dark?: boolean;
-}) {
+export async function LandingHeader({ registerHref = "/register", pricesHref }: { registerHref?: string; pricesHref?: string }) {
   const t = await getTranslations("hub");
-  const navLink = cn(
-    "pressable touch-target inline-flex flex-1 items-center justify-center rounded-full px-3 text-sm font-semibold sm:flex-none",
-    dark ? "text-paper/75 sm:hover:text-paper" : "text-ink-soft sm:hover:text-ink",
-  );
   return (
-    <header className={dark ? "bg-cocoa text-paper" : "bg-blush text-ink"}>
+    <header className="bg-blush text-ink">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-4">
         <Link href="/" aria-label="Temppo">
-          <LandingBrand light={dark} />
+          <LandingBrand />
         </Link>
         <nav className="flex w-full items-center gap-1 sm:w-auto sm:gap-2">
           {pricesHref && (
-            <a href={pricesHref} className={navLink}>
+            <a href={pricesHref} className="pressable touch-target inline-flex flex-1 items-center justify-center rounded-full px-3 text-sm font-semibold text-ink-soft sm:flex-none sm:hover:text-ink">
               {t("prices")}
             </a>
           )}
-          <Link href="/login" className={navLink}>
+          <Link href="/login" className="pressable touch-target inline-flex flex-1 items-center justify-center rounded-full px-3 text-sm font-semibold text-ink-soft sm:flex-none sm:hover:text-ink">
             {t("login")}
           </Link>
           <Link href={registerHref} className={buttonClass("primary", "sm", "flex-1 font-semibold sm:flex-none")}>
@@ -53,7 +41,7 @@ export async function LandingFooter() {
     <footer className="bg-cocoa text-paper/70">
       <div className="mx-auto grid max-w-6xl gap-8 px-5 py-12 sm:grid-cols-[1.5fr_1fr_1fr]">
         <div>
-          <LandingBrand light />
+          <LandingBrand />
           <p className="mt-3 max-w-xs text-sm leading-relaxed">{t("footerLine")}</p>
         </div>
         <div className="space-y-2 text-sm">
@@ -109,20 +97,20 @@ export function H2({ children, className }: { children: ReactNode; className?: s
 
 /** The landings' big call to action: larger than the app's buttons at every width. */
 export const bigCta =
-  "pressable inline-flex min-h-13 select-none items-center justify-center whitespace-nowrap rounded-full bg-accent px-7 text-base font-bold text-white shadow-[0_6px_24px_color-mix(in_srgb,var(--color-accent)_30%,transparent)] active:bg-accent-hover sm:hover:bg-accent-hover";
+  "pressable inline-flex min-h-13 select-none items-center justify-center whitespace-nowrap rounded-full bg-accent px-7 text-base font-bold text-white shadow-[0_6px_24px_rgba(79,127,192,0.28)] active:bg-accent-hover sm:hover:bg-accent-hover";
 
 /**
  * Temppo's lockup in the rebrand's colours, for the marketing pages only:
  * the mascot (its colours come from the --mascot-* variables on .landing)
  * and "temppo" in temppo.uy's rounded face. The app keeps its own mark.
  */
-export function LandingBrand({ size = 36, light = false }: { size?: number; light?: boolean }) {
+export function LandingBrand({ size = 36 }: { size?: number }) {
   return (
     <span className="inline-flex items-center gap-2 text-2xl">
       <LandingMascot size={size} />
       <span
         style={{ fontFamily: "var(--font-brand-face), ui-rounded, system-ui, sans-serif", fontWeight: 500 }}
-        className={cn("leading-none tracking-tight", light ? "text-paper" : "text-accent")}
+        className="leading-none tracking-tight text-accent"
       >
         temppo
       </span>
