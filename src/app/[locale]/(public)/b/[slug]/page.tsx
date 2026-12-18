@@ -86,8 +86,19 @@ export default async function BookPage({ params }: { params: Promise<{ locale: s
             // eslint-disable-next-line @next/next/no-img-element
             <img src={studio.logoUrl} alt={studio.name} className="mx-auto mb-3 h-16 object-contain" />
           ) : null}
-          <h1 className="text-[28px] leading-tight">{studio.name}</h1>
+          <h1 className="text-[32px] font-extrabold leading-tight">{studio.name}</h1>
           <p className="mt-1 text-sm text-muted">{t("subtitle")}</p>
+          {/* Where it is, when there is one place: a tap opens the map. */}
+          {locations.length === 1 && locations[0].address && (
+            <a
+              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(locations[0].address)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-1 inline-block text-sm text-ink-soft underline-offset-4 hover:underline"
+            >
+              📍 {locations[0].address}
+            </a>
+          )}
           {contact && (
             <a href={contact} className="mt-2 inline-block text-sm font-medium text-accent underline-offset-4 hover:underline">
               {t("askOnWhatsapp")}

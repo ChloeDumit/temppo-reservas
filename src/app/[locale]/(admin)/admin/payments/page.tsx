@@ -95,7 +95,7 @@ export default async function AdminPaymentsPage({
       </h1>
       <p className="mt-1 text-sm text-white/40">
         {beauty
-          ? "Lo que los negocios nos pagan a nosotros. Las señas de sus clientas van aparte, en Señas."
+          ? "Lo que los negocios nos pagan a nosotros. Las señas de sus clientes van aparte, en Señas."
           : "Lo que los estudios nos pagan a nosotros. No incluye lo que los alumnos pagan a cada estudio."}
       </p>
 
@@ -230,7 +230,7 @@ export default async function AdminPaymentsPage({
           {/* ── Prices ─────────────────────────────────────────── */}
           <section className="mt-4 overflow-hidden rounded-[var(--radius-lg)] border border-white/10">
             <h2 className="border-b border-white/10 bg-white/5 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-white/40">
-              Planes de Temppo Beauty
+              Planes de turnos
             </h2>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">

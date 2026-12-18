@@ -89,7 +89,7 @@ export async function startAutoDebit(params: {
 
   const preapproval = await createPreapproval({
     subscriptionId: subscription.id,
-    reason: `${params.productName ?? "TEMPPO Reservas"} — ${params.studioName}`,
+    reason: `${params.productName ?? "Temppo"} — ${params.studioName}`,
     payerEmail: params.payerEmail,
     amountCents,
     currency: PLATFORM_CURRENCY,

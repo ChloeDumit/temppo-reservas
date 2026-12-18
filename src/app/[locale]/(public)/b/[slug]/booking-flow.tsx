@@ -116,13 +116,16 @@ export function BookingFlow({
     !multi || !at || (staffLocations[id] ?? []).some((l) => l === null || l === at);
   // The professionals she can pick from there: someone who does at least one service.
   const prosAt = (at: string | null) => staff.filter((x) => worksAt(x.id, at) && services.some((s) => s.staffIds.includes(x.id)));
-  const [step, setStep] = useState<Step>(multi ? "location" : prosAt(null).length > 1 ? "staff" : "service");
+  /*
+    What comes first, then who: most clients know the service they want and
+    don't mind who does it, so «Cualquiera» is the default and the
+    professionals sit as chips above the times, one tap to pick one.
+  */
+  const [step, setStep] = useState<Step>(multi ? "location" : "service");
   const [locationId, setLocationId] = useState<string | null>(null);
   const location = locations.find((l) => l.id === locationId) ?? null;
   const worksHere = (id: string) => worksAt(id, locationId);
   const pros = prosAt(locationId);
-  // With several, who comes first: the services and times are then hers.
-  const staffFirst = pros.length > 1;
   const [serviceId, setServiceId] = useState<string | null>(null);
   const [addOnIds, setAddOnIds] = useState<string[]>([]);
   const [staffId, setStaffId] = useState<string | null>(null);
@@ -307,7 +310,7 @@ export function BookingFlow({
                     setStaffId(null);
                     setStart(null);
                     setDays(null);
-                    setStep(prosAt(l.id).length > 1 ? "staff" : "service");
+                    setStep("service");
                   }}
                 >
                   <span className="min-w-0">
@@ -337,7 +340,7 @@ export function BookingFlow({
           </button>
           <p className="text-muted">
             {duration(length)}
-            {(step === "time" || step === "details" || step === "extras") && (staffFirst || offeredStaff.length > 1) && (
+            {(step === "time" || step === "details" || step === "extras") && offeredStaff.length > 1 && (
               <>
                 {" · "}
                 <button type="button" onClick={() => setStep("staff")} className="underline-offset-4 hover:underline">
@@ -359,8 +362,8 @@ export function BookingFlow({
 
       {step === "service" && (
         <div className="space-y-5">
-          {staffFirst ? back("staff") : multi && back("location")}
-          {staffFirst && (
+          {multi && back("location")}
+          {chosenPro && (
             <button type="button" onClick={() => setStep("staff")} className={cn(card, "flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-sm")}>
               <span className="flex min-w-0 items-center gap-2.5">
                 {chosenPro && <Avatar person={chosenPro} size="sm" />}
@@ -440,7 +443,7 @@ export function BookingFlow({
 
       {step === "staff" && (
         <div className="space-y-3">
-          {multi && back("location")}
+          {service ? back("time") : multi && back("location")}
           <h2 className="px-1 text-lg">{t("withWhom")}</h2>
           <ul className="grid grid-cols-2 gap-3">
             {pros.map((s) => (
@@ -511,6 +514,39 @@ export function BookingFlow({
             </div>
           </div>
 
+          {offeredStaff.length > 1 && (
+            <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]" role="radiogroup" aria-label={t("withWhom")}>
+              {[null, ...offeredStaff].map((p) => {
+                const on = (p?.id ?? null) === staffId;
+                return (
+                  <button
+                    key={p?.id ?? "any"}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    onClick={() => pickStaff(p?.id ?? null)}
+                    className={cn(
+                      "pressable flex shrink-0 items-center gap-2 rounded-full border py-1.5 pl-1.5 pr-3.5 text-sm font-medium transition-colors",
+                      on ? "border-accent bg-accent-soft text-ink" : "border-line bg-surface text-ink-soft",
+                    )}
+                  >
+                    {p ? (
+                      <Avatar person={p} size="sm" />
+                    ) : (
+                      <span className="flex -space-x-2">
+                        {offeredStaff.slice(0, 2).map((x) => (
+                          <span key={x.id} className="rounded-full ring-2 ring-surface">
+                            <Avatar person={x} size="sm" />
+                          </span>
+                        ))}
+                      </span>
+                    )}
+                    {p ? p.name.split(" ")[0] : t("anyone")}
+                  </button>
+                );
+              })}
+            </div>
+          )}
           {timeNote && <p className="rounded-[var(--radius-md)] bg-critical-soft px-3 py-2 text-sm text-critical">{timeNote}</p>}
           {days === null || loading ? (
             <div className="flex justify-center py-10">

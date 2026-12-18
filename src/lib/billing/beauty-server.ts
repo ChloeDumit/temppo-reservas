@@ -160,7 +160,7 @@ export async function trialRecap(studio: { id: string; plan: Plan; createdAt: Da
 export function keepTeamText(recap: { bookings: number; waSent: number }, teamCents: number) {
   const used = [
     recap.bookings > 0 && `${recap.bookings} ${recap.bookings === 1 ? "reserva" : "reservas"} online`,
-    recap.waSent > 0 && `${recap.waSent} avisos automáticos por WhatsApp a tus clientas`,
+    recap.waSent > 0 && `${recap.waSent} avisos automáticos por WhatsApp a tus clientes`,
   ].filter(Boolean);
   const team = beautyPlan("STUDIO");
   return [

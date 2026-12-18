@@ -60,7 +60,7 @@ export function isUpgrade(from: Plan, to: PaidPlan) {
 export function planLimitProblem(plan: PaidPlan, usage: { professionals: number; locations: number }): string | null {
   const p = beautyPlan(plan);
   if (p.professionals !== null && usage.professionals > p.professionals) {
-    return `Tenés ${usage.professionals} profesionales cargadas: el plan ${p.name} incluye ${p.professionals === 1 ? "1" : `hasta ${p.professionals}`}.`;
+    return `Tenés ${usage.professionals} profesionales cargados: el plan ${p.name} incluye ${p.professionals === 1 ? "1" : `hasta ${p.professionals}`}.`;
   }
   if (p.locations !== null && usage.locations > p.locations) {
     return `Tenés ${usage.locations} sucursales: el plan ${p.name} incluye ${p.locations}.`;

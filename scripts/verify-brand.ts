@@ -8,7 +8,6 @@ import { PrismaPg } from "@prisma/adapter-pg";
 
 // The registry reads these at import time, so set them before loading it.
 process.env.NEXT_PUBLIC_BEAUTY_DOMAINS = "agenda.example.uy, belleza.example.com";
-process.env.NEXT_PUBLIC_BEAUTY_BRAND_NAME = "Agenda Prueba";
 process.env.NEXT_PUBLIC_TEMPPO_DOMAINS = "reservas.temppo.uy";
 process.env.EMAIL_FROM = "TEMPPO Reservas <no-reply@reservas.temppo.uy>";
 delete process.env.BEAUTY_EMAIL_FROM;
@@ -40,12 +39,12 @@ async function main() {
   check("no host at all falls back to TEMPPO", brandForHost(null).key, "temppo");
   check("a look-alike is not a match", brandForHost("notagenda.example.uy").key, "temppo");
   check("the beauty brand sells appointments", brandForHost("agenda.example.uy").vertical, "APPOINTMENTS");
-  check("the name comes from the environment", brandByKey("beauty").name, "Agenda Prueba");
+  check("every product is called Temppo", [brandByKey("beauty").name, brandByKey("temppo").name].join(" / "), "Temppo / Temppo");
   check("a studio from before brands is TEMPPO", brandByKey(null).key, "temppo");
   check(
-    "beauty emails keep the verified address but sign with their own name",
+    "emails keep the verified address and sign as Temppo",
     brandByKey("beauty").emailFrom,
-    "Agenda Prueba <no-reply@reservas.temppo.uy>",
+    "Temppo <no-reply@reservas.temppo.uy>",
   );
   check("garbage in the column is TEMPPO", brandByKey("nope").key, "temppo");
 

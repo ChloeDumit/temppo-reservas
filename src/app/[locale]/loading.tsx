@@ -20,7 +20,7 @@ export default function BootLoading() {
       <span className="animate-pulse-soft">
         <Mascot size={64} />
       </span>
-      <span className="font-brand text-xl text-[#E07A5F]">temppo</span>
+      <span className="font-brand text-xl text-[#B8325E]">temppo</span>
     </div>
   );
 }

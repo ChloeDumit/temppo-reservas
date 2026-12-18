@@ -35,7 +35,7 @@ const planSchema = z.enum(["ESSENTIAL", "STUDIO", "NETWORK"]);
 
 export async function choosePlanAction(_prev: PlanState, formData: FormData): Promise<PlanState> {
   const user = await assertBeautyOwner();
-  if (!user) return back("Solo la dueña del negocio puede cambiar el plan.");
+  if (!user) return back("Solo quien administra el negocio puede cambiar el plan.");
   const plan = planSchema.safeParse(formData.get("plan"));
   if (!plan.success) return back("Elegí un plan.");
   const result = await choosePlan(user.studioId, plan.data as PaidPlan, { id: user.id, name: user.name });
@@ -52,7 +52,7 @@ export async function choosePlanAction(_prev: PlanState, formData: FormData): Pr
 
 export async function payAction(_prev: PlanState, formData: FormData): Promise<PlanState> {
   const user = await assertBeautyOwner({ money: true });
-  if (!user) return back("Solo la dueña del negocio puede pagar, y no durante una visita de soporte.");
+  if (!user) return back("Solo quien administra el negocio puede pagar, y no durante una visita de soporte.");
   if (!user.email) return back("Tu cuenta no tiene email: pagá por transferencia.");
   const purpose = formData.get("purpose") === "WA_PACK" ? "WA_PACK" : "PLAN";
   const result = await startPlatformCheckout({ studioId: user.studioId, purpose, payerEmail: user.email });
@@ -62,7 +62,7 @@ export async function payAction(_prev: PlanState, formData: FormData): Promise<P
 
 export async function autoDebitAction(_prev: PlanState): Promise<PlanState> {
   const user = await assertBeautyOwner({ money: true });
-  if (!user) return back("Solo la dueña del negocio puede activar el débito automático.");
+  if (!user) return back("Solo quien administra el negocio puede activar el débito automático.");
   if (!user.email) return back("Tu cuenta no tiene email: Mercado Pago lo necesita.");
   const summary = await billingSummary(user.studioId);
   const result = await startAutoDebit({

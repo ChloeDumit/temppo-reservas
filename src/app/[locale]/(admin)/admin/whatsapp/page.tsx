@@ -112,7 +112,7 @@ export default async function AdminWhatsAppPage({
     <>
       <h1 className="text-2xl font-semibold">WhatsApp</h1>
       <p className="mt-1 text-sm text-white/40">
-        Los avisos automáticos que salieron desde el número de Temppo, con el texto que recibió cada clienta.
+        Los avisos automáticos que salieron desde el número de Temppo, con el texto que recibió cada cliente.
       </p>
 
       <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">

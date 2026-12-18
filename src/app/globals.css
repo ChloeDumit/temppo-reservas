@@ -8,55 +8,55 @@
 */
 @theme {
   /*
-    Surfaces are layered rather than flat: paper is the room, blush is a warm
-    wash used for the parts of a screen that carry the day's news, surface is
-    the card sitting on top. The reference is a studio at 8am — oak, linen,
-    terracotta, morning light — not a gym and not a SaaS dashboard.
+    Temppo's palette, the same in the app and on the landings: paper and
+    white cards, ink green for text and dark bands, green for money and
+    "confirmado". Surfaces are layered rather than flat: paper is the room,
+    blush the band that carries the day's news, surface the card on top.
   */
-  --color-paper: #faf7f4;
-  --color-blush: #f8efe9;
+  --color-paper: #f9f7f1;
+  --color-blush: #f1eee5;
   --color-surface: #ffffff;
-  --color-sunken: #f4efe9;
+  --color-sunken: #efece3;
 
-  --color-ink: #1c1917;
-  --color-ink-soft: #57534e;
-  --color-muted: #8a827a;
-  --color-line: #ece5dd;
-  --color-line-strong: #d9cfc3;
+  --color-ink: #142423;
+  --color-ink-soft: #46534f;
+  --color-muted: #75817d;
+  --color-line: #e4e1d7;
+  --color-line-strong: #d3cfc2;
 
-  /* Matches temppo.uy: orange / orange-dark / orange-tint / brown. */
-  --color-accent: #e07a5f;
-  --color-accent-hover: #c85c35;
-  --color-accent-soft: #fdf1eb;
-  --color-accent-ink: #3d2010;
+  /*
+    The default accent, raspberry. A studio's own colour replaces it inside
+    the app and on its booking page (see .accent-scope); new studios start
+    with their rubro's colour (src/lib/brand/registry.ts).
+  */
+  --color-accent: #b8325e;
+  --color-accent-hover: #94264b;
+  --color-accent-soft: #f8e1e8;
+  --color-accent-ink: #142423;
 
-  /* Sage reads calm next to the terracotta — clay and eucalyptus, not neon. */
-  --color-positive: #4a7c62;
-  --color-positive-soft: #e6efe9;
-  --color-caution: #9a6b1f;
-  --color-caution-soft: #fbeed6;
+  --color-positive: #2f7f6a;
+  --color-positive-soft: #e2f0eb;
+  --color-caution: #8a5d12;
+  --color-caution-soft: #f8ecd2;
   --color-critical: #a3352b;
   --color-critical-soft: #fae4e1;
 
-  /*
-    Supporting colours for the marketing pages (see .landing below). Defined
-    here so Tailwind generates their utilities; the app does not use them.
-  */
-  --color-money: #4a8a72;
-  --color-money-soft: #e6f1ec;
-  --color-sun: #f2d38f;
-  --color-cocoa: #243447;
+  /* Supporting colours: money, highlights, dark bands, the clases door. */
+  --color-money: #2f7f6a;
+  --color-money-soft: #e2f0eb;
+  --color-sun: #cfe0a0;
+  --color-cocoa: #17302f;
   --color-clases: #bd5512;
 
   /*
     Shadows are warm and wide rather than grey and tight, so cards feel lit
     from above in a warm room instead of stamped onto the page.
   */
-  --shadow-soft: 0 1px 2px rgba(87, 62, 45, 0.04), 0 4px 16px rgba(87, 62, 45, 0.05);
-  --shadow-lift: 0 2px 4px rgba(87, 62, 45, 0.05), 0 12px 32px rgba(87, 62, 45, 0.08);
+  --shadow-soft: 0 1px 2px rgba(20, 36, 35, 0.04), 0 4px 16px rgba(20, 36, 35, 0.05);
+  --shadow-lift: 0 2px 4px rgba(20, 36, 35, 0.05), 0 12px 32px rgba(20, 36, 35, 0.08);
 
   --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-display), Georgia, serif;
+  --font-display: var(--font-display), ui-sans-serif, system-ui, sans-serif;
 
   --font-brand: var(--font-brand-face), ui-rounded, system-ui, sans-serif;
 
@@ -91,8 +91,8 @@
 
   h1, h2, h3 {
     font-family: var(--font-display);
-    font-weight: 600;
-    letter-spacing: -0.015em;
+    font-weight: 700;
+    letter-spacing: -0.02em;
   }
 
   /* One consistent focus treatment everywhere, keyboard-only. */
@@ -151,26 +151,9 @@
 @layer utilities {
   /* Studios override the accent; every accent utility reads through it. */
   .accent-scope {
-    --color-accent: var(--studio-accent, #e07a5f);
-    --color-accent-hover: var(--studio-accent-hover, #c85c35);
-    --color-accent-soft: var(--studio-accent-soft, #fdf1eb);
-  }
-
-  /*
-    The beauty brand: a rose clay instead of terracotta, on a cooler blush
-    paper. Same structure, so every screen works unchanged; a studio's own
-    accent still wins inside the app.
-  */
-  [data-brand="beauty"] {
-    --color-paper: #fbf7f8;
-    --color-blush: #f7ecef;
-    --color-sunken: #f3eaed;
-    --color-accent-ink: #3b1622;
-  }
-  [data-brand="beauty"] .accent-scope {
-    --color-accent: var(--studio-accent, #b5536f);
-    --color-accent-hover: var(--studio-accent-hover, #973f59);
-    --color-accent-soft: var(--studio-accent-soft, #f8e8ed);
+    --color-accent: var(--studio-accent, #b8325e);
+    --color-accent-hover: var(--studio-accent-hover, #94264b);
+    --color-accent-soft: var(--studio-accent-soft, #f8e1e8);
   }
 
   /*
@@ -345,27 +328,6 @@
 }
 
 /*
-  Type for the beauty brand. Deliberately outside every @layer: next/font sets
-  --font-display on <html> in an unlayered rule, and an unlayered rule beats
-  any layered one whatever its specificity. Scoped to html[data-brand] so it
-  then outranks that class.
-*/
-html[data-brand="beauty"] {
-  --font-sans: var(--font-beauty-body), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-beauty-display), Georgia, serif;
-  /* Garamond defaults to old-style figures, which bob up and down in prices,
-     times and counts. Lining figures everywhere; inherited, and independent
-     of Tailwind's tabular-nums. */
-  font-feature-settings: "lnum" 1;
-}
-/* Garamond has a small x-height: scale it up to sit level with the sans
-   beside it, without touching any size set in the markup. */
-html[data-brand="beauty"] :is(h1, h2, h3, .font-display) {
-  font-size-adjust: 0.5;
-  letter-spacing: -0.005em;
-}
-
-/*
   A court seen from above — the outer line, the net across it, the service
   box — laid very faintly over a dark band. A literal reference to what the
   product books, which is the opposite of the gradient any product page could
@@ -466,8 +428,6 @@ html[data-brand="beauty"] :is(h1, h2, h3, .font-display) {
   --mascot-blush: #f9c6d3;
   --mascot-ink: #17302f;
 
-  --font-display: var(--font-landing-display), ui-sans-serif, system-ui, sans-serif;
-  --font-sans: var(--font-landing-body), ui-sans-serif, system-ui, sans-serif;
   background-color: var(--color-paper);
   color: var(--color-ink);
   font-family: var(--font-sans);
@@ -500,11 +460,6 @@ html[data-brand="beauty"] :is(h1, h2, h3, .font-display) {
 @media (prefers-reduced-motion: reduce) {
   .row-pop, .bubble-in { animation: none; }
 }
-/* The beauty host scales its Garamond headings; the landing's type needs none of it. */
-.landing.landing :is(h1, h2, h3, .font-display) {
-  font-size-adjust: none;
-}
-
 /*
   Each audience's landing in its colour from the hub's doors: orange for
   clases (TEMPPO Reservas' own colour), green for canchas.

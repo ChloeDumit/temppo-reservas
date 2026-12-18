@@ -1,9 +1,23 @@
 /** All money is integer cents. These helpers are the only place that changes. */
 
+/*
+  "$ 9.600", the way it is written in Uruguay, everywhere in the app:
+  - Spanish without a region reads as Uruguayan Spanish, which puts the sign
+    first ("es" alone writes "9.600 $").
+  - Thousands are always grouped: Spanish rules skip the dot below 10.000,
+    which had "9600" next to "24.000" on the same screen.
+  - A peso shows as "$" rather than "UYU"; the dollar keeps "US$" in Spanish
+    so the two are never confused.
+*/
+const PESOS = new Set(["UYU", "ARS", "CLP", "MXN", "COP"]);
+
 export function formatMoney(cents: number, currency: string, locale: string) {
-  return new Intl.NumberFormat(locale, {
+  const tag = locale === "es" ? "es-UY" : locale;
+  return new Intl.NumberFormat(tag, {
     style: "currency",
     currency,
+    currencyDisplay: PESOS.has(currency) ? "narrowSymbol" : "symbol",
+    useGrouping: "always",
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
   }).format(cents / 100);

@@ -7,10 +7,10 @@ import { toggleUserActiveAction } from "../actions";
 
 /** Beauty's own words for the shared roles. */
 const BEAUTY_ROLE: Record<string, string> = {
-  OWNER: "dueña",
+  OWNER: "dueño/a",
   ADMIN: "administración",
   INSTRUCTOR: "profesional",
-  STUDENT: "clienta",
+  STUDENT: "cliente",
 };
 
 /** Cross-tenant user search — the "who is this person" lookup. */

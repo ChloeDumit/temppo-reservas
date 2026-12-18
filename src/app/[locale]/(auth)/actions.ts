@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { getLocale } from "next-intl/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { RUBRO_ACCENT } from "@/lib/brand/registry";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { createSession, destroySession, getSupportSession } from "@/lib/auth/session";
 import { exitSupportAction } from "../(app)/support-actions";
@@ -251,7 +252,7 @@ export async function registerAction(_prev: AuthState, formData: FormData): Prom
         trialEndsAt,
         brand: brand.key,
         vertical,
-        accentColor: brand.accent,
+        accentColor: RUBRO_ACCENT[vertical],
         signupSource,
         // The trial includes a taste of automatic WhatsApp, once it sends.
         ...(appointments && WA_AUTO_LIVE ? { waMode: "CLOUD", waMonthlyQuota: BEAUTY_TRIAL_WA_QUOTA } : {}),
@@ -303,8 +304,8 @@ export async function registerAction(_prev: AuthState, formData: FormData): Prom
         ? `Hi ${name}, ${studioName} is ready on ${brand.name}.\n\nYour trial runs until ${trialEndsAt.toLocaleDateString("en")}. Add your services and opening hours:\n${base}${localePath(locale, "/services")}\n\nYour booking page is ${base}${localePath(locale, `/b/${slug}`)} — put it in your Instagram bio and your WhatsApp status.`
         : `Hola ${name}, ${studioName} ya está listo en ${brand.name}.\n\nTu prueba va hasta el ${trialEndsAt.toLocaleDateString("es")}. Cargá tus servicios y tus horarios:\n${base}${localePath(locale, "/services")}\n\nTu página de reservas es ${base}${localePath(locale, `/b/${slug}`)} — ponela en la bio de Instagram y en tu estado de WhatsApp.`
       : locale === "en"
-        ? `Hi ${name}, ${studioName} is ready on TEMPPO Reservas.\n\nYour trial runs until ${trialEndsAt.toLocaleDateString("en")}. Start by adding your classes and packs:\n${base}${localePath(locale, "/dashboard")}\n\nYour public booking page is ${base}${localePath(locale, `/t/${slug}`)} — share it wherever your students find you.`
-        : `Hola ${name}, ${studioName} ya está listo en TEMPPO Reservas.\n\nTu prueba va hasta el ${trialEndsAt.toLocaleDateString("es")}. Empezá cargando tus clases y packs:\n${base}${localePath(locale, "/dashboard")}\n\nTu página pública de reservas es ${base}${localePath(locale, `/t/${slug}`)} — compartila donde te encuentren tus alumnas.`,
+        ? `Hi ${name}, ${studioName} is ready on Temppo.\n\nYour trial runs until ${trialEndsAt.toLocaleDateString("en")}. Start by adding your classes and packs:\n${base}${localePath(locale, "/dashboard")}\n\nYour public booking page is ${base}${localePath(locale, `/t/${slug}`)} — share it wherever your students find you.`
+        : `Hola ${name}, ${studioName} ya está listo en Temppo.\n\nTu prueba va hasta el ${trialEndsAt.toLocaleDateString("es")}. Empezá cargando tus clases y packs:\n${base}${localePath(locale, "/dashboard")}\n\nTu página pública de reservas es ${base}${localePath(locale, `/t/${slug}`)} — compartila donde te encuentren tus alumnas.`,
     relatedType: "Studio",
     relatedId: user.studioId,
   });

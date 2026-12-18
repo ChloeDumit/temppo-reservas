@@ -105,7 +105,7 @@ export default async function MyPlanPage({
               )}
               {trial && !s.studio.nextPlan && (
                 <p className="text-muted">
-                  Si no elegís un plan, seguís con el plan {s.billPlan.name}, que es el que corresponde a {s.usage.professionals > 1 ? "tu equipo" : "una profesional"}.
+                  Si no elegís un plan, seguís con el plan {s.billPlan.name}, que es el que corresponde a {s.usage.professionals > 1 ? "tu equipo" : "quien trabaja por su cuenta"}.
                 </p>
               )}
               {recap && (
@@ -162,7 +162,7 @@ export default async function MyPlanPage({
         <Card>
           <CardHeader
             title="WhatsApp este mes"
-            description={s.wa.renewsAt ? `Tus mensajes se renuevan el ${day(s.wa.renewsAt)}.` : "Los avisos automáticos a tus clientas."}
+            description={s.wa.renewsAt ? `Tus mensajes se renuevan el ${day(s.wa.renewsAt)}.` : "Los avisos automáticos a tus clientes."}
           />
           <CardBody>
             <div className="space-y-3 text-sm">

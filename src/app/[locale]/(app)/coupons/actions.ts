@@ -72,7 +72,7 @@ export async function createCouponAction(_prev: CouponState, formData: FormData)
     entityId: coupon.id,
     metadata: { code, percentOff: parsed.data.percentOff, only: own.length },
   });
-  return done(`Cupón ${code} creado: compartilo con tus clientas.`);
+  return done(`Cupón ${code} creado: compartilo con tus clientes.`);
 }
 
 /** On and off: an inactive code is refused, and can be turned back on. */
