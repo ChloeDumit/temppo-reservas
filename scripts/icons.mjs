@@ -67,6 +67,34 @@ const BEAUTY_MASCOT = `
   </g>
 `;
 
+/*
+  Canchas: the rebrand's mascot (src/components/brand.tsx) in the canchas
+  green from its landing. The app and the booking page use this set for a
+  club, whatever domain it is on.
+*/
+const CANCHAS_MASCOT = `
+  <g transform="translate(-9,-4)">
+    <path d="M170 62 A34 34 0 1 1 174 114" fill="none" stroke="#2F7F6A" stroke-width="15" stroke-linecap="round"/>
+    <circle cx="110" cy="112" r="88" fill="#5FAE96"/>
+    <path d="M35 158 Q110 136 185 158 A88 88 0 0 1 35 158 Z" fill="#2F7F6A"/>
+    <ellipse cx="78" cy="192" rx="26" ry="14" fill="#5FAE96"/>
+    <ellipse cx="146" cy="192" rx="26" ry="14" fill="#5FAE96"/>
+    <circle cx="74" cy="104" r="10" fill="#F2C9A0" opacity="0.6"/>
+    <ellipse cx="130" cy="86" rx="29" ry="32" fill="#FFFFFF"/>
+    <circle cx="134" cy="90" r="18" fill="#17302F"/>
+    <circle cx="141" cy="81" r="6" fill="#FFFFFF"/>
+    <path d="M78 120 Q104 142 130 124" fill="none" stroke="#17302F" stroke-width="9" stroke-linecap="round"/>
+    <g transform="rotate(-7 168 176)">
+      <rect x="128" y="139" width="88" height="84" rx="13" fill="#17302F" opacity="0.18"/>
+      <rect x="146" y="126" width="8" height="14" rx="4" fill="#17302F"/>
+      <rect x="182" y="126" width="8" height="14" rx="4" fill="#17302F"/>
+      <rect x="124" y="134" width="88" height="84" rx="13" fill="#2F7F6A"/>
+      <path d="M124 154 h88 v51 a13 13 0 0 1 -13 13 h-62 a13 13 0 0 1 -13 -13 z" fill="#FFFFFF"/>
+      <text x="168" y="201" text-anchor="middle" font-family="Trebuchet MS, Verdana, sans-serif" font-size="44" font-weight="800" fill="#17302F">17</text>
+    </g>
+  </g>
+`;
+
 /**
  * `pad` insets the mark. Maskable icons get a wide margin because Android
  * crops them to whatever shape the launcher uses.
@@ -84,6 +112,7 @@ function svg({ bg, pad = 0, mark = MASCOT }) {
 }
 
 const BLUSH = "#F7ECEF";
+const FIELD = "#E6EFE9";
 
 const targets = [
   { file: "public/icon-192.png", size: 192, bg: "#FAE5DD", pad: 8 },
@@ -95,11 +124,23 @@ const targets = [
   { file: "public/beauty/icon-512.png", size: 512, bg: BLUSH, pad: 8, mark: BEAUTY_MASCOT },
   { file: "public/beauty/icon-maskable.png", size: 512, bg: BLUSH, pad: 20, mark: BEAUTY_MASCOT },
   { file: "public/beauty/apple-icon.png", size: 180, bg: BLUSH, pad: 8, mark: BEAUTY_MASCOT },
+  { file: "public/canchas/icon-192.png", size: 192, bg: FIELD, pad: 8, mark: CANCHAS_MASCOT },
+  { file: "public/canchas/icon-512.png", size: 512, bg: FIELD, pad: 8, mark: CANCHAS_MASCOT },
+  { file: "public/canchas/icon-maskable.png", size: 512, bg: FIELD, pad: 20, mark: CANCHAS_MASCOT },
+  { file: "public/canchas/apple-icon.png", size: 180, bg: FIELD, pad: 8, mark: CANCHAS_MASCOT },
 ];
 
 mkdirSync("public/beauty", { recursive: true });
+mkdirSync("public/canchas", { recursive: true });
 
-for (const { file, size, bg, pad, mark } of targets) {
+/*
+  `npm run icons -- canchas` redoes one set only, leaving the others' files
+  untouched.
+*/
+const only = process.argv[2];
+const chosen = only ? targets.filter((t) => t.file.startsWith(`public/${only}/`)) : targets;
+
+for (const { file, size, bg, pad, mark } of chosen) {
   const png = await sharp(Buffer.from(svg({ bg, pad, mark })))
     .resize(size, size)
     .png()
@@ -107,6 +148,13 @@ for (const { file, size, bg, pad, mark } of targets) {
   writeFileSync(file, png);
   console.log(`${file}  ${size}×${size}`);
 }
+
+writeFileSync(
+  "public/canchas/favicon.svg",
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${BOX} ${BOX}">${CANCHAS_MASCOT}</svg>`,
+);
+console.log("public/canchas/favicon.svg");
+if (only) process.exit(0);
 
 // A crisp favicon for browser tabs.
 writeFileSync(

@@ -169,12 +169,22 @@ async function main() {
   check("the court is confirmed", paid?.status, "CONFIRMED");
   check("the seña is marked paid", paid?.depositStatus, "PAID");
   check("and the hold is gone", paid?.holdExpiresAt, null);
+  check(
+    "the seña is booked as income, once",
+    await db.transaction.count({ where: { studioId: studio.id, type: "INCOME", description: paid?.spaceName } }),
+    1,
+  );
 
   // The provider retries; it must not settle twice.
   check(
     "the same webhook again changes nothing",
     await settleRentalDeposit({ rentalId, providerPaymentId: "mp-court-1", status: "APPROVED", amountCents: 50_000 }),
     "ignored",
+  );
+  check(
+    "and books no second income",
+    await db.transaction.count({ where: { studioId: studio.id, type: "INCOME", description: paid?.spaceName } }),
+    1,
   );
 
   console.log("\nPaying after the hold ran out");
@@ -285,13 +295,50 @@ async function main() {
     "PENDING_PAYMENT",
   );
 
-  check("the club approves it", await approveRentalTransfer(claim!.id, owner.id), true);
+  const stretched = await db.rental.findUnique({ where: { id: transferId } });
+  check(
+    "the hold is stretched while the receipt is on its way",
+    Boolean(stretched?.holdExpiresAt && stretched.holdExpiresAt.getTime() - Date.now() > 100 * 60_000),
+    true,
+  );
+
+  check("the club approves it", await approveRentalTransfer(claim!.id, owner.id), "confirmed");
   check(
     "and the court is confirmed",
     (await db.rental.findUnique({ where: { id: transferId } }))?.status,
     "CONFIRMED",
   );
-  check("approving twice is refused", await approveRentalTransfer(claim!.id, owner.id), false);
+  const income = await db.transaction.findFirst({ where: { paymentId: claim!.id } });
+  check("the seña is booked as income", income?.type === "INCOME" && income.amountCents, claim!.amountCents);
+  check("approving twice is refused", await approveRentalTransfer(claim!.id, owner.id), null);
+
+  console.log("\nA transfer approved after the hold ran out");
+
+  // The cron already handed the court back; nobody took it, so it comes back.
+  const approvedLate = await rentSpace(settings, {
+    spaceId: court.id,
+    startsAt: at("15:00"),
+    durationMin: 60,
+    contactName: "Flor",
+    clientId: clientF,
+    collectDeposit: true,
+    source: "ONLINE",
+  });
+  const approvedLateId = approvedLate.ok ? approvedLate.rentalId : "";
+  const lateClaim = await submitRentalTransfer(approvedLateId);
+  await db.rental.update({ where: { id: approvedLateId }, data: { holdExpiresAt: new Date(Date.now() - 60_000) } });
+  await expireRentalHolds(studio.id, new Date());
+  check(
+    "the cron had cancelled it",
+    (await db.rental.findUnique({ where: { id: approvedLateId } }))?.status,
+    "CANCELLED",
+  );
+  check("approving brings it back", await approveRentalTransfer(lateClaim!.id, owner.id), "confirmed_late");
+  check(
+    "and it is confirmed again",
+    (await db.rental.findUnique({ where: { id: approvedLateId } }))?.status,
+    "CONFIRMED",
+  );
 
   console.log("\nA club that asks for nothing");
 

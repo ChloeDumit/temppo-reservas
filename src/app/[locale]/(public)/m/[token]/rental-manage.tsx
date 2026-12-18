@@ -10,6 +10,7 @@ import { BrandFooter } from "@/components/brand-footer";
 import { CopyButton } from "@/components/app/copy-button";
 import type { findRentalByManageToken } from "@/lib/venues/book";
 import { CancelRentalForm, PayRentalForm } from "./rental-forms";
+import { nounFor } from "@/lib/venues/noun";
 
 type Rental = NonNullable<Awaited<ReturnType<typeof findRentalByManageToken>>>;
 
@@ -116,7 +117,7 @@ export async function RentalManage({
 
         {status === "EXPIRED" && (
           <p className="mt-4 rounded-[var(--radius-md)] bg-caution-soft px-4 py-3 text-sm text-caution">
-            {t("expired")}
+            {t("expired", { noun: nounFor([rental.space.kind || rental.space.name]) })}
           </p>
         )}
 

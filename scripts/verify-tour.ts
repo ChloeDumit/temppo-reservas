@@ -311,5 +311,74 @@ check("and closes with one", staffSteps.at(-1)!.target, null);
 check("it can be left and picked up again", /PLACE_KEY/.test(tour), true);
 check("the last step says how to replay", /Más|More menu/.test(es.tour.done?.body ?? ""), true);
 
+console.log("\nA club gets its own tour");
+
+/*
+  A club used to fall through to the class tour: Packs, Clases, Alumnos and
+  Check-in, none of which a club has. Its steps must point at its own tabs.
+*/
+const venueSetup = steps("VENUE_SETUP_STEPS");
+const venueDaily = steps("VENUE_DAILY_STEPS");
+const venueSteps = [...venueSetup, ...venueDaily];
+const venueNav = navHrefs("VENUE_STAFF_NAV");
+
+check("the tour picks the club's steps", /if \(venues\)/.test(tour), true);
+check(
+  "every club target is a real tab",
+  venueSteps.filter((s) => s.target && !tabTargets(venueNav).includes(s.target)).map((s) => s.target),
+  [],
+);
+check(
+  "every club 'take me there' goes somewhere real",
+  venueSteps.filter((s) => s.href && !routes.includes(s.href.split("#")[0])).map((s) => s.href),
+  [],
+);
+check(
+  "every club step has a section to scroll to",
+  venueSteps
+    .map((s) => s.href?.split("#")[1])
+    .filter((a): a is string => Boolean(a))
+    .filter((a) => a !== "mercadopago" && !settingsSource.includes(`id="${a}"`)),
+  [],
+);
+check(
+  "no class-only page is in the club's tour",
+  venueSteps.filter((s) => ["/packs", "/classes", "/students", "/checkin", "/availability", "/schedule"].includes(s.href ?? s.target?.replace("tab:", "") ?? "")).map((s) => s.key),
+  [],
+);
+for (const [lang, messages] of [
+  ["Spanish", es],
+  ["English", en],
+] as const) {
+  check(
+    `club: ${lang} copy complete`,
+    [...venueSteps, { key: "venueWelcomeStaff" } as ParsedStep]
+      .filter((s) => !messages.tour[s.key!]?.title || !messages.tour[s.key!]?.body)
+      .map((s) => s.key),
+    [],
+  );
+  check(
+    `club: ${lang} action labels complete`,
+    venueSteps.filter((s) => s.href && !messages.tour[s.key!]?.action).map((s) => s.key),
+    [],
+  );
+}
+const venueKeys = returnedKeys(actions.indexOf('vertical === "VENUES"'));
+check(
+  "every club step that checks itself checks a real count",
+  venueSetup.map((s) => s.needs).filter((n) => n && !venueKeys.includes(n)),
+  [],
+);
+check(
+  "every count measured for a club is used",
+  venueKeys.filter((k) => !venueSetup.some((s) => s.needs === k)),
+  [],
+);
+check(
+  "every primary club tab is introduced",
+  venueNav.slice(0, TAB_SLOTS).map((h) => `tab:${h}`).filter((t) => !venueSteps.some((s) => s.target === t)),
+  [],
+);
+
 console.log(`\n${passed} passed, ${failed} failed\n`);
 if (failed > 0) process.exitCode = 1;

@@ -159,6 +159,11 @@ export async function settleRentalDeposit(opts: {
     }
   }
 
+  const payment = await db.payment.findFirst({
+    where: { rentalId: rental.id, providerPaymentId: opts.providerPaymentId },
+    select: { id: true },
+  });
+
   await db.$transaction([
     db.payment.updateMany({
       where: { rentalId: rental.id, providerPaymentId: opts.providerPaymentId },
@@ -166,11 +171,33 @@ export async function settleRentalDeposit(opts: {
     }),
     db.rental.update({
       where: { id: rental.id },
-      data: { status: "CONFIRMED", depositStatus: "PAID", holdExpiresAt: null },
+      data: { status: "CONFIRMED", depositStatus: "PAID", holdExpiresAt: null, cancelledAt: null, cancelReason: null },
     }),
+    // The seña is money in: Pagos and Reportes count it like any other.
+    depositIncome(rental, rental.depositCents, payment?.id ?? null, now),
   ]);
 
   return lapsed ? "confirmed_late" : "confirmed";
+}
+
+/** The income row a paid seña leaves in the club's books. */
+function depositIncome(
+  rental: { studioId: string; spaceName: string },
+  amountCents: number,
+  paymentId: string | null,
+  now: Date,
+) {
+  return db.transaction.create({
+    data: {
+      studioId: rental.studioId,
+      type: "INCOME",
+      category: "Señas",
+      description: rental.spaceName,
+      amountCents,
+      occurredAt: now,
+      paymentId,
+    },
+  });
 }
 
 /** Whether this court is still open at this time, ignoring the booking itself. */
@@ -204,33 +231,75 @@ async function courtStillFree(
  * Asking twice returns the same code rather than minting another.
  */
 export async function submitRentalTransfer(rentalId: string, now = new Date()) {
-  const rental = await db.rental.findUnique({ where: { id: rentalId } });
-  if (!rental || rental.status !== "PENDING_PAYMENT" || rental.depositCents <= 0) return null;
+  const rental = await db.rental.findUnique({ where: { id: rentalId }, include: { studio: true } });
+  if (!rental || rental.status !== "PENDING_PAYMENT" || rental.depositCents <= 0 || !rental.clientId) return null;
 
   const existing = await db.payment.findFirst({
     where: { rentalId: rental.id, method: "BANK_TRANSFER", status: "PENDING" },
   });
   if (existing) return existing;
 
-  return db.payment.create({
-    data: {
-      studioId: rental.studioId,
-      studentId: rental.clientId!,
-      rentalId: rental.id,
-      amountCents: rental.depositCents,
-      currency: "UYU",
-      method: "BANK_TRANSFER",
-      status: "PENDING",
-      shortCode: generatePaymentCode(),
-      createdAt: now,
-    },
-  });
+  /*
+    A transfer takes longer than a card, and the club has to see the receipt
+    before it can confirm: the hold is stretched, as for an appointment, so
+    the court is not handed back while the receipt is still on its way.
+  */
+  const holdMs = Math.max(rental.studio.holdMinutes * 4, 120) * 60_000;
+  const [payment] = await db.$transaction([
+    db.payment.create({
+      data: {
+        studioId: rental.studioId,
+        studentId: rental.clientId,
+        rentalId: rental.id,
+        amountCents: rental.depositCents,
+        currency: rental.studio.currency,
+        method: "BANK_TRANSFER",
+        status: "PENDING",
+        shortCode: generatePaymentCode(),
+        createdAt: now,
+      },
+    }),
+    db.rental.update({
+      where: { id: rental.id },
+      data: { holdExpiresAt: new Date(now.getTime() + holdMs) },
+    }),
+  ]);
+  return payment;
 }
 
-/** The club saw the receipt. Confirms the court. */
-export async function approveRentalTransfer(paymentId: string, approvedById: string, now = new Date()) {
-  const payment = await db.payment.findUnique({ where: { id: paymentId }, include: { rental: true } });
-  if (!payment?.rental || payment.status !== "PENDING") return false;
+/**
+ * The club saw the receipt. Confirms the court and books the seña as income.
+ *
+ * If the hold ran out first, the court comes back when nobody else took it;
+ * otherwise the payment still counts as received and the outcome says it is
+ * owed back, the same as a late Mercado Pago payment.
+ */
+export async function approveRentalTransfer(
+  paymentId: string,
+  approvedById: string,
+  now = new Date(),
+): Promise<RentalSettleOutcome | null> {
+  const payment = await db.payment.findUnique({
+    where: { id: paymentId },
+    include: { rental: { include: { studio: true } } },
+  });
+  if (!payment?.rental || payment.status !== "PENDING") return null;
+  const rental = payment.rental;
+
+  const lapsed = rental.status === "CANCELLED" || Boolean(rental.holdExpiresAt && rental.holdExpiresAt < now);
+  if (lapsed && !(await courtStillFree(rental, now))) {
+    await db.$transaction([
+      db.payment.update({
+        where: { id: payment.id },
+        data: { status: "APPROVED", approvedAt: now, approvedById },
+      }),
+      db.rental.update({
+        where: { id: rental.id },
+        data: { depositStatus: "PAID", status: "CANCELLED", cancelledAt: rental.cancelledAt ?? now, cancelReason: "hold_expired" },
+      }),
+    ]);
+    return "paid_too_late";
+  }
 
   await db.$transaction([
     db.payment.update({
@@ -238,11 +307,12 @@ export async function approveRentalTransfer(paymentId: string, approvedById: str
       data: { status: "APPROVED", approvedAt: now, approvedById },
     }),
     db.rental.update({
-      where: { id: payment.rental.id },
-      data: { status: "CONFIRMED", depositStatus: "PAID", holdExpiresAt: null },
+      where: { id: rental.id },
+      data: { status: "CONFIRMED", depositStatus: "PAID", holdExpiresAt: null, cancelledAt: null, cancelReason: null },
     }),
+    depositIncome(rental, payment.amountCents, payment.id, now),
   ]);
-  return true;
+  return lapsed ? "confirmed_late" : "confirmed";
 }
 
 /**

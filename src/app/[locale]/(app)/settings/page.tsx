@@ -19,6 +19,7 @@ import { hasSeo, publicUrl } from "@/lib/seo/business";
 import { flagModes, isOn } from "@/lib/flags";
 import { StampCard } from "@/components/app/stamp-card";
 import { rewardLabel } from "@/lib/loyalty";
+import { RUBRO_ACCENT } from "@/lib/brand/registry";
 import { isMercadoPagoOAuthConfigured } from "@/lib/payments/mercadopago-oauth";
 
 export default async function SettingsPage({
@@ -36,6 +37,7 @@ export default async function SettingsPage({
   const studio = user.studio;
   // An appointment business has no classes, fixed spots or teachers on pay.
   const beauty = studio.vertical === "APPOINTMENTS";
+  const venues = studio.vertical === "VENUES";
   const t = await getTranslations("settings");
   const tc = await getTranslations("common");
   const tpush = await getTranslations("push");
@@ -86,10 +88,11 @@ export default async function SettingsPage({
 
       <div className="space-y-4">
         <Card id="studio">
-          <CardHeader title={t(beauty ? "studioBeauty" : "studio")} />
+          <CardHeader title={t(beauty || venues ? "studioBeauty" : "studio")} />
           <CardBody>
             <StudioForm
-              beauty={beauty}
+              beauty={beauty || venues}
+              rubroAccent={venues ? { color: RUBRO_ACCENT.VENUES, label: t("useVenueColor") } : undefined}
               values={{
                 name: studio.name,
                 timezone: studio.timezone,
@@ -103,7 +106,7 @@ export default async function SettingsPage({
           </CardBody>
         </Card>
 
-        {studio.vertical === "APPOINTMENTS" && isMercadoPagoOAuthConfigured() && (
+        {(studio.vertical === "APPOINTMENTS" || studio.vertical === "VENUES") && isMercadoPagoOAuthConfigured() && (
           <MercadoPagoCard studioId={studio.id} outcome={mpOutcome} support={await inSupportVisit()} />
         )}
 
@@ -112,7 +115,7 @@ export default async function SettingsPage({
         <Card>
           <CardHeader title={tpush("title")} />
           <CardBody className="space-y-2">
-            <p className="text-xs text-muted">{tpush(beauty ? "hintBeauty" : "hint")}</p>
+            <p className="text-xs text-muted">{tpush(beauty ? "hintBeauty" : venues ? "hintVenues" : "hint")}</p>
             <PushToggle publicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""} />
           </CardBody>
         </Card>
@@ -185,6 +188,7 @@ export default async function SettingsPage({
             <CardHeader title={t("rules")} />
             <CardBody>
               <RulesForm
+                venues={venues}
                 values={{
                   cancellationCutoffHours: studio.cancellationCutoffHours,
                   reminderHoursBefore: studio.reminderHoursBefore,

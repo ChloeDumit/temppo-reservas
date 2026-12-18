@@ -63,7 +63,8 @@
     "rentals": "Agenda",
     "spaces": "Canchas",
     "coupons": "Cupones",
-    "earnings": "Ingresos"
+    "earnings": "Ingresos",
+    "spacesHalls": "Espacios"
   },
   "auth": {
     "loginTitle": "Iniciar sesión",
@@ -445,7 +446,9 @@
     "removeMember": "Eliminar",
     "removeMemberConfirm": "¿Sacar a {name} del equipo? Ya no va a poder entrar ni van a poder reservarle, y se borran sus horarios. Su historial de turnos se mantiene, y si la volvés a invitar con el mismo email, vuelve.",
     "memberHasAppointments": "Tiene turnos por delante: pasalos a otra profesional o cancelalos desde la Agenda, y después la podés sacar del equipo.",
-    "memberHasClasses": "Tiene clases por delante: asignalas a otra persona y después la podés sacar del equipo."
+    "memberHasClasses": "Tiene clases por delante: asignalas a otra persona y después la podés sacar del equipo.",
+    "useVenueColor": "Usar el verde de canchas",
+    "cancellationCutoffHintVenues": "Después de este límite ya no se puede cancelar desde el link de la reserva."
   },
   "booking": {
     "title": "Reservar clase",
@@ -754,7 +757,8 @@
     "blocked": "Bloqueaste las notificaciones en este navegador. Habilitalas desde los ajustes del sitio.",
     "unsupported": "Este navegador no admite notificaciones. En iPhone, agregá la app a la pantalla de inicio primero.",
     "hint": "Te avisamos de tus clases y cuando se libera un lugar.",
-    "hintBeauty": "Te avisamos cuando reservan, cancelan o pagan una seña."
+    "hintBeauty": "Te avisamos cuando reservan, cancelan o pagan una seña.",
+    "hintVenues": "Te avisamos cuando reservan, cancelan o pagan una seña."
   },
   "transfer": {
     "codeTitle": "Tu código de pago",
@@ -960,6 +964,68 @@
     "beautyWelcomeStaff": {
       "title": "¡Hola!",
       "body": "Te muestro lo que vas a usar todos los días: tu agenda y la ficha de tus clientes. Son unos segundos."
+    },
+    "venueWelcome": {
+      "title": "¡Hola!",
+      "body": "Vamos a dejar tu club listo para recibir reservas. Primero cargamos tus canchas paso a paso, después te muestro el día a día. Podés salir cuando quieras y seguir donde lo dejaste."
+    },
+    "venueStudio": {
+      "title": "Tu club",
+      "body": "Nombre, logo, color y tu WhatsApp: ahí te mandan el comprobante cuando pagan la seña por transferencia. Es lo que ven los jugadores en tu página de reservas.",
+      "action": "Ir a Ajustes"
+    },
+    "venueSpaces": {
+      "title": "Tus canchas y espacios",
+      "body": "Cada cancha o salón con su tipo (pádel, fútbol 5, salón), los días y horas en que se alquila, las duraciones (60, 90) y el precio por hora. Sin espacios, tu página no tiene nada para reservar.",
+      "action": "Cargar canchas"
+    },
+    "venueBands": {
+      "title": "Precio por franja",
+      "body": "Si la noche o el fin de semana salen más caros, sumá una tarifa especial a la cancha. El precio de cada horario se calcula solo.",
+      "action": "Agregar tarifas"
+    },
+    "venueDeposits": {
+      "title": "La seña",
+      "body": "Pedí una seña fija o un porcentaje al reservar online. Si no la pagan en unos minutos, el horario se libera solo. Se configura en cada cancha.",
+      "action": "Configurar la seña"
+    },
+    "venueMercadoPago": {
+      "title": "Tu Mercado Pago",
+      "body": "Conectá tu cuenta y las señas que paguen con Mercado Pago te llegan directo, al momento. Es un minuto: iniciás sesión en Mercado Pago y tocás Permitir.",
+      "action": "Conectar Mercado Pago"
+    },
+    "venueShare": {
+      "title": "Tu link de reservas",
+      "body": "Copiá tu link desde el inicio y pasalo al grupo de WhatsApp y a tu Instagram. Desde ahí reservan solos, sin bajar nada ni crear una cuenta.",
+      "action": "Copiar mi link"
+    },
+    "venueHome": {
+      "title": "Inicio",
+      "body": "Tu día de un vistazo: cuántas canchas están ocupadas ahora, lo reservado hoy y lo que viene."
+    },
+    "venueAgenda": {
+      "title": "Agenda",
+      "body": "El día cancha por cancha. Tocá un hueco para cargar una reserva que te pidieron por mensaje, o cerrá un horario por lluvia o torneo."
+    },
+    "venueSpacesDaily": {
+      "title": "Canchas",
+      "body": "Acá cambiás precios, horarios, tarifas por franja y la seña de cada cancha."
+    },
+    "venuePayments": {
+      "title": "Pagos",
+      "body": "Las señas que entraron y las transferencias para confirmar: cuando ves el comprobante, la confirmás y la reserva queda firme."
+    },
+    "venueMore": {
+      "title": "Todo lo demás",
+      "body": "Acá adentro están Reportes y Ajustes. También cerrás sesión desde este menú."
+    },
+    "venueDone": {
+      "title": "¡Listo para recibir reservas!",
+      "body": "Ya está todo. Podés volver a ver esta guía cuando quieras desde el menú Más."
+    },
+    "venueWelcomeStaff": {
+      "title": "¡Hola!",
+      "body": "Te muestro lo que vas a usar todos los días: el inicio y la agenda de canchas. Son unos segundos."
     }
   },
   "password": {
@@ -1537,10 +1603,10 @@
     "exit": "Salir"
   },
   "rentPublic": {
-    "subtitle": "Reservá tu cancha online",
+    "subtitle": "{noun, select, space {Reservá online} other {Reservá tu cancha online}}",
     "askOnWhatsapp": "Consultar por WhatsApp",
     "hello": "Hola {studio}, quería consultar por una reserva.",
-    "notReady": "Este club todavía no tiene canchas publicadas.",
+    "notReady": "{noun, select, space {Este lugar todavía no tiene espacios publicados.} other {Este club todavía no tiene canchas publicadas.}}",
     "anySpace": "Cualquiera",
     "back": "Volver",
     "loading": "Buscando horarios…",
@@ -1554,7 +1620,7 @@
     "generic": "No pudimos tomar la reserva. Probá de nuevo.",
     "doneTitle": "¡Reserva confirmada!",
     "manageLink": "Ver o cancelar la reserva",
-    "heldTitle": "Te guardamos la cancha",
+    "heldTitle": "{noun, select, space {Te guardamos el lugar} other {Te guardamos la cancha}}",
     "payToHold": "Pagá la seña de {amount} para confirmarla. Si no, se libera en unos minutos.",
     "payNow": "Pagar la seña",
     "askKind": "¿Qué querés reservar?",
@@ -1565,12 +1631,12 @@
     "from": "desde",
     "today": "Hoy",
     "freeCount": "{count} libres",
-    "pickCourt": "¿Preferís una cancha en particular?",
-    "courtChosen": "Cancha elegida: {name}",
+    "pickCourt": "{noun, select, space {¿Preferís uno en particular?} other {¿Preferís una cancha en particular?}}",
+    "courtChosen": "{noun, select, space {Elegiste: {name}} other {Cancha elegida: {name}}}",
     "summaryWhen": "Cuándo",
     "summaryWhat": "Qué",
     "summaryTotal": "Total",
-    "depositWarning": "Este club pide una seña para confirmar. Después de reservar te mostramos cuánto es y cómo pagarla.",
+    "depositWarning": "{noun, select, space {Este lugar pide una seña para confirmar.} other {Este club pide una seña para confirmar.}} Después de reservar te mostramos cuánto es y cómo pagarla.",
     "holdAndPay": "Reservar y pagar la seña",
     "phoneHint": "Lo usamos para avisarte si pasa algo con tu reserva."
   },
@@ -1580,8 +1646,8 @@
     "previous": "Día anterior",
     "next": "Día siguiente",
     "today": "Hoy",
-    "noSpaces": "Todavía no hay canchas cargadas.",
-    "addSpaces": "Cargar canchas",
+    "noSpaces": "{noun, select, space {Todavía no hay espacios cargados.} other {Todavía no hay canchas cargadas.}}",
+    "addSpaces": "{noun, select, space {Cargar espacios} other {Cargar canchas}}",
     "newRental": "Nueva reserva",
     "duration": "Duración",
     "name": "Nombre",
@@ -1590,15 +1656,15 @@
     "force": "Reservar igual, aunque esté cerrada",
     "confirm": "Confirmar reserva",
     "taken": "Ese horario ya está tomado.",
-    "badDuration": "Esa duración no está habilitada para esta cancha.",
+    "badDuration": "{noun, select, space {Esa duración no está habilitada para este espacio.} other {Esa duración no está habilitada para esta cancha.}}",
     "generic": "No pudimos guardar la reserva.",
     "bookAt": "Reservar este horario",
     "blocked": "Cerrada",
     "blockButton": "Cerrar un horario",
     "blockTitle": "Cerrar un horario",
     "blockConfirm": "Cerrar",
-    "allCourts": "Todas las canchas",
-    "court": "Cancha",
+    "allCourts": "{noun, select, space {Todos los espacios} other {Todas las canchas}}",
+    "court": "{noun, select, space {Espacio} other {Cancha}}",
     "from": "Desde",
     "to": "Hasta",
     "reason": "Motivo",
@@ -1611,13 +1677,13 @@
     "sourceCounter": "Cargada en el mostrador"
   },
   "spaces": {
-    "title": "Canchas",
+    "title": "{noun, select, space {Espacios} other {Canchas}}",
     "subtitle": "Qué se alquila, en qué horarios y a qué precio.",
-    "newSpace": "Nueva cancha",
-    "empty": "Todavía no hay canchas cargadas.",
+    "newSpace": "{noun, select, space {Nuevo espacio} other {Nueva cancha}}",
+    "empty": "{noun, select, space {Todavía no hay espacios cargados.} other {Todavía no hay canchas cargadas.}}",
     "name": "Nombre",
     "kind": "Tipo",
-    "kindHint": "Agrupa las canchas en la página pública.",
+    "kindHint": "{noun, select, space {Agrupa los espacios en la página pública.} other {Agrupa las canchas en la página pública.}}",
     "kindPlaceholder": "Pádel, Fútbol 5, Salón…",
     "priceLabel": "Precio por hora",
     "perHour": "/ hora",
@@ -1659,15 +1725,20 @@
   },
   "venueHome": {
     "welcome": "Hola, {name}",
-    "setupHint": "Cargá tus canchas y la página de reservas queda lista.",
-    "noSpaces": "Todavía no hay canchas cargadas.",
-    "addSpaces": "Cargar canchas",
+    "setupHint": "{noun, select, space {Cargá tus espacios y la página de reservas queda lista.} other {Cargá tus canchas y la página de reservas queda lista.}}",
+    "noSpaces": "{noun, select, space {Todavía no hay espacios cargados.} other {Todavía no hay canchas cargadas.}}",
+    "addSpaces": "{noun, select, space {Cargar espacios} other {Cargar canchas}}",
     "busyNow": "Ocupadas ahora",
     "bookedToday": "Reservado hoy",
     "next24": "Próximas 24 h",
     "openAgenda": "Ver la agenda",
     "coming": "Lo que viene",
-    "nothingComing": "No hay reservas en las próximas horas."
+    "nothingComing": "No hay reservas en las próximas horas.",
+    "shareTitle": "Tu link de reservas",
+    "shareHint": "Pasalo al grupo de WhatsApp y ponelo en tu Instagram: reservan solos, sin bajar nada.",
+    "copyLink": "Copiar link",
+    "copied": "¡Copiado!",
+    "viewPage": "Ver mi página"
   },
   "manageRental": {
     "subtitle": "Tu reserva",
@@ -1678,13 +1749,13 @@
       "NO_SHOW": "No se presentó",
       "EXPIRED": "Vencida"
     },
-    "total": "Total de la cancha",
+    "total": "Total",
     "deposit": "Seña",
     "depositPaid": "pagada",
-    "expired": "Se venció el tiempo para pagar la seña y la cancha se liberó. Podés reservar de nuevo.",
+    "expired": "Se venció el tiempo para pagar la seña y {noun, select, space {el lugar se liberó} other {la cancha se liberó}}. Podés reservar de nuevo.",
     "checkingPayment": "Estamos confirmando el pago. Puede tardar un momento.",
     "payTitle": "Pagá la seña",
-    "payBody": "Falta pagar {amount} para confirmar la cancha.",
+    "payBody": "Falta pagar {amount} para confirmar tu reserva.",
     "payOnline": "Pagar con Mercado Pago",
     "payTransfer": "Pagar por transferencia",
     "emailLabel": "Tu mail (para el comprobante)",
@@ -1695,7 +1766,7 @@
     "cancel": "Cancelar la reserva",
     "confirmCancel": "Sí, cancelar",
     "tooLate": "Ya pasó el plazo para cancelar online ({hours} h antes). Escribinos y lo vemos.",
-    "askOnWhatsapp": "Escribir al club",
+    "askOnWhatsapp": "Escribinos por WhatsApp",
     "hello": "Hola {studio}, soy de la reserva de {space} del {when}.",
     "generic": "No pudimos completar la operación. Probá de nuevo."
   },
@@ -2077,7 +2148,7 @@
   },
   "pageSettings": {
     "title": "Tu página",
-    "intro": "Elegí cómo se ve tu página de reservas. Tus clientas la ven apenas guardás.",
+    "intro": "Elegí cómo se ve tu página de reservas. Tus clientes la ven apenas guardás.",
     "view": "Ver mi página",
     "style": "Estilo",
     "styleCLASSIC": "Clásico",

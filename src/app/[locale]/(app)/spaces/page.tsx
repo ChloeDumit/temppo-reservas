@@ -10,6 +10,7 @@ import { EmptyState, PageHeader, SectionLabel } from "@/components/ui/page-heade
 import { SheetForm } from "@/components/app/sheet-form";
 import { Icon } from "@/components/app/icon";
 import { SpaceForm, BandForm, type SpaceValues } from "./space-form";
+import { venueNoun } from "@/lib/venues/noun";
 import { toggleSpaceAction, removeBandAction } from "./actions";
 
 /** Sunday-first labels to match JS getDay(). */
@@ -53,13 +54,14 @@ export default async function SpacesPage({
   });
 
   const labels = weekdayLabels(locale);
+  const noun = await venueNoun(studio.id);
   const money = (cents: number) => formatMoney(cents, studio.currency, locale);
   const perHour = (cents: number) => `${money(cents)} ${t("perHour")}`;
 
   const copy = {
     name: t("name"),
     kind: t("kind"),
-    kindHint: t("kindHint"),
+    kindHint: t("kindHint", { noun }),
     kindPlaceholder: t("kindPlaceholder"),
     pricePerHour: t("priceLabel"),
     capacity: t("capacity"),
@@ -106,10 +108,10 @@ export default async function SpacesPage({
   return (
     <>
       <PageHeader
-        title={t("title")}
+        title={t("title", { noun })}
         description={t("subtitle")}
         action={
-          <SheetForm label={t("newSpace")} title={t("newSpace")}>
+          <SheetForm label={t("newSpace", { noun })} title={t("newSpace", { noun })}>
             <SpaceForm values={BLANK} weekdayLabels={labels} copy={copy} />
           </SheetForm>
         }
@@ -117,7 +119,7 @@ export default async function SpacesPage({
 
       {spaces.length === 0 ? (
         <Card>
-          <EmptyState message={t("empty")} />
+          <EmptyState message={t("empty", { noun })} />
         </Card>
       ) : (
         <div className="space-y-3">

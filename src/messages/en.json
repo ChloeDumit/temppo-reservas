@@ -63,7 +63,8 @@
     "rentals": "Agenda",
     "spaces": "Courts",
     "coupons": "Coupons",
-    "earnings": "Earnings"
+    "earnings": "Earnings",
+    "spacesHalls": "Spaces"
   },
   "auth": {
     "loginTitle": "Log in",
@@ -445,7 +446,9 @@
     "removeMember": "Remove",
     "removeMemberConfirm": "Take {name} off the team? They will no longer be able to sign in or be booked, and their hours are deleted. Their appointment history is kept, and inviting the same email again brings them back.",
     "memberHasAppointments": "They have appointments ahead: move them to someone else or cancel them from the Agenda, then you can remove them.",
-    "memberHasClasses": "They have classes ahead: assign them to someone else, then you can remove them."
+    "memberHasClasses": "They have classes ahead: assign them to someone else, then you can remove them.",
+    "useVenueColor": "Use the courts green",
+    "cancellationCutoffHintVenues": "After this, the booking can no longer be cancelled from its link."
   },
   "booking": {
     "title": "Book a class",
@@ -754,7 +757,8 @@
     "blocked": "You blocked notifications in this browser. Re-enable them in site settings.",
     "unsupported": "This browser does not support notifications. On iPhone, add the app to your home screen first.",
     "hint": "We will remind you about classes and when a spot opens up.",
-    "hintBeauty": "We let you know when clients book, cancel or pay a deposit."
+    "hintBeauty": "We let you know when clients book, cancel or pay a deposit.",
+    "hintVenues": "We let you know when clients book, cancel or pay a deposit."
   },
   "transfer": {
     "codeTitle": "Your payment code",
@@ -960,6 +964,68 @@
     "beautyWelcomeStaff": {
       "title": "Welcome!",
       "body": "Here's what you'll use every day: your agenda and your clients' files. It only takes a few seconds."
+    },
+    "venueWelcome": {
+      "title": "Welcome!",
+      "body": "Let's get your club ready to take bookings. First we add your courts step by step, then I'll show you the day to day. You can leave whenever you like and pick up where you left off."
+    },
+    "venueStudio": {
+      "title": "Your club",
+      "body": "Name, logo, colour and your WhatsApp: that's where players send the receipt when they pay a deposit by transfer. It's what they see on your booking page.",
+      "action": "Go to Settings"
+    },
+    "venueSpaces": {
+      "title": "Your courts and spaces",
+      "body": "Each court or hall with its kind (padel, five-a-side, hall), the days and hours it's let, the lengths (60, 90) and the price per hour. Without spaces, your page has nothing to book.",
+      "action": "Add courts"
+    },
+    "venueBands": {
+      "title": "Peak pricing",
+      "body": "If evenings or weekends cost more, add a special rate to the court. Every slot is priced on its own.",
+      "action": "Add rates"
+    },
+    "venueDeposits": {
+      "title": "The deposit",
+      "body": "Ask for a fixed deposit or a percentage when people book online. If it isn't paid within a few minutes, the slot frees itself. Set it on each court.",
+      "action": "Set up the deposit"
+    },
+    "venueMercadoPago": {
+      "title": "Your Mercado Pago",
+      "body": "Connect your account and deposits paid through Mercado Pago reach you directly, right away. It takes a minute: sign in to Mercado Pago and tap Allow.",
+      "action": "Connect Mercado Pago"
+    },
+    "venueShare": {
+      "title": "Your booking link",
+      "body": "Copy your link from Home and share it in your WhatsApp group and on Instagram. Players book from there, with no app or account.",
+      "action": "Copy my link"
+    },
+    "venueHome": {
+      "title": "Home",
+      "body": "Your day at a glance: how many courts are in use now, what's booked today and what's coming."
+    },
+    "venueAgenda": {
+      "title": "Agenda",
+      "body": "The day court by court. Tap a gap to add a booking someone sent by message, or close a slot for rain or a tournament."
+    },
+    "venueSpacesDaily": {
+      "title": "Courts",
+      "body": "Change prices, hours, peak rates and each court's deposit here."
+    },
+    "venuePayments": {
+      "title": "Payments",
+      "body": "Deposits that came in and transfers to confirm: once you see the receipt, confirm it and the booking is set."
+    },
+    "venueMore": {
+      "title": "Everything else",
+      "body": "In here you'll find Reports and Settings. You also sign out from this menu."
+    },
+    "venueDone": {
+      "title": "Ready to take bookings!",
+      "body": "You're all set. You can see this guide again any time from the More menu."
+    },
+    "venueWelcomeStaff": {
+      "title": "Welcome!",
+      "body": "Here's what you'll use every day: Home and the court agenda. It only takes a few seconds."
     }
   },
   "password": {
@@ -1537,10 +1603,10 @@
     "exit": "Exit"
   },
   "rentPublic": {
-    "subtitle": "Book a court online",
+    "subtitle": "{noun, select, space {Book online} other {Book a court online}}",
     "askOnWhatsapp": "Ask on WhatsApp",
     "hello": "Hi {studio}, I wanted to ask about a booking.",
-    "notReady": "This club has not published any courts yet.",
+    "notReady": "{noun, select, space {This place has not published any spaces yet.} other {This club has not published any courts yet.}}",
     "anySpace": "Any",
     "back": "Back",
     "loading": "Looking for times…",
@@ -1554,7 +1620,7 @@
     "generic": "We could not take the booking. Try again.",
     "doneTitle": "Booking confirmed",
     "manageLink": "View or cancel the booking",
-    "heldTitle": "The court is held for you",
+    "heldTitle": "{noun, select, space {Your spot is held} other {The court is held for you}}",
     "payToHold": "Pay the {amount} deposit to confirm it. Otherwise it is released in a few minutes.",
     "payNow": "Pay the deposit",
     "askKind": "What would you like to book?",
@@ -1565,12 +1631,12 @@
     "from": "from",
     "today": "Today",
     "freeCount": "{count} free",
-    "pickCourt": "Would you rather pick a court?",
-    "courtChosen": "Court: {name}",
+    "pickCourt": "{noun, select, space {Would you rather pick one?} other {Would you rather pick a court?}}",
+    "courtChosen": "{noun, select, space {Chosen: {name}} other {Court: {name}}}",
     "summaryWhen": "When",
     "summaryWhat": "What",
     "summaryTotal": "Total",
-    "depositWarning": "This club asks for a deposit to confirm. After booking we show you how much and how to pay it.",
+    "depositWarning": "{noun, select, space {This place asks for a deposit to confirm.} other {This club asks for a deposit to confirm.}} After booking we show you how much and how to pay it.",
     "holdAndPay": "Book and pay the deposit",
     "phoneHint": "We use it to reach you if anything changes."
   },
@@ -1580,8 +1646,8 @@
     "previous": "Previous day",
     "next": "Next day",
     "today": "Today",
-    "noSpaces": "No courts have been added yet.",
-    "addSpaces": "Add courts",
+    "noSpaces": "{noun, select, space {No spaces have been added yet.} other {No courts have been added yet.}}",
+    "addSpaces": "{noun, select, space {Add spaces} other {Add courts}}",
     "newRental": "New booking",
     "duration": "Length",
     "name": "Name",
@@ -1590,15 +1656,15 @@
     "force": "Book anyway, even though it is closed",
     "confirm": "Confirm booking",
     "taken": "That time is already taken.",
-    "badDuration": "That length is not offered on this court.",
+    "badDuration": "{noun, select, space {That length is not offered on this space.} other {That length is not offered on this court.}}",
     "generic": "We could not save the booking.",
     "bookAt": "Book this time",
     "blocked": "Closed",
     "blockButton": "Close a time",
     "blockTitle": "Close a time",
     "blockConfirm": "Close",
-    "allCourts": "All courts",
-    "court": "Court",
+    "allCourts": "{noun, select, space {All spaces} other {All courts}}",
+    "court": "{noun, select, space {Space} other {Court}}",
     "from": "From",
     "to": "To",
     "reason": "Reason",
@@ -1611,13 +1677,13 @@
     "sourceCounter": "Taken at the counter"
   },
   "spaces": {
-    "title": "Courts",
+    "title": "{noun, select, space {Spaces} other {Courts}}",
     "subtitle": "What is let, when, and at what price.",
-    "newSpace": "New court",
-    "empty": "No courts have been added yet.",
+    "newSpace": "{noun, select, space {New space} other {New court}}",
+    "empty": "{noun, select, space {No spaces have been added yet.} other {No courts have been added yet.}}",
     "name": "Name",
     "kind": "Kind",
-    "kindHint": "Groups the courts on the public page.",
+    "kindHint": "{noun, select, space {Groups the spaces on the public page.} other {Groups the courts on the public page.}}",
     "kindPlaceholder": "Padel, Five-a-side, Hall…",
     "priceLabel": "Price per hour",
     "perHour": "/ hour",
@@ -1659,15 +1725,20 @@
   },
   "venueHome": {
     "welcome": "Hi, {name}",
-    "setupHint": "Add your courts and the booking page is ready.",
-    "noSpaces": "No courts have been added yet.",
-    "addSpaces": "Add courts",
+    "setupHint": "{noun, select, space {Add your spaces and the booking page is ready.} other {Add your courts and the booking page is ready.}}",
+    "noSpaces": "{noun, select, space {No spaces have been added yet.} other {No courts have been added yet.}}",
+    "addSpaces": "{noun, select, space {Add spaces} other {Add courts}}",
     "busyNow": "In use now",
     "bookedToday": "Booked today",
     "next24": "Next 24 h",
     "openAgenda": "Open the agenda",
     "coming": "Coming up",
-    "nothingComing": "Nothing booked in the next few hours."
+    "nothingComing": "Nothing booked in the next few hours.",
+    "shareTitle": "Your booking link",
+    "shareHint": "Share it in your WhatsApp group and on Instagram: players book on their own, no app needed.",
+    "copyLink": "Copy link",
+    "copied": "Copied!",
+    "viewPage": "See my page"
   },
   "manageRental": {
     "subtitle": "Your booking",
@@ -1678,13 +1749,13 @@
       "NO_SHOW": "No show",
       "EXPIRED": "Expired"
     },
-    "total": "Court total",
+    "total": "Total",
     "deposit": "Deposit",
     "depositPaid": "paid",
-    "expired": "The time to pay the deposit ran out and the court was released. You can book again.",
+    "expired": "The time to pay the deposit ran out and {noun, select, space {the space was released} other {the court was released}}. You can book again.",
     "checkingPayment": "We are confirming the payment. It may take a moment.",
     "payTitle": "Pay the deposit",
-    "payBody": "{amount} is outstanding to confirm the court.",
+    "payBody": "{amount} is outstanding to confirm your booking.",
     "payOnline": "Pay with Mercado Pago",
     "payTransfer": "Pay by transfer",
     "emailLabel": "Your email (for the receipt)",
@@ -1695,7 +1766,7 @@
     "cancel": "Cancel the booking",
     "confirmCancel": "Yes, cancel",
     "tooLate": "The window to cancel online has passed ({hours} h before). Message us and we will sort it.",
-    "askOnWhatsapp": "Message the club",
+    "askOnWhatsapp": "Message us on WhatsApp",
     "hello": "Hi {studio}, I have the {space} booking on {when}.",
     "generic": "We could not complete that. Try again."
   },

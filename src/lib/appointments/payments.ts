@@ -342,7 +342,8 @@ export async function owedToStudio(studioId: string) {
   const result = await db.payment.aggregate({
     where: {
       studioId,
-      appointmentId: { not: null },
+      // Deposits for appointments and for courts alike.
+      OR: [{ appointmentId: { not: null } }, { rentalId: { not: null } }],
       method: "MERCADO_PAGO",
       status: "APPROVED",
       payoutId: null,
@@ -371,7 +372,8 @@ export async function createPayout(opts: {
     const payments = await tx.payment.findMany({
       where: {
         studioId: opts.studioId,
-        appointmentId: { not: null },
+        // Deposits for appointments and for courts alike.
+        OR: [{ appointmentId: { not: null } }, { rentalId: { not: null } }],
         method: "MERCADO_PAGO",
         status: "APPROVED",
         payoutId: null,

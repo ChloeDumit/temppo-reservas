@@ -9,6 +9,7 @@ import { parseMoneyToCents } from "@/lib/money";
 import { notifyPreferred } from "@/lib/notifications";
 import { approveDepositByStaff } from "@/lib/appointments/payments";
 import { afterDepositSettled } from "@/lib/appointments/notify";
+import { approveRentalTransfer } from "@/lib/venues/payments";
 
 export type ActionState = { error?: string; ok?: boolean } | null;
 
@@ -38,6 +39,14 @@ export async function approvePaymentAction(formData: FormData) {
     if (outcome) await afterDepositSettled(payment.appointmentId, outcome, user.name);
     revalidateMoney();
     revalidatePath("/[locale]/(app)/agenda", "page");
+    return;
+  }
+
+  // A court's seña: confirming it confirms the booking and books the income.
+  if (payment.rentalId) {
+    await approveRentalTransfer(payment.id, user.id);
+    revalidateMoney();
+    revalidatePath("/[locale]/(app)/rentals", "page");
     return;
   }
 

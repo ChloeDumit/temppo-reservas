@@ -88,14 +88,21 @@ const BEAUTY_CLIENT_NAV: NavItem[] = [{ href: "/appointments", label: "myAppoint
 */
 const HIDDEN = BILLING_UI_ENABLED ? [] : ["/billing"];
 
-export function navFor(role: Role, vertical: Vertical = "CLASSES"): NavItem[] {
+/**
+ * `halls`: a business that only lets halls and rooms, whose Canchas tab is
+ * named Espacios (see src/lib/venues/noun.ts).
+ */
+export function navFor(role: Role, vertical: Vertical = "CLASSES", halls = false): NavItem[] {
   const beauty = vertical === "APPOINTMENTS";
   const venues = vertical === "VENUES";
 
   // A club has no client-facing app yet: people book from the public page.
   if (role === "STUDENT") return beauty ? BEAUTY_CLIENT_NAV : venues ? [] : STUDENT_NAV;
 
-  const byVertical = venues ? VENUE_STAFF_NAV : beauty ? BEAUTY_STAFF_NAV : STAFF_NAV;
+  const venueNav = halls
+    ? VENUE_STAFF_NAV.map((i) => (i.href === "/spaces" ? { ...i, label: "spacesHalls" } : i))
+    : VENUE_STAFF_NAV;
+  const byVertical = venues ? venueNav : beauty ? BEAUTY_STAFF_NAV : STAFF_NAV;
   const staff = byVertical.filter((i) => !HIDDEN.includes(i.href));
 
   if (role === "INSTRUCTOR") {
@@ -117,8 +124,8 @@ export function navFor(role: Role, vertical: Vertical = "CLASSES"): NavItem[] {
  */
 export const TAB_SLOTS = 4;
 
-export function splitNav(role: Role, vertical: Vertical = "CLASSES") {
-  const items = navFor(role, vertical);
+export function splitNav(role: Role, vertical: Vertical = "CLASSES", halls = false) {
+  const items = navFor(role, vertical, halls);
   return {
     primary: items.slice(0, TAB_SLOTS),
     overflow: items.slice(TAB_SLOTS),
