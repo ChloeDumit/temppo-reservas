@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { redirect } from "@/i18n/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { db } from "@/lib/db";
+import { BusinessAbout } from "@/components/app/business-about";
+import { hasSeo, seoMetadata, seoProfile } from "@/lib/seo/business";
 import { ensureInstances } from "@/lib/classes";
 import { addDays, formatDateTime } from "@/lib/dates";
 import { accentVars } from "@/lib/color";
@@ -18,6 +20,8 @@ export async function generateMetadata({
   const { slug } = await params;
   const studio = await db.studio.findUnique({ where: { slug } });
   if (!studio) return {};
+  // With the Google extra: a title, description and card made to be found.
+  if (await hasSeo(studio)) return seoMetadata(await seoProfile(studio));
   return {
     title: `${studio.name} — clase de prueba`,
     description: `Reservá tu clase de prueba gratis en ${studio.name}.`,
@@ -97,6 +101,8 @@ export default async function TrialPage({
           source={query.utm_source ?? query.source}
         />
       </main>
+
+      {(await hasSeo(studio)) && <BusinessAbout profile={await seoProfile(studio)} locale={locale} />}
 
       <footer className="flex items-center justify-center gap-2 pb-8 text-xs text-muted">
         {t("poweredBy")} <Brand subdued className="text-xs" />

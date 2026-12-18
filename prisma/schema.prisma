@@ -176,6 +176,17 @@ model Studio {
   loyaltyProgram    LoyaltyProgram?
   loyaltyRewards    LoyaltyReward[]
 
+  /// Features turned on for this business from the console, used while the
+  /// feature's flag is in SOME mode (see FeatureFlag). E.g. "seo".
+  extras            String[] @default([])
+
+  /// The Google page (extra "seo"): a few lines about the business, where it
+  /// is ("Pocitos, Montevideo") and its Instagram, shown on its public page
+  /// and read by search engines.
+  about        String?
+  seoArea      String?
+  instagram    String?
+
   @@index([slug])
 }
 
@@ -1667,4 +1678,20 @@ model LoyaltyReward {
 
   @@unique([clientId, studioId, seq])
   @@index([studioId, createdAt])
+}
+
+/// A feature that can be switched on for nobody, for chosen businesses
+/// (listed in Studio.extras) or for everyone, from the console. A feature with
+/// no row uses its default from src/lib/flags.ts.
+enum FlagMode {
+  OFF
+  SOME
+  ALL
+}
+
+model FeatureFlag {
+  key       String   @id
+  mode      FlagMode
+  updatedAt DateTime @updatedAt
+  updatedBy String?
 }

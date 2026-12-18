@@ -10,6 +10,9 @@ import { PushToggle } from "@/components/app/push-toggle";
 import { MercadoPagoCard } from "./mercadopago-card";
 import { WhatsAppCard } from "./whatsapp-card";
 import { LoyaltyForm } from "./loyalty-form";
+import { SeoCard } from "./seo-card";
+import { hasSeo, publicUrl } from "@/lib/seo/business";
+import { flagModes, isOn } from "@/lib/flags";
 import { StampCard } from "@/components/app/stamp-card";
 import { rewardLabel } from "@/lib/loyalty";
 import { isMercadoPagoOAuthConfigured } from "@/lib/payments/mercadopago-oauth";
@@ -35,6 +38,7 @@ export default async function SettingsPage({
 
   const tl = await getTranslations("loyalty");
   const loyaltyKinds = ({ CLASSES: ["CREDIT", "DISCOUNT", "GIFT"], APPOINTMENTS: ["DISCOUNT", "GIFT"], VENUES: ["GIFT"] } as const)[studio.vertical];
+  const loyaltyOn = await isOn(studio, "loyalty");
   const program = await db.loyaltyProgram.findUnique({ where: { studioId: studio.id } });
   // Before the first save: a sensible rule for the rubro, switched off.
   const loyaltyValues = program ?? {
@@ -93,20 +97,36 @@ export default async function SettingsPage({
           </CardBody>
         </Card>
 
-        <Card id="loyalty">
-          <CardHeader title={tl("title")} />
-          <CardBody className="space-y-4">
-            <p className="text-sm text-ink-soft">{tl(`intro${studio.vertical}`)}</p>
-            <StampCard
-              stamps={Math.min(3, loyaltyValues.stampsNeeded - 1)}
-              needed={loyaltyValues.stampsNeeded}
-              reward={rewardLabel(loyaltyValues, studio.vertical, studio.locale)}
-              title={tl("previewTitle")}
-              caption={tl("previewCaption")}
-            />
-            <LoyaltyForm kinds={[...loyaltyKinds]} values={loyaltyValues} />
-          </CardBody>
-        </Card>
+        {loyaltyOn && (
+          <Card id="loyalty">
+            <CardHeader title={tl("title")} />
+            <CardBody className="space-y-4">
+              <p className="text-sm text-ink-soft">{tl(`intro${studio.vertical}`)}</p>
+              <StampCard
+                stamps={Math.min(3, loyaltyValues.stampsNeeded - 1)}
+                needed={loyaltyValues.stampsNeeded}
+                reward={rewardLabel(loyaltyValues, studio.vertical, studio.locale)}
+                title={tl("previewTitle")}
+                caption={tl("previewCaption")}
+              />
+              <LoyaltyForm kinds={[...loyaltyKinds]} values={loyaltyValues} />
+            </CardBody>
+          </Card>
+        )}
+
+        {/* With the flag off for everyone, not even the offer shows. */}
+        {(await flagModes()).seo !== "OFF" && (
+          <Card id="google">
+            <CardHeader title={(await getTranslations("seoPage"))("title")} />
+            <CardBody>
+              <SeoCard
+                on={await hasSeo(studio)}
+                url={publicUrl(studio)}
+                values={{ about: studio.about ?? "", seoArea: studio.seoArea ?? "", instagram: studio.instagram ? `@${studio.instagram}` : "" }}
+              />
+            </CardBody>
+          </Card>
+        )}
 
         {/* Class rules — waitlist, fixed-spot changes, no-show limits. An
             appointment business sets its booking rules in Horarios instead. */}
