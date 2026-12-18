@@ -68,6 +68,8 @@ const FILES: Record<string, Record<string, string[]>> = {
     // the post is created «sin archivos» and the files go up when they exist.
     ...Object.fromEntries(PLAN_ENERO.map((i) => [i.title, [] as string[]])),
     "Carrusel · Ahora somos Temppo": [1, 2, 3, 4, 5].map((i) => `instagram/enero/somos-temppo-${i}.png`),
+    "Carrusel · Temppo para clases": [1, 2, 3, 4, 5].map((i) => `instagram/enero/hola-clases-${i}.png`),
+    "Carrusel · Temppo para canchas y espacios": [1, 2, 3, 4, 5].map((i) => `instagram/enero/hola-canchas-${i}.png`),
     "Carrusel · Marzo se llena en enero": [1, 2, 3, 4, 5, 6].map((i) => `instagram/enero/marzo-${i}.png`),
     "Carrusel · Lo que te cuestan los que no vienen": [1, 2, 3, 4, 5].map((i) => `instagram/enero/no-vienen-${i}.png`),
     "Carrusel · Tu política de cancelación, para copiar": [1, 2, 3, 4].map((i) => `instagram/enero/politica-${i}.png`),
