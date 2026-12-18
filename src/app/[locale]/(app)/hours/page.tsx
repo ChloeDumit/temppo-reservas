@@ -87,7 +87,7 @@ export default async function HoursPage({ params }: { params: Promise<{ locale: 
         <SectionLabel>{t("blocks")}</SectionLabel>
         {blocks.length === 0 ? (
           <Card>
-            <EmptyState message={t("noBlocks")} />
+            <EmptyState message={t("noBlocks")} mascot={false} />
           </Card>
         ) : (
           <Card>

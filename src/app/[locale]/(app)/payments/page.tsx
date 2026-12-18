@@ -156,7 +156,7 @@ export default async function PaymentsPage({
       <Card className="mb-5">
         <CardHeader title={t("pending")} />
         {pending.length === 0 ? (
-          <EmptyState message={t("noPending")} />
+          <EmptyState message={t("noPending")} mascot={false} />
         ) : (
           <ul className="divide-y divide-line">
             {pending.map((payment) => (

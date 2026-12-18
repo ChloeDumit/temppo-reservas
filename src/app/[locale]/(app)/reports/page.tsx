@@ -159,7 +159,7 @@ export default async function ReportsPage({
         <Card className="mb-5">
           <CardHeader title={t("payroll")} />
           {payroll.length === 0 ? (
-            <EmptyState message={t("payrollEmpty")} />
+            <EmptyState message={t("payrollEmpty")} mascot={false} />
           ) : (
             <>
               <ul className="divide-y divide-line lg:hidden">

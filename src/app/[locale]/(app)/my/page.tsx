@@ -275,7 +275,7 @@ export default async function MyClassesPage({
       <Card>
         <CardHeader title={t("past")} />
         {past.length === 0 ? (
-          <EmptyState message={t("noPast")} />
+          <EmptyState message={t("noPast")} mascot={false} />
         ) : (
           <ul className="divide-y divide-line">
             {past.map((booking) => (

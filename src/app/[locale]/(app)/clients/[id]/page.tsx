@@ -119,7 +119,7 @@ export default async function ClientPage({ params }: { params: Promise<{ locale:
       <Card>
         <CardHeader title={t("history")} />
         {client.appointments.length === 0 ? (
-          <EmptyState message={t("noHistory")} />
+          <EmptyState message={t("noHistory")} mascot={false} />
         ) : (
           <ul className="divide-y divide-line">
             {client.appointments.map((a) => (

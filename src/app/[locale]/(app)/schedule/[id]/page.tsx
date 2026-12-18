@@ -109,7 +109,7 @@ export default async function ClassDetailPage({
             )}
 
             {klass.bookings.length === 0 ? (
-              <EmptyState message={t("noAttendees")} />
+              <EmptyState message={t("noAttendees")} mascot={false} />
             ) : (
               <ul className="divide-y divide-line">
                 {klass.bookings.map((booking) => (

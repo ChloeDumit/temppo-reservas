@@ -148,7 +148,7 @@ export default async function StudentDetailPage({
       <Card className="mb-4">
         <CardHeader title={t("activePacks")} />
         {activePacks.length === 0 ? (
-          <EmptyState message={tb("noCredits")} />
+          <EmptyState message={tb("noCredits")} mascot={false} />
         ) : (
           <ul className="divide-y divide-line">
             {activePacks.map((pack) => (
@@ -174,7 +174,7 @@ export default async function StudentDetailPage({
         <Card>
           <CardHeader title={t("bookingHistory")} />
           {student.bookings.length === 0 ? (
-            <EmptyState message={tb("noUpcoming")} />
+            <EmptyState message={tb("noUpcoming")} mascot={false} />
           ) : (
             <ul className="divide-y divide-line">
               {student.bookings.map((booking) => (
@@ -198,7 +198,7 @@ export default async function StudentDetailPage({
         <Card>
           <CardHeader title={t("paymentHistory")} />
           {student.payments.length === 0 ? (
-            <EmptyState message={tp("empty")} />
+            <EmptyState message={tp("empty")} mascot={false} />
           ) : (
             <ul className="divide-y divide-line">
               {student.payments.map((payment) => (
