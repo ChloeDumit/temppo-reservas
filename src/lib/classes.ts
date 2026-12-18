@@ -60,6 +60,7 @@ export async function ensureInstances(
 
   // A little past the booking window so staff can see what's coming.
   const horizonDays = Math.max(studio.bookingOpensDaysAhead, 14) + 7;
+  const todayKey = dateKeyInZone(now, studio.timezone);
 
   const candidates: {
     studioId: string;
@@ -74,7 +75,28 @@ export async function ensureInstances(
   }[] = [];
 
   for (const template of templates) {
-    for (const startsAt of occurrencesOf(template, studio.timezone, now, horizonDays)) {
+    if (template.weekdays.length === 0) continue;
+
+    const templateStartKey = dateKeyInZone(template.startDate, "UTC");
+    const templateEndKey = template.endDate ? dateKeyInZone(template.endDate, "UTC") : null;
+
+    for (let offset = 0; offset <= horizonDays; offset++) {
+      const day = addDays(now, offset);
+      const dayKey = dateKeyInZone(day, studio.timezone);
+
+      if (dayKey < templateStartKey) continue;
+      if (templateEndKey && dayKey > templateEndKey) break;
+      if (dayKey < todayKey) continue;
+
+      const startsAt = wallTimeToUtc(dayKey, template.startTime, studio.timezone);
+
+      // Match on the weekday of the resolved instant, not of the calendar day —
+      // a DST shift can move the wall time across a day boundary.
+      if (!template.weekdays.includes(weekdayInZone(startsAt, studio.timezone))) continue;
+
+      // Don't backfill occurrences that already started today.
+      if (startsAt.getTime() < now.getTime()) continue;
+
       candidates.push({
         studioId: studio.id,
         templateId: template.id,
@@ -109,42 +131,4 @@ async function markSynced(studioId: string, now: Date) {
     where: { id: studioId },
     data: { instancesSyncedAt: now },
   });
-}
-
-/**
- * When a recurring class falls, from now to `horizonDays` ahead: the start of
- * each occurrence, in order. Shared by the generator and by the check that a
- * new or edited class does not land on its teacher's appointments.
- */
-export function occurrencesOf(
-  template: { weekdays: number[]; startTime: string; startDate: Date; endDate: Date | null },
-  timeZone: string,
-  now: Date,
-  horizonDays: number,
-): Date[] {
-  if (template.weekdays.length === 0) return [];
-  const out: Date[] = [];
-  const todayKey = dateKeyInZone(now, timeZone);
-  const templateStartKey = dateKeyInZone(template.startDate, "UTC");
-  const templateEndKey = template.endDate ? dateKeyInZone(template.endDate, "UTC") : null;
-
-  for (let offset = 0; offset <= horizonDays; offset++) {
-    const dayKey = dateKeyInZone(addDays(now, offset), timeZone);
-
-    if (dayKey < templateStartKey) continue;
-    if (templateEndKey && dayKey > templateEndKey) break;
-    if (dayKey < todayKey) continue;
-
-    const startsAt = wallTimeToUtc(dayKey, template.startTime, timeZone);
-
-    // Match on the weekday of the resolved instant, not of the calendar day —
-    // a DST shift can move the wall time across a day boundary.
-    if (!template.weekdays.includes(weekdayInZone(startsAt, timeZone))) continue;
-
-    // Don't backfill occurrences that already started today.
-    if (startsAt.getTime() < now.getTime()) continue;
-
-    out.push(startsAt);
-  }
-  return out;
 }

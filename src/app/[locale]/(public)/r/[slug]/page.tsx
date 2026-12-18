@@ -10,9 +10,6 @@ import { priceRange } from "@/lib/venues/pricing";
 import { depositFor } from "@/lib/appointments/deposit";
 import { BrandFooter } from "@/components/brand-footer";
 import { RentalFlow, type FlowSpace } from "./rental-flow";
-import { isMixedNow, offersNow } from "@/lib/verticals-server";
-import { Link } from "@/i18n/navigation";
-import { Icon } from "@/components/app/icon";
 
 export async function generateMetadata({
   params,
@@ -39,7 +36,7 @@ export default async function RentPage({
   setRequestLocale(locale);
 
   const studio = await db.studio.findUnique({ where: { slug } });
-  if (!studio || !(await offersNow(studio, "VENUES")) || studio.suspendedAt) notFound();
+  if (!studio || studio.vertical !== "VENUES" || studio.suspendedAt) notFound();
 
   const t = await getTranslations("rentPublic");
 
@@ -123,8 +120,6 @@ export default async function RentPage({
     detail: null,
     price: t("from") + " " + formatMoney(Math.min(...bookable.filter((s) => s.kind === kind).map((s) => s.fromCents)), studio.currency, locale),
   }));
-  // In a business with more than one product, back to what to book.
-  const backLabel = (await isMixedNow(studio)) ? (await getTranslations("bookDoors"))("back") : null;
 
   return (
     <BusinessPage
@@ -154,12 +149,6 @@ export default async function RentPage({
       </header>
       }
     >
-      {backLabel && (
-        <Link href={`/b/${studio.slug}`} className="mb-4 inline-flex items-center gap-1 text-sm font-medium text-ink-soft">
-          <Icon name="chevronLeft" className="size-4" />
-          {backLabel}
-        </Link>
-      )}
       {bookable.length === 0 ? (
         <p className="rounded-[var(--radius-lg)] bg-surface p-6 text-center text-sm text-muted shadow-[var(--shadow-soft)]">
           {t("notReady")}

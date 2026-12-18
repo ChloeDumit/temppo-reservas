@@ -9,14 +9,13 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { PageHeader, EmptyState, SectionLabel } from "@/components/ui/page-header";
 import { STATUS_TONE } from "../agenda/appointment-sheet";
 import { CancelMyAppointment } from "./cancel-button";
-import { offersNow } from "@/lib/verticals-server";
 
 export default async function MyAppointmentsPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
   const { user, profile } = await requireStudentProfile();
   const studio = user.studio;
-  if (!(await offersNow(studio, "APPOINTMENTS"))) redirect({ href: "/my", locale });
+  if (studio.vertical !== "APPOINTMENTS") redirect({ href: "/my", locale });
   const t = await getTranslations("myAppointments");
   const ta = await getTranslations("agenda");
 

@@ -8,14 +8,13 @@ import { rentalPriceCents } from "@/lib/venues/pricing";
 import { rentSpace } from "@/lib/venues/book";
 import { findOrCreateClient } from "@/lib/appointments/clients";
 import { weekdayInZone, minutesIntoDayInZone } from "@/lib/dates";
-import { offersNow } from "@/lib/verticals-server";
 
 /** How many days of times the page asks for at once. */
 const WINDOW_DAYS = 14;
 
 async function openStudio(slug: string) {
   const studio = await db.studio.findUnique({ where: { slug } });
-  if (!studio || !(await offersNow(studio, "VENUES")) || studio.suspendedAt) return null;
+  if (!studio || studio.vertical !== "VENUES" || studio.suspendedAt) return null;
   return studio;
 }
 

@@ -2,7 +2,6 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { requireAdmin, requireStaff } from "@/lib/auth/guards";
 import { getCurrentUser } from "@/lib/auth/session";
-import { offersNow } from "@/lib/verticals-server";
 
 /*
   Appointment screens make no sense for a class studio and vice versa; a
@@ -11,13 +10,13 @@ import { offersNow } from "@/lib/verticals-server";
 
 export async function requireAppointmentStaff() {
   const user = await requireStaff();
-  if (!(await offersNow(user.studio, "APPOINTMENTS"))) redirect("/dashboard");
+  if (user.studio.vertical !== "APPOINTMENTS") redirect("/dashboard");
   return user;
 }
 
 export async function requireAppointmentAdmin() {
   const user = await requireAdmin();
-  if (!(await offersNow(user.studio, "APPOINTMENTS"))) redirect("/dashboard");
+  if (user.studio.vertical !== "APPOINTMENTS") redirect("/dashboard");
   return user;
 }
 
@@ -29,7 +28,7 @@ export async function requireAppointmentAdmin() {
  */
 export async function forbidNonClassStudios() {
   const user = await getCurrentUser();
-  if (!user || (await offersNow(user.studio, "CLASSES"))) return;
+  if (!user || user.studio.vertical === "CLASSES") return;
   redirect(user.studio.vertical === "APPOINTMENTS" && user.role === "STUDENT" ? "/appointments" : "/dashboard");
 }
 
