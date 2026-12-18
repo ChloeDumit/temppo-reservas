@@ -326,6 +326,8 @@ export function GuidedTour({
     const target = anchor ? document.getElementById(anchor) : null;
 
     if (target) {
+      // A folded block in Ajustes opens as the tour arrives at it.
+      if (target instanceof HTMLDetailsElement) target.open = true;
       const before = window.scrollY;
       target.scrollIntoView({ behavior: "smooth", block: "start" });
 

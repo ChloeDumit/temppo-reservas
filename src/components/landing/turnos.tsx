@@ -3,7 +3,7 @@ import { Link } from "@/i18n/navigation";
 import { Icon } from "@/components/app/icon";
 import { buttonClass } from "@/components/ui/button";
 import { whatsappLink } from "@/lib/payment-code";
-import { BEAUTY_PLANS, LAUNCH_LOCK_MONTHS, LAUNCH_SPOTS, WA_AUTO_LIVE, WA_PACK } from "@/lib/brand/pricing";
+import { BEAUTY_PLANS, LAUNCH_LOCK_MONTHS, LAUNCH_SPOTS, PAID_EXTRAS, WA_AUTO_LIVE, WA_PACK } from "@/lib/brand/pricing";
 import { cn } from "@/lib/cn";
 import { DayBoard } from "./day-board";
 import { BookingDemo } from "./booking-demo";
@@ -224,6 +224,18 @@ export async function TurnosLanding() {
             <p className="mt-4 text-sm text-muted">
               {t(WA_AUTO_LIVE ? "pricesNote" : "pricesNoteSoon", { packMessages: WA_PACK.messages, packPrice: WA_PACK.priceUyu })}
             </p>
+          </div>
+
+          {/* Extras: paid apart, on top of any plan. */}
+          <div className="mt-4 rounded-[var(--radius-xl)] border border-line bg-surface p-6">
+            <p className="text-xs font-bold uppercase tracking-widest text-accent-hover">{t("extrasTitle")}</p>
+            <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+              <p className="font-display text-lg font-bold">{t("coursesExtraTitle")}</p>
+              <p className="whitespace-nowrap font-display text-lg font-bold tabular-nums">
+                {money(PAID_EXTRAS.courses.priceUyu)} <span className="text-sm font-normal text-muted">{t("perMonth")}</span>
+              </p>
+            </div>
+            <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-ink-soft">{t("coursesExtraBody")}</p>
           </div>
         </Section>
 

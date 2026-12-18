@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { CardBody } from "@/components/ui/card";
+import { SettingsPanel } from "@/components/app/settings-panel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { addMonths } from "@/lib/dates";
@@ -38,8 +39,7 @@ export async function WhatsAppCard({ studio }: { studio: WaStudio }) {
     : null;
 
   return (
-    <Card id="whatsapp">
-      <CardHeader title={t("waTitle")} />
+    <SettingsPanel id="whatsapp" title={t("waTitle")} hint={t("waHint")}>
       <CardBody className="space-y-4">
         {!inPlan ? (
           <>
@@ -95,6 +95,6 @@ export async function WhatsAppCard({ studio }: { studio: WaStudio }) {
           </>
         )}
       </CardBody>
-    </Card>
+    </SettingsPanel>
   );
 }

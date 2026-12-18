@@ -13,8 +13,10 @@ import { recordAudit } from "@/lib/audit";
 import { extendedPeriodEnd, PLATFORM_CURRENCY, type PaidPlan } from "./plans";
 import {
   beautyPlan,
+  beautyMonthlyCents,
   beautyPriceCents,
   daysLeft,
+  paidExtras,
   dueDate,
   isUpgrade,
   onAutoDebit,
@@ -129,7 +131,10 @@ export async function billingSummary(studioId: string, now = new Date()) {
     launch,
     current: studio.plan === "TRIAL" ? null : beautyPlan(studio.plan),
     billPlan: beautyPlan(billPlan),
-    amountCents: beautyPriceCents(billPlan, launch),
+    /** The plan alone, and the paid extras on top of it. */
+    planCents: beautyPriceCents(billPlan, launch),
+    extras: paidExtras(studio.extras),
+    amountCents: beautyMonthlyCents(billPlan, launch, studio.extras),
     dueAt,
     daysLeft: dueAt ? daysLeft(dueAt, now) : null,
     autoDebit: onAutoDebit(studio.subscription),
@@ -190,7 +195,7 @@ export async function choosePlan(
     await db.$transaction([
       db.studio.update({ where: { id: studioId }, data: { plan, nextPlan: null, waMonthlyQuota: beautyPlan(plan).waQuota } }),
       ...(studio.subscription
-        ? [db.subscription.update({ where: { id: studio.subscription.id }, data: { plan, amountCents: beautyPriceCents(plan, launch) } })]
+        ? [db.subscription.update({ where: { id: studio.subscription.id }, data: { plan, amountCents: beautyMonthlyCents(plan, launch, studio.extras) } })]
         : []),
     ]);
   } else {
@@ -266,7 +271,7 @@ export async function startPlatformCheckout(params: {
       externalReference: chargeRef(charge.id),
       title:
         params.purpose === "PLAN"
-          ? `${brand} — plan ${summary.billPlan.name}, 1 mes (${studio.name})`
+          ? `${brand} — plan ${summary.billPlan.name}${summary.extras.map((e) => ` + ${e.name}`).join("")}, 1 mes (${studio.name})`
           : `${brand} — ${WA_PACK.messages} mensajes de WhatsApp (${studio.name})`,
       amountCents,
       currency: PLATFORM_CURRENCY,
@@ -302,7 +307,7 @@ async function applyPlanPayment(studioId: string, plan: PaidPlan, months: number
       data: {
         plan,
         status: "ACTIVE",
-        amountCents: beautyPriceCents(plan, launch),
+        amountCents: beautyMonthlyCents(plan, launch, studio.extras),
         lastPaymentAt: now,
         currentPeriodEnd: extendedPeriodEnd(from, months, now),
         cancelledAt: null,
@@ -382,7 +387,8 @@ export async function recordManualBeautyCharge(params: {
 }) {
   const now = new Date();
   const studio = await db.studio.findUniqueOrThrow({ where: { id: params.studioId }, include: { subscription: true } });
-  const amountCents = params.amountCents ?? beautyPriceCents(params.plan, await launchPriceApplies(studio, now)) * params.months;
+  const amountCents =
+    params.amountCents ?? beautyMonthlyCents(params.plan, await launchPriceApplies(studio, now), studio.extras) * params.months;
   const subscription =
     studio.subscription ??
     (await db.subscription.create({
@@ -561,4 +567,18 @@ export async function upcomingBeautyDues(now = new Date()) {
       };
     })
     .sort((a, b) => a.dueAt.getTime() - b.dueAt.getTime());
+}
+
+/**
+ * A paid extra went on or off: the monthly amount on record follows, so what
+ * she is shown and what the console expects stay the same number.
+ */
+export async function syncMonthlyAmount(studioId: string, now = new Date()) {
+  const studio = await db.studio.findUnique({ where: { id: studioId }, include: { subscription: true } });
+  if (!studio?.subscription || studio.brand !== "beauty" || studio.plan === "TRIAL") return;
+  const launch = await launchPriceApplies(studio, now);
+  await db.subscription.update({
+    where: { id: studio.subscription.id },
+    data: { amountCents: beautyMonthlyCents(studio.plan as PaidPlan, launch, studio.extras) },
+  });
 }

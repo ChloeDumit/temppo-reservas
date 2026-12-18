@@ -100,7 +100,7 @@ export default async function BookPage({ params }: { params: Promise<{ locale: s
   const tc = await getTranslations("coursePublic");
   const courseDay = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: studio.timezone });
   const coursesSection = courses.length > 0 && (
-    <section id="cursos" className="mb-6">
+    <section id="cursos">
       <h2 className="mb-3 text-lg font-bold text-ink">{tc("section")}</h2>
       <ul className="space-y-3">
         {courses.map((c) => (
@@ -150,6 +150,8 @@ export default async function BookPage({ params }: { params: Promise<{ locale: s
       staff={staff}
       today={pick && todayTimes ? { service: pick.name, times: todayTimes } : null}
       footer={<BrandFooter />}
+      // Courses always go last: the page is for booking first.
+      bottom={coursesSection || null}
       classicHeader={
         <header className="mb-6 text-center">
           {studio.logoUrl ? (
@@ -177,7 +179,6 @@ export default async function BookPage({ params }: { params: Promise<{ locale: s
         </header>
       }
     >
-      {coursesSection}
       {flowServices.length === 0 || staff.length === 0 ? (
         <p className="rounded-[var(--radius-lg)] bg-surface p-6 text-center text-sm text-muted shadow-[var(--shadow-soft)]">
           {t("notReady")}
