@@ -2029,5 +2029,29 @@
     "markDelivered": "Marcar entregado",
     "toDeliver": "Por entregar",
     "nextStamp": "Cuando vengas, sumás un sello."
+  },
+  "seoPage": {
+    "about": "Sobre {name}",
+    "where": "Dónde",
+    "hours": "Horarios",
+    "title": "Tu página en Google",
+    "extraBadge": "Extra",
+    "pitch": "Que te encuentren cuando buscan lo que hacés en tu zona, y que reserven ahí mismo.",
+    "pitch1": "Tu página de reservas preparada para Google, con tu zona, horarios, dirección y precios.",
+    "pitch2": "Se ve linda cuando la compartís por WhatsApp o Instagram.",
+    "pitch3": "Te guiamos para sumarla a tu perfil de Google Maps.",
+    "ask": "Quiero activarlo",
+    "asked": "Listo, te escribimos para activarlo.",
+    "on": "Activo",
+    "aboutLabel": "Sobre tu negocio",
+    "aboutHint": "2 o 3 frases. Contá qué hacés y qué te diferencia, como se lo dirías a alguien.",
+    "aboutPlaceholder": "Estudio de uñas en Pocitos. Kapping, esculpidas y semipermanente con turnos puntuales.",
+    "areaLabel": "Barrio o zona",
+    "areaHint": "La que la gente escribe al buscar.",
+    "areaPlaceholder": "Pocitos, Montevideo",
+    "igLabel": "Instagram",
+    "badInstagram": "Escribí solo el usuario, por ejemplo @tunegocio.",
+    "gbpTitle": "Sumala a Google Maps",
+    "gbpHint": "En tu Perfil de Empresa de Google, entrá a Editar perfil, Contacto, y pegá este link como enlace para reservas. Así el botón Reservar de Google abre tu agenda."
   }
 }

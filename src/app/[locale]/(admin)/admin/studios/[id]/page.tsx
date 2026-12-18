@@ -15,6 +15,7 @@ import {
   setPlanAction,
   extendTrialAction,
   recordManualChargeAction,
+  toggleExtraAction,
   toggleSuspendAction,
   toggleUserActiveAction,
   updateStudioConfigAction,
@@ -386,6 +387,35 @@ export default async function AdminStudioPage({
             }
           >
             {studio.suspendedAt ? "Reactivar estudio" : "Suspender estudio"}
+          </button>
+        </form>
+      </section>
+
+      {/* ── Extras ─────────────────────────────────────────── */}
+      <section className="mt-4 rounded-[var(--radius-lg)] border border-white/10 p-5">
+        <h2 className="text-sm font-semibold uppercase tracking-wider text-white/50">Extras</h2>
+        <p className="mt-2 text-sm text-white/50">
+          Se cobran aparte del plan. Activar uno lo deja disponible en sus Ajustes al instante.
+        </p>
+        <form action={toggleExtraAction} className="mt-3 flex flex-wrap items-center justify-between gap-2">
+          <input type="hidden" name="studioId" value={studio.id} />
+          <input type="hidden" name="extra" value="seo" />
+          <input type="hidden" name="returnTo" value={`/admin/studios/${studio.id}`} />
+          <span className="text-sm text-white">
+            Tu página en Google{" "}
+            <span className={studio.extras.includes("seo") ? "text-emerald-300" : "text-white/40"}>
+              · {studio.extras.includes("seo") ? "activo" : "apagado"}
+            </span>
+          </span>
+          <button
+            type="submit"
+            className={
+              studio.extras.includes("seo")
+                ? "rounded-[var(--radius-pill)] bg-white/10 px-4 py-2 text-sm text-white/70 hover:bg-white/15"
+                : "rounded-[var(--radius-pill)] bg-emerald-500/20 px-4 py-2 text-sm text-emerald-200 hover:bg-emerald-500/30"
+            }
+          >
+            {studio.extras.includes("seo") ? "Apagar" : "Activar"}
           </button>
         </form>
       </section>

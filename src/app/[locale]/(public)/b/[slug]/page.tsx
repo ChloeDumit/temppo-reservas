@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { db } from "@/lib/db";
+import { BusinessAbout } from "@/components/app/business-about";
+import { hasSeo, seoMetadata, seoProfile } from "@/lib/seo/business";
 import { accentVars } from "@/lib/color";
 import { dateKeyInZone } from "@/lib/dates";
 import { depositMethods } from "@/lib/appointments/methods";
@@ -13,6 +15,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const studio = await db.studio.findUnique({ where: { slug } });
   if (!studio) return {};
+  // With the Google extra: a title, description and card made to be found.
+  if (hasSeo(studio)) return seoMetadata(await seoProfile(studio));
   return {
     title: `${studio.name} — reservá tu turno`,
     description: `Reservá online en ${studio.name}: elegí servicio, día y horario.`,
@@ -128,6 +132,7 @@ export default async function BookPage({ params }: { params: Promise<{ locale: s
           />
         )}
       </main>
+      {hasSeo(studio) && <BusinessAbout profile={await seoProfile(studio)} locale={locale} />}
       <BrandFooter />
     </div>
   );
