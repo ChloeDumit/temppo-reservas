@@ -20,6 +20,8 @@ import { CancelForm, PayForm, RescheduleForm } from "./manage-forms";
 import { CelebrationBadge } from "@/components/app/celebration";
 import { Icon } from "@/components/app/icon";
 import { googleCalendarUrl } from "@/lib/calendar-links";
+import { syncLoyalty } from "@/lib/loyalty";
+import { ClientLoyalty } from "@/components/app/client-loyalty";
 
 // The token is a secret; keep it out of search engines and referrers.
 export const metadata: Metadata = { robots: { index: false, follow: false }, referrer: "no-referrer" };
@@ -95,6 +97,7 @@ export default async function ManagePage({
   const contact = waLink(studio.whatsappNumber, t("hello", { studio: studio.name }));
   const manageUrl = manageUrlFor(studio, token);
   const selfLink = waLink(appt.client.user.phone, t("selfMessage", { service: appt.serviceName, url: manageUrl }));
+  const loyalty = await syncLoyalty(studio.id, appt.clientId).catch(() => null);
   const celebrate = Boolean(query.new || query.paid === "1") && live;
   const firstName = appt.client.user.name.split(" ")[0];
   const datePart = (opts: Intl.DateTimeFormatOptions) =>
@@ -225,6 +228,8 @@ export default async function ManagePage({
             )}
           </dl>
         </section>
+
+        {loyalty && <ClientLoyalty card={loyalty} studio={studio} />}
 
         {query.new && !appt.client.user.email && live && (
           // Without an email this page is her only way back to the booking.

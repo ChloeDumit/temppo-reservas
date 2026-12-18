@@ -1,3 +1,4 @@
+import { syncLoyaltyQuietly } from "@/lib/loyalty";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -51,6 +52,7 @@ export async function GET(request: NextRequest) {
   if (drift > 2 * 3_600_000) return back("wrongtime", name);
 
   await markAttendance({ studio: user.studio, bookingId: booking.id, attended: true });
+  await syncLoyaltyQuietly(user.studioId, booking.studentId);
 
   await recordAudit({
     studioId: user.studioId,

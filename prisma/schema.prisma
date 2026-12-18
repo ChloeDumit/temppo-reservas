@@ -168,6 +168,8 @@ model Studio {
   rentals           Rental[]
   subscription      Subscription?
   coupons           Coupon[]
+  loyaltyProgram    LoyaltyProgram?
+  loyaltyRewards    LoyaltyReward[]
 
   @@index([slug])
 }
@@ -310,6 +312,7 @@ model StudentProfile {
   recurringBookings RecurringBooking[]
   appointments      Appointment[]
   rentals           Rental[]
+  loyaltyRewards    LoyaltyReward[]
 }
 
 model InstructorProfile {
@@ -1591,9 +1594,72 @@ model Coupon {
   validFrom  DateTime?
   validUntil DateTime?
   isActive   Boolean   @default(true)
+  /// A prize from the attendance card: one use, then it is spent.
+  singleUse  Boolean   @default(false)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@unique([studioId, code])
+}
+
+// ---------------------------------------------------------------- loyalty
+/*
+  The attendance card: every so many visits (classes attended, appointments
+  done, courts played), a prize. One rule per business, set in Ajustes. Only
+  visits from `countsFrom` on count, so turning it on never hands out a pile of
+  prizes for old history.
+*/
+
+enum LoyaltyRewardKind {
+  /// One class added to her pack (Reservas).
+  CREDIT
+  /// A percentage off her next booking, as a one-use personal coupon.
+  DISCOUNT
+  /// Something the business hands over in person; marked delivered by hand.
+  GIFT
+}
+
+model LoyaltyProgram {
+  id       String @id @default(cuid())
+  studioId String @unique
+  studio   Studio @relation(fields: [studioId], references: [id], onDelete: Cascade)
+
+  isActive     Boolean           @default(true)
+  stampsNeeded Int               @default(10)
+  rewardKind   LoyaltyRewardKind @default(GIFT)
+  percentOff   Int?
+  giftText     String?
+  countsFrom   DateTime          @default(now())
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model LoyaltyReward {
+  id       String @id @default(cuid())
+  studioId String
+  studio   Studio @relation(fields: [studioId], references: [id], onDelete: Cascade)
+
+  clientId String
+  client   StudentProfile @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  /// 1 for her first full card, 2 for the second… unique, so two pages
+  /// opening at once can never issue the same prize twice.
+  seq    Int
+  /// Visits this card took: the rule at the time it filled.
+  stamps Int
+  kind   LoyaltyRewardKind
+  /// What she won, in words: "1 clase de regalo", "20% en tu próximo turno".
+  label  String
+
+  couponId      String?
+  couponCode    String?
+  studentPackId String?
+  deliveredAt   DateTime?
+
+  createdAt DateTime @default(now())
+
+  @@unique([clientId, studioId, seq])
+  @@index([studioId, createdAt])
 }

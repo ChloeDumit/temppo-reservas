@@ -1,3 +1,5 @@
+import { syncLoyalty } from "@/lib/loyalty";
+import { ClientLoyalty } from "@/components/app/client-loyalty";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link, redirect } from "@/i18n/navigation";
 import { requireStudentProfile } from "@/lib/auth/guards";
@@ -34,6 +36,9 @@ export default async function MyClassesPage({
 
   const now = new Date();
   const studentId = profile.id;
+
+  // First, so a class just won is already on the pack shown below.
+  const loyalty = await syncLoyalty(studio.id, studentId).catch(() => null);
 
   const [upcoming, past, packs, credits, makeups] = await Promise.all([
     db.booking.findMany({
@@ -91,7 +96,7 @@ export default async function MyClassesPage({
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent-ink/60">
               {t("nextClassHero")}
             </p>
-            <h1 className="mt-1 text-[26px] leading-tight text-ink sm:text-3xl">{t("myClasses")}</h1>
+            <h1 className="mt-1 text-[28px] font-extrabold leading-[1.1] tracking-tight text-ink sm:text-4xl">{t("myClasses")}</h1>
           </div>
 
           {/*
@@ -154,6 +159,9 @@ export default async function MyClassesPage({
           </div>
         )}
       </section>
+
+      {loyalty && <ClientLoyalty card={loyalty} studio={studio} className="mb-4" />}
+
       {/*
         Only for students who actually hold a fixed spot. A pack student has no
         swap allowance, and the card would only confuse them.

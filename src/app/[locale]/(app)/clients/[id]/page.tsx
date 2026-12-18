@@ -16,6 +16,7 @@ import { Stat } from "@/components/ui/stat";
 import { PageHeader, EmptyState } from "@/components/ui/page-header";
 import { STATUS_TONE } from "../../agenda/appointment-sheet";
 import { ClientForm } from "./client-form";
+import { LoyaltyPanel } from "@/components/app/loyalty-panel";
 import { unblockClientAction } from "../actions";
 
 export default async function ClientPage({ params }: { params: Promise<{ locale: string; id: string }> }) {
@@ -99,6 +100,8 @@ export default async function ClientPage({ params }: { params: Promise<{ locale:
           <Stat label={t("spent")} value={money(spent)} />
         </div>
       </div>
+
+      <LoyaltyPanel studio={studio} clientId={client.id} locale={locale} className="mb-5" />
 
       <Card className="mb-5">
         <CardHeader title={t("file")} />

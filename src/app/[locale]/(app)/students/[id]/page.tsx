@@ -1,3 +1,5 @@
+import { LoyaltyPanel } from "@/components/app/loyalty-panel";
+import { syncLoyaltyQuietly } from "@/lib/loyalty";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
@@ -43,6 +45,9 @@ export default async function StudentDetailPage({
   const tb = await getTranslations("booking");
 
   const locations = await listLocations(studio.id);
+
+  // A prize just earned (a class on her pack) shows in the packs below.
+  await syncLoyaltyQuietly(studio.id, id);
 
   const student = await db.studentProfile.findFirst({
     where: { id, user: { studioId: studio.id } },
@@ -144,6 +149,8 @@ export default async function StudentDetailPage({
           </CardBody>
         </Card>
       )}
+
+      <LoyaltyPanel studio={studio} clientId={student.id} locale={locale} className="mb-4" />
 
       <Card className="mb-4">
         <CardHeader title={t("activePacks")} />

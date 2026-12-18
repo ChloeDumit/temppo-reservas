@@ -9,6 +9,9 @@ import { LocationRow, InviteForm, LocationForm, RemoveMemberButton, RulesForm, S
 import { PushToggle } from "@/components/app/push-toggle";
 import { MercadoPagoCard } from "./mercadopago-card";
 import { WhatsAppCard } from "./whatsapp-card";
+import { LoyaltyForm } from "./loyalty-form";
+import { StampCard } from "@/components/app/stamp-card";
+import { rewardLabel } from "@/lib/loyalty";
 import { isMercadoPagoOAuthConfigured } from "@/lib/payments/mercadopago-oauth";
 
 export default async function SettingsPage({
@@ -29,6 +32,18 @@ export default async function SettingsPage({
   const t = await getTranslations("settings");
   const tc = await getTranslations("common");
   const tpush = await getTranslations("push");
+
+  const tl = await getTranslations("loyalty");
+  const loyaltyKinds = ({ CLASSES: ["CREDIT", "DISCOUNT", "GIFT"], APPOINTMENTS: ["DISCOUNT", "GIFT"], VENUES: ["GIFT"] } as const)[studio.vertical];
+  const program = await db.loyaltyProgram.findUnique({ where: { studioId: studio.id } });
+  // Before the first save: a sensible rule for the rubro, switched off.
+  const loyaltyValues = program ?? {
+    isActive: false,
+    stampsNeeded: studio.vertical === "APPOINTMENTS" ? 6 : 10,
+    rewardKind: loyaltyKinds[0],
+    percentOff: studio.vertical === "APPOINTMENTS" ? 20 : null,
+    giftText: null,
+  };
 
   const [locations, team] = await Promise.all([
     // Archived ones are gone from use, and from here.
@@ -75,6 +90,21 @@ export default async function SettingsPage({
           <CardBody className="space-y-2">
             <p className="text-xs text-muted">{tpush(beauty ? "hintBeauty" : "hint")}</p>
             <PushToggle publicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""} />
+          </CardBody>
+        </Card>
+
+        <Card id="loyalty">
+          <CardHeader title={tl("title")} />
+          <CardBody className="space-y-4">
+            <p className="text-sm text-ink-soft">{tl(`intro${studio.vertical}`)}</p>
+            <StampCard
+              stamps={Math.min(3, loyaltyValues.stampsNeeded - 1)}
+              needed={loyaltyValues.stampsNeeded}
+              reward={rewardLabel(loyaltyValues, studio.vertical, studio.locale)}
+              title={tl("previewTitle")}
+              caption={tl("previewCaption")}
+            />
+            <LoyaltyForm kinds={[...loyaltyKinds]} values={loyaltyValues} />
           </CardBody>
         </Card>
 
