@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useMemo, useState, useTransition } from "react";
+import { useActionState, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@/lib/cn";
 import { formatMoney } from "@/lib/money";
@@ -188,10 +188,56 @@ export function BookingFlow({
     startLoading(async () => {
       const result = await getSlotsAction({ slug, serviceId, addOnIds, staffId, locationId, fromDate, days: WINDOW_DAYS });
       setDays(result);
+      // A time tapped higher up the page ("Libre hoy"): straight to her details if it is still free.
+      const wanted = pendingStart.current;
+      pendingStart.current = null;
+      const held = wanted ? result.find((d) => d.slots.some((x) => x.start === wanted)) : undefined;
+      if (wanted && held) {
+        setDate(held.date);
+        setStart(wanted);
+        setStep("details");
+        return;
+      }
       const first = result.find((d) => d.slots.length);
       setDate((current) => (current && result.some((d) => d.date === current && d.slots.length) ? current : (first?.date ?? null)));
     });
   }, [step, slug, serviceId, addOnIds, staffId, locationId, fromDate]);
+
+  /*
+    The page's own shortcuts ("Lo más pedido", "Libre hoy") link to
+    #reservar:s=<service> or #reservar:s=<service>&t=<start>: the flow starts
+    there with that service, and that time if it is still open, and comes into view.
+  */
+  const pendingStart = useRef<string | null>(null);
+  useEffect(() => {
+    const apply = () => {
+      const match = /^#reservar:(.+)$/.exec(window.location.hash);
+      if (!match) return;
+      const params = new URLSearchParams(match[1]);
+      // Cleared at once, so tapping the same shortcut again works again.
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      const picked = services.find((x) => x.id === params.get("s"));
+      document.getElementById("reservar")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      // With several sucursales she still says where first.
+      if (!picked || (multi && !locationId)) return;
+      const eligible = staff.filter((x) => picked.staffIds.includes(x.id) && worksAt(x.id, locationId));
+      setServiceId(picked.id);
+      setAddOnIds([]);
+      setCoupon(null);
+      setCouponError(null);
+      setStart(null);
+      setDays(null);
+      setFromDate(today);
+      setStaffId(eligible.length === 1 ? eligible[0].id : null);
+      pendingStart.current = params.get("t");
+      setStep("time");
+    };
+    apply();
+    window.addEventListener("hashchange", apply);
+    return () => window.removeEventListener("hashchange", apply);
+    // Only the page's data matters here; the handlers read the latest state when called.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [services, staff, today]);
 
   const pickService = (id: string) => {
     const s = services.find((x) => x.id === id)!;
