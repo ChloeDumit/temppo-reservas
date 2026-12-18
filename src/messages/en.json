@@ -627,7 +627,7 @@
     "submit": "Send for approval",
     "submitted": "Sent. We'll let you know once the studio approves it.",
     "pendingNotice": "You have a payment awaiting approval.",
-    "onlineUnavailable": "Online payment isn't set up. Use a bank transfer.",
+    "onlineUnavailable": "You pay by bank transfer: pick your pack, transfer and send the receipt. The studio approves it and you're set.",
     "empty": "The studio hasn't published any packs yet.",
     "invalidProof": "Enter a valid link (https://…).",
     "couponLabel": "Have a discount coupon?",

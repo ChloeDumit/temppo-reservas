@@ -627,7 +627,7 @@
     "submit": "Enviar para aprobación",
     "submitted": "Enviado. Te avisamos cuando el estudio lo apruebe.",
     "pendingNotice": "Tenés un pago esperando aprobación.",
-    "onlineUnavailable": "El pago online no está configurado. Usá transferencia.",
+    "onlineUnavailable": "Pagás por transferencia: elegí tu pack, transferí y mandá el comprobante. El estudio lo aprueba y listo.",
     "empty": "El estudio todavía no publicó packs.",
     "invalidProof": "Ingresá un link válido (https://…).",
     "couponLabel": "¿Tenés un cupón de descuento?",
