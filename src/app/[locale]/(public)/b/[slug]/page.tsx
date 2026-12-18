@@ -8,6 +8,7 @@ import { depositMethods } from "@/lib/appointments/methods";
 import { waLink } from "@/lib/appointments/whatsapp-text";
 import { BrandFooter } from "@/components/brand-footer";
 import { BookingFlow, type FlowService } from "./booking-flow";
+import { offers } from "@/lib/verticals";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
@@ -24,7 +25,7 @@ export default async function BookPage({ params }: { params: Promise<{ locale: s
   setRequestLocale(locale);
 
   const studio = await db.studio.findUnique({ where: { slug } });
-  if (!studio || studio.vertical !== "APPOINTMENTS" || studio.suspendedAt) notFound();
+  if (!studio || !offers(studio, "APPOINTMENTS") || studio.suspendedAt) notFound();
   const t = await getTranslations("bookPublic");
 
   const [services, addOns, staff, locations, shifts] = await Promise.all([

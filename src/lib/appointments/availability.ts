@@ -117,7 +117,7 @@ export async function availabilityQuery(
   const windowStart = wallTimeToUtc(shiftDateKey(opts.fromDate, -1), "00:00", studio.timezone);
   const windowEnd = wallTimeToUtc(shiftDateKey(opts.fromDate, opts.days + 1), "00:00", studio.timezone);
 
-  const [hours, appointments, blocks] = await Promise.all([
+  const [hours, appointments, blocks, classes] = await Promise.all([
     client.workingHours.findMany({
       where: {
         studioId: studio.id,
@@ -144,11 +144,27 @@ export async function availabilityQuery(
         endsAt: { gt: windowStart },
       },
     }),
+    /*
+      A business that also runs classes: whoever is teaching one is not free
+      for an appointment at that hour. Only a business with classes has rows
+      here, so for everyone else this finds nothing and changes nothing.
+    */
+    client.classInstance.findMany({
+      where: {
+        studioId: studio.id,
+        status: "SCHEDULED",
+        instructor: { userId: { in: staffIds } },
+        startsAt: { lt: windowEnd },
+        endsAt: { gt: windowStart },
+      },
+      select: { startsAt: true, endsAt: true, instructor: { select: { userId: true } } },
+    }),
   ]);
 
   const busyFor = (id: string): Interval[] => [
     ...appointments.filter((a) => a.staffId === id).map((a) => ({ start: a.startsAt, end: a.blockedUntil })),
     ...blocks.filter((b) => b.staffId === null || b.staffId === id).map((b) => ({ start: b.startsAt, end: b.endsAt })),
+    ...classes.filter((c) => c.instructor?.userId === id).map((c) => ({ start: c.startsAt, end: c.endsAt })),
   ];
 
   return {

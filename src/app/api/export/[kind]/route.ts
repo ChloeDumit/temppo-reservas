@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth/session";
 import { instructorPayroll, toCsv } from "@/lib/reports";
 import { recordAudit } from "@/lib/audit";
+import { offers } from "@/lib/verticals";
 
 const KINDS = ["payments", "transactions", "bookings", "payroll", "students", "appointments", "clients", "audit"] as const;
 /** What an appointment business can export; class exports would be empty for it. */
@@ -36,7 +37,7 @@ export async function GET(
     return NextResponse.json({ error: "unknown export" }, { status: 404 });
   }
 
-  if (user.studio.vertical === "APPOINTMENTS" && !APPOINTMENT_KINDS.includes(kind)) {
+  if (!offers(user.studio, "CLASSES") && offers(user.studio, "APPOINTMENTS") && !APPOINTMENT_KINDS.includes(kind)) {
     return NextResponse.json({ error: "unknown export" }, { status: 404 });
   }
 

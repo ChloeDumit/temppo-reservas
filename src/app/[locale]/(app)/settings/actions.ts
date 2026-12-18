@@ -444,7 +444,7 @@ export async function setWhatsAppAutoAction(formData: FormData) {
   const user = await assertAdmin();
   const on = formData.get("on") === "1";
   const changed = await db.studio.updateMany({
-    where: { id: user.studioId, vertical: "APPOINTMENTS", ...(on ? { waMonthlyQuota: { gt: 0 } } : {}) },
+    where: { id: user.studioId, OR: [{ vertical: "APPOINTMENTS" }, { verticals: { has: "APPOINTMENTS" } }], ...(on ? { waMonthlyQuota: { gt: 0 } } : {}) },
     data: { waMode: on ? "CLOUD" : "LINK" },
   });
   if (!changed.count) return;

@@ -8,6 +8,7 @@ import { addDays, formatDateTime } from "@/lib/dates";
 import { accentVars } from "@/lib/color";
 import { Brand } from "@/components/brand";
 import { LeadForm } from "./lead-form";
+import { offers } from "@/lib/verticals";
 
 export async function generateMetadata({
   params,
@@ -37,7 +38,7 @@ export default async function TrialPage({
   const studio = await db.studio.findUnique({ where: { slug } });
   if (!studio) notFound();
   // An appointment business has a booking page, not a trial-class form.
-  if (studio.vertical === "APPOINTMENTS") redirect({ href: `/b/${slug}`, locale });
+  if (offers(studio, "APPOINTMENTS") && !offers(studio, "CLASSES")) redirect({ href: `/b/${slug}`, locale });
 
   const t = await getTranslations("trial");
   await ensureInstances(studio);

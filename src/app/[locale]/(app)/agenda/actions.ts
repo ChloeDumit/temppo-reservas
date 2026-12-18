@@ -18,6 +18,7 @@ import {
 } from "@/lib/appointments/notify";
 import { parseMoneyToCents } from "@/lib/money";
 import { bookingLocation } from "@/lib/locations";
+import { offers } from "@/lib/verticals";
 
 export type AgendaState = { error?: string; ok?: boolean } | null;
 
@@ -25,7 +26,7 @@ const PAGE = "/[locale]/(app)/agenda";
 
 async function staffOnAppointmentStudio() {
   const user = await assertStaff();
-  if (user.studio.vertical !== "APPOINTMENTS") throw new Error("FORBIDDEN");
+  if (!offers(user.studio, "APPOINTMENTS")) throw new Error("FORBIDDEN");
   return user;
 }
 
