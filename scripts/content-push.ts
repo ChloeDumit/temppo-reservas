@@ -67,6 +67,12 @@ const FILES: Record<string, Record<string, string[]>> = {
     // January, the single Temppo account. Empty until each piece is made:
     // the post is created «sin archivos» and the files go up when they exist.
     ...Object.fromEntries(PLAN_ENERO.map((i) => [i.title, [] as string[]])),
+    "Carrusel · Ahora somos Temppo": [1, 2, 3, 4, 5].map((i) => `instagram/enero/somos-temppo-${i}.png`),
+    "Carrusel · Marzo se llena en enero": [1, 2, 3, 4, 5, 6].map((i) => `instagram/enero/marzo-${i}.png`),
+    "Carrusel · Lo que te cuestan los que no vienen": [1, 2, 3, 4, 5].map((i) => `instagram/enero/no-vienen-${i}.png`),
+    "Carrusel · Tu política de cancelación, para copiar": [1, 2, 3, 4].map((i) => `instagram/enero/politica-${i}.png`),
+    "Carrusel · Cuánto sale Temppo": [1, 2, 3, 4, 5].map((i) => `instagram/enero/precios-${i}.png`),
+    "Post · Febrero arranca con tu agenda abierta": ["instagram/enero/febrero.png"],
   },
 
   temppo: {

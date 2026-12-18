@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Placas de enero · Temppo</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Inter:wght@400..800&family=Fredoka:wght@500;600&display=block" rel="stylesheet">
+<!--
+  Every carousel and post of January (src/lib/content/plan-enero.ts), 1080×1350.
+  Each slide is a .slide with an id: export.mjs saves it as <id>.png.
+  The audience sets the colour (t-turnos frambuesa, t-clases naranja, t-canchas
+  verde, t-todos verde tinta) and the label in the top-left corner.
+-->
+<style>
+  :root {
+    --paper: #f9f7f1; --blush: #f1eee5; --surface: #fff; --line: #e4e1d7;
+    --ink: #142423; --ink-soft: #46534f; --muted: #7b8783; --cocoa: #17302f;
+    --money: #2f7f6a; --money-soft: #e2f0eb;
+    --display: "Bricolage Grotesque", system-ui, sans-serif;
+    --sans: "Inter", system-ui, sans-serif;
+    --brand: "Fredoka", ui-rounded, sans-serif;
+  }
+  .t-turnos  { --accent: #b8325e; --accent-deep: #94264b; --soft: #f8e1e8; --sun: #cfe0a0; --m-body: #e2789c; --m-shade: #b8325e; --m-blush: #f9c6d3; }
+  .t-clases  { --accent: #bd5512; --accent-deep: #9c440c; --soft: #fbe7d8; --sun: #f6c58f; --m-body: #f0965a; --m-shade: #bd5512; --m-blush: #f9c6d3; }
+  .t-canchas { --accent: #2f7f6a; --accent-deep: #23624f; --soft: #e2f0eb; --sun: #cfe0a0; --m-body: #5fae96; --m-shade: #2f7f6a; --m-blush: #f9c6d3; }
+  .t-todos   { --accent: #b8325e; --accent-deep: #94264b; --soft: #f8e1e8; --sun: #cfe0a0; --m-body: #e2789c; --m-shade: #b8325e; --m-blush: #f9c6d3; }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #cfcfcf; font-family: var(--sans); color: var(--ink); }
+  .board { display: flex; flex-wrap: wrap; gap: 40px; padding: 40px; }
+
+  .slide { width: 1080px; height: 1350px; position: relative; overflow: hidden; background: var(--paper);
+           display: flex; flex-direction: column; padding: 88px 88px 76px; }
+  .slide.dark { background: var(--ink); color: #fff; }
+  .slide.color { background: var(--accent); color: #fff; }
+
+  /* top: the audience and the page */
+  .top { display: flex; justify-content: space-between; align-items: center; }
+  .tag { font-family: var(--sans); font-weight: 800; font-size: 24px; letter-spacing: .16em; text-transform: uppercase;
+         padding: 14px 26px; border-radius: 999px; background: var(--accent); color: #fff; }
+  .dark .tag, .color .tag { background: rgba(255,255,255,.14); }
+  .tag.multi { background: none; padding: 0; display: flex; gap: 10px; }
+  .tag.multi span { padding: 14px 22px; border-radius: 999px; color: #fff; }
+  .page { font-weight: 700; font-size: 26px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .dark .page, .color .page { color: rgba(255,255,255,.6); }
+
+  /* bottom: the lockup */
+  .mid { flex: 1; display: flex; flex-direction: column; justify-content: center; padding-bottom: 40px; }
+  .mid > :first-child { margin-top: 0 !important; }
+  .foot { display: flex; justify-content: space-between; align-items: center; }
+  .lockup { display: inline-flex; align-items: center; gap: 12px; }
+  .lockup b { font-family: var(--brand); font-weight: 500; font-size: 50px; letter-spacing: -.01em; color: var(--accent); line-height: 1; }
+  .dark .lockup b, .color .lockup b { color: #fff; }
+  .foot .hint { font-weight: 700; font-size: 26px; color: var(--ink-soft); display: flex; align-items: center; gap: 10px; }
+  .dark .foot .hint, .color .foot .hint { color: rgba(255,255,255,.75); }
+
+  .eyebrow { font-weight: 800; font-size: 28px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-deep); }
+  .dark .eyebrow { color: var(--sun); }
+  .h { font-family: var(--display); font-weight: 800; letter-spacing: -.025em; line-height: .98; font-size: 124px; }
+  .h.m { font-size: 100px; line-height: 1; }
+  .h.s { font-size: 92px; line-height: 1.02; }
+  .h .acc { color: var(--accent); }
+  .dark .h .acc { color: var(--sun); }
+  .u { position: relative; white-space: nowrap; }
+  .u::after { content: ""; position: absolute; left: 0; right: 0; bottom: -4px; height: 14px; border-radius: 99px; background: var(--sun); z-index: -1; }
+  .lead { font-size: 42px; line-height: 1.4; color: var(--ink-soft); }
+  .dark .lead { color: rgba(255,255,255,.8); }
+  .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  .card { background: var(--surface); border: 2px solid var(--line); border-radius: 44px; padding: 44px 48px;
+          box-shadow: 0 30px 70px rgba(20, 36, 35, .10); }
+  .chip { display: inline-flex; align-items: center; padding: 18px 30px; border-radius: 999px; font-weight: 700; font-size: 36px;
+          background: var(--surface); border: 2px solid var(--line); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; padding: 30px 52px;
+         background: var(--accent); color: #fff; font-weight: 800; font-size: 40px; }
+  .dark .btn { background: #fff; color: var(--ink); }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+  .stack > * + * { margin-top: 30px; }
+  .mute { color: var(--muted); }
+  .bar { height: 22px; border-radius: 99px; background: var(--blush); overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+  .badge { display: inline-block; font-weight: 800; font-size: 26px; padding: 10px 20px; border-radius: 999px; background: var(--soft); color: var(--accent-deep); }
+  .check { display: flex; gap: 22px; align-items: flex-start; font-size: 46px; font-weight: 600; line-height: 1.25; }
+  .check::before { content: ""; flex: none; width: 52px; height: 52px; margin-top: 2px; border-radius: 50%;
+                   background: var(--accent) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'><path d='M5 12.5l4.5 4.5L19 7.5'/></svg>") center/30px no-repeat; }
+  .quote { font-family: var(--display); font-weight: 700; font-size: 54px; line-height: 1.2; letter-spacing: -.01em; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="mascot" viewBox="0 0 240 240">
+      <g transform="translate(-9,-4)">
+        <path d="M170 62 A34 34 0 1 1 174 114" fill="none" stroke="var(--m-shade)" stroke-width="15" stroke-linecap="round"/>
+        <circle cx="110" cy="112" r="88" fill="var(--m-body)"/>
+        <path d="M35 158 Q110 136 185 158 A88 88 0 0 1 35 158 Z" fill="var(--m-shade)"/>
+        <ellipse cx="78" cy="192" rx="26" ry="14" fill="var(--m-body)"/>
+        <ellipse cx="146" cy="192" rx="26" ry="14" fill="var(--m-body)"/>
+        <circle cx="74" cy="104" r="10" fill="var(--m-blush)" opacity="0.6"/>
+        <ellipse cx="130" cy="86" rx="29" ry="32" fill="#FFFFFF"/>
+        <circle cx="134" cy="90" r="18" fill="#17302f"/>
+        <circle cx="141" cy="81" r="6" fill="#FFFFFF"/>
+        <path d="M78 120 Q104 142 130 124" fill="none" stroke="#17302f" stroke-width="9" stroke-linecap="round"/>
+        <g transform="rotate(-7 168 176)">
+          <rect x="128" y="139" width="88" height="84" rx="13" fill="#17302f" opacity="0.18"/>
+          <rect x="146" y="126" width="8" height="14" rx="4" fill="#17302f"/>
+          <rect x="182" y="126" width="8" height="14" rx="4" fill="#17302f"/>
+          <rect x="124" y="134" width="88" height="84" rx="13" fill="var(--m-shade)"/>
+          <path d="M124 154 h88 v51 a13 13 0 0 1 -13 13 h-62 a13 13 0 0 1 -13 -13 z" fill="#FFFFFF"/>
+          <text x="168" y="201" text-anchor="middle" font-family="Nunito, Trebuchet MS, sans-serif" font-size="44" font-weight="800" fill="#17302f">17</text>
+        </g>
+      </g>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="board">
+
+<!-- ================================================================ 4/1 · Ahora somos Temppo (todos) -->
+
+<section class="slide dark t-todos" id="somos-temppo-1">
+  <div class="top"><span class="tag">Temppo</span><span class="page">1/5</span></div>
+  <div class="mid">
+  <div style="margin-top:110px">
+    <p style="font-family:var(--display);font-weight:700;font-size:60px;color:rgba(255,255,255,.45);text-decoration:line-through;text-decoration-thickness:6px">Temppo Beauty</p>
+    <p class="h" style="margin-top:24px;font-size:150px">ahora es<br><span class="acc">Temppo.</span></p>
+  </div>
+  <svg style="position:absolute;right:60px;bottom:150px;width:430px;height:430px"><use href="#mascot"/></svg>
+  <p class="lead" style="margin-top:56px;max-width:520px">Un nombre para todos los que trabajan con reservas.</p>
+  </div>
+  <div class="foot"><span class="lockup"><b>temppo</b></span><span class="hint">Deslizá →</span></div>
+</section>
+
+<section class="slide t-todos" id="somos-temppo-2">
+  <div class="top"><span class="tag">Temppo</span><span class="page">2/5</span></div>
+  <div class="mid">
+  <p class="h m" style="margin-top:90px">Porque no somos<br><span class="u">solo belleza.</span></p>
+  <p class="lead" style="margin-top:40px">Empezamos con uñas y pestañas. Hoy nos usan:</p>
+  <div style="margin-top:48px;display:flex;flex-wrap:wrap;gap:18px">
+    <span class="chip">💅 Uñas</span><span class="chip">👁️ Pestañas</span><span class="chip">💈 Barberías</span>
+    <span class="chip">💆 Masajes</span><span class="chip">🩺 Kinesiología</span><span class="chip">✂️ Peluquerías</span>
+    <span class="chip">🧘 Pilates</span><span class="chip">🤸 Funcional</span><span class="chip">🎾 Pádel</span><span class="chip">⚽ Fútbol 5</span>
+  </div>
+  </div>
+  <div class="foot"><span class="lockup"><svg width="64" height="64"><use href="#mascot"/></svg><b>temppo</b></span><span class="hint">→</span></div>
+</section>
+
+<section class="slide t-todos" id="somos-temppo-3">
+  <div class="top"><span class="tag">Temppo</span><span class="page">3/5</span></div>
+  <div class="mid">
+  <p class="h m" style="margin-top:80px">Una marca,<br>tres puertas.</p>
+  <div style="margin-top:56px;display:flex;flex-direction:column;gap:22px">
+    <div class="card t-turnos" style="background:var(--accent);color:#fff;border:0;display:flex;align-items:center;gap:32px;padding:38px 44px">
+      <svg width="110" height="110" style="flex:none"><use href="#mascot"/></svg>
+      <div><p style="font-family:var(--display);font-weight:800;font-size:58px;line-height:1">Turnos</p><p style="font-size:32px;margin-top:10px;opacity:.9">Uñas, barberías, masajes, consultorios</p></div>
+    </div>
+    <div class="card t-clases" style="background:var(--accent);color:#fff;border:0;display:flex;align-items:center;gap:32px;padding:38px 44px">
+      <svg width="110" height="110" style="flex:none"><use href="#mascot"/></svg>
+      <div><p style="font-family:var(--display);font-weight:800;font-size:58px;line-height:1">Clases</p><p style="font-size:32px;margin-top:10px;opacity:.9">Pilates, yoga, funcional, danza</p></div>
+    </div>
+    <div class="card t-canchas" style="background:var(--accent);color:#fff;border:0;display:flex;align-items:center;gap:32px;padding:38px 44px">
+      <svg width="110" height="110" style="flex:none"><use href="#mascot"/></svg>
+      <div><p style="font-family:var(--display);font-weight:800;font-size:58px;line-height:1">Canchas</p><p style="font-size:32px;margin-top:10px;opacity:.9">Pádel, fútbol 5, salones</p></div>
+    </div>
+  </div>
+  </div>
+  <div class="foot"><span class="lockup"><svg width="64" height="64"><use href="#mascot"/></svg><b>temppo</b></span><span class="hint">→</span></div>
+</section>
+
+<section class="slide t-todos" id="somos-temppo-4">
+  <div class="top"><span class="tag">Temppo</span><span class="page">4/5</span></div>
+  <div class="mid">
+  <p class="eyebrow" style="margin-top:90px">¿Ya usás Temppo?</p>
+  <p class="h m" style="margin-top:24px">No tenés que<br><span class="acc">hacer nada.</span></p>
+  <div class="card stack" style="margin-top:64px">
+    <p class="check">Tu link de reservas sigue andando</p>
+    <p class="check">Tu agenda y tus clientes, igual</p>
+    <p class="check">Tus señas y tus recordatorios, igual</p>
+  </div>
+  </div>
+  <div class="foot"><span class="lockup"><svg width="64" height="64"><use href="#mascot"/></svg><b>temppo</b></span><span class="hint">→</span></div>
+</section>
+
+<section class="slide color t-todos" id="somos-temppo-5">
+  <div class="top"><span class="tag">Temppo</span><span class="page">5/5</span></div>
+  <div class="mid">
+  <p class="h" style="margin-top:100px">Tu negocio,<br>reservado solo.</p>
+  <p class="lead" style="margin-top:44px;color:rgba(255,255,255,.9)">Primer mes gratis, sin tarjeta.<br>Te ayudamos a cargar todo.</p>
+  <div style="margin-top:64px"><span class="btn" style="background:#fff;color:var(--accent-deep)">Link en la bio</span></div>
+  <p style="margin-top:34px;font-weight:700;font-size:34px;color:rgba(255,255,255,.85)">o comentá <b style="color:#fff">AGENDA</b> y te lo mandamos 💬</p>
+  <svg style="position:absolute;right:40px;bottom:120px;width:330px;height:330px"><use href="#mascot"/></svg>
+  </div>
+  <div class="foot"><span class="lockup"><b>temppo</b></span></div>
+</section>
+
+<!-- ================================================================ 10/1 · Marzo se llena en enero (clases) -->
+
+<section class="slide dark t-clases" id="marzo-1">
+  <div class="top"><span class="tag">Clases</span><span class="page">1/6</span></div>
+  <div class="mid">
+  <p class="h" style="margin-top:110px;font-size:150px"><span class="acc">Marzo</span><br>se llena<br>en enero.</p>
+  <p class="lead" style="margin-top:48px;max-width:640px">Cuatro pasos para arrancar el año con la grilla completa.</p>
+  <svg style="position:absolute;right:56px;bottom:140px;width:360px;height:360px"><use href="#mascot"/></svg>
+  </div>
+  <div class="foot"><span class="lockup"><b>temppo</b></span><span class="hint">Deslizá →</span></div>
+</section>
+
+<section class="slide t-clases" id="marzo-2">
+  <div class="top"><span class="tag">Clases</span><span class="page">2/6</span></div>
+  <div class="mid">
+  <p class="eyebrow" style="margin-top:80px">Paso 1</p>
+  <p class="h s" style="margin-top:18px">Publicá tu grilla de marzo.</p>
+  <div class="card" style="margin-top:56px;padding:36px">
+    <div style="display:grid;grid-template-columns:130px repeat(4,1fr);gap:16px;font-size:30px;font-weight:700;align-items:center">
+      <span></span><span class="mute">Lun</span><span class="mute">Mar</span><span class="mute">Mié</span><span class="mute">Jue</span>
+      <span class="mute num">08:00</span><span class="badge">Reformer</span><span></span><span class="badge">Reformer</span><span></span>
+      <span class="mute num">18:00</span><span class="badge">Mat</span><span class="badge">Reformer</span><span class="badge">Mat</span><span class="badge">Reformer</span>
+      <span class="mute num">19:00</span><span class="badge">Reformer</span><span class="badge">Yoga</span><span class="badge">Reformer</span><span class="badge">Yoga</span>
+      <span class="mute num">20:00</span><span></span><span class="badge">Funcional</span><span></span><span class="badge">Funcional</span>
+    </div>
+  </div>
+  <p class="lead" style="margin-top:44px">Tus alumnos ven los lugares libres y reservan desde tu link.</p>
+  </div>
+  <div class="foot"><span class="lockup"><svg width="64" height="64"><use href="#mascot"/></svg><b>temppo</b></span><span class="hint">→</span></div>
+</section>
+
+<section class="slide t-clases" id="marzo-3">
+  <div class="top"><span class="tag">Clases</span><span class="page">3/6</span></div>
+  <div class="mid">
+  <p class="eyebrow" style="margin-top:80px">Paso 2</p>
+  <p class="h s" style="margin-top:18px">Vendé packs<br>por adelantado.</p>
+  <div class="card" style="margin-top:56px">
+    <div class="row"><span style="font-family:var(--display);font-weight:800;font-size:54px">Pack 8 clases</span><span class="badge">Vence 31/3</span></div>
+    <p style="margin-top:34px;font-size:36px;font-weight:700">Te quedan <span class="num" style="color:var(--accent)">6 de 8</span></p>
+    <div class="bar" style="margin-top:20px"><i style="width:75%"></i></div>
+    <p class="mute" style="margin-top:26px;font-size:30px">Cada reserva descuenta una clase sola.</p>
+  </div>
+  <p class="lead" style="margin-top:44px">La plata de marzo entra en enero, y cada alumno ve cuántas clases le quedan.</p>
+  </div>
+  <div class="foot"><span class="lockup"><svg width="64" height="64"><use href="#mascot"/></svg><b>temppo</b></span><span class="hint">→</span></div>
+</section>
+
+<section class="slide t-clases" id="marzo-4">
+  <div class="top"><span class="tag">Clases</span><span class="page">4/6</span></div>
+  <div class="mid">
+  <p class="eyebrow" style="margin-top:80px">Paso 3</p>
+  <p class="h s" style="margin-top:18px">Ofrecé una<br>clase de prueba.</p>
+  <div class="card" style="margin-top:56px">
+    <span class="badge">Clase de prueba</span>
+    <p style="margin-top:24px;font-family:var(--display);font-weight:800;font-size:58px;line-height:1.05">Pilates reformer</p>
+    <p class="mute" style="margin-top:14px;font-size:34px">Jueves 5 de marzo · 19:00</p>
+    <div class="btn" style="margin-top:36px;width:100%">Reservar mi lugar</div>
+  </div>
+  <p class="lead" style="margin-top:44px">El que viene a probar ya queda con su lugar reservado.</p>
+  </div>
+  <div class="foot"><span class="lockup"><svg width="64" height="64"><use href="#mascot"/></svg><b>temppo</b></span><span class="hint">→</span></div>
+</section>
+
+<section class="slide t-clases" id="marzo-5">
+  <div class="top"><span class="tag">Clases</span><span class="page">5/6</span></div>
+  <div class="mid">
+  <p class="eyebrow" style="margin-top:80px">Paso 4</p>
+  <p class="h s" style="margin-top:18px">Si se llena,<br>lista de espera.</p>
+  <div class="card" style="margin-top:56px">
+    <div class="row"><span style="font-family:var(--display);font-weight:800;font-size:50px">Reformer · 19:00</span><span class="badge num">12/12</span></div>
+    <div class="bar" style="margin-top:26px"><i style="width:100%"></i></div>
+    <div class="row" style="margin-top:34px;font-size:34px;font-weight:700"><span>Lista de espera</span><span class="num" style="color:var(--accent)">3 personas</span></div>
+    <p class="mute" style="margin-top:18px;font-size:30px">Si alguien cancela, le avisa al primero de la lista.</p>
+  </div>
+  <p class="lead" style="margin-top:44px">Ningún lugar queda vacío y vos no mandás ni un mensaje.</p>
+  </div>
+  <div class="foot"><span class="lockup"><svg width="64" height="64"><use href="#mascot"/></svg><b>temppo</b></span><span class="hint">→</span></div>
+</section>
+
+<section class="slide color t-clases" id="marzo-6">
+  <div class="top"><span class="tag">Clases</span><span class="page">6/6</span></div>
+  <div class="mid">
+  <p class="h" style="margin-top:110px">Abrí tus<br>inscripciones<br>hoy.</p>
+  <p class="lead" style="margin-top:44px;color:rgba(255,255,255,.9)">Primer mes gratis, sin tarjeta.</p>
+  <div style="margin-top:56px"><span class="btn" style="background:#fff;color:var(--accent-deep)">Link en la bio</span></div>
+  <svg style="position:absolute;right:40px;bottom:120px;width:330px;height:330px"><use href="#mascot"/></svg>
+  </div>
+  <div class="foot"><span class="lockup"><b>temppo</b></span></div>
+</section>
+
+<!-- ================================================================ 11/1 · Lo que te cuestan los que no vienen (turnos) -->
+
+<section class="slide dark t-turnos" id="no-vienen-1">
+  <div class="top"><span class="tag">Turnos</span><span class="page">1/5</span></div>
+  <div class="mid">
+  <p class="h" style="margin-top:110px">¿Cuánto te<br>cuestan los que<br><span class="acc">no vienen?</span></p>
+  <p class="lead" style="margin-top:48px">Hacé la cuenta con nosotros.</p>
+  <svg style="position:absolute;right:56px;bottom:140px;width:330px;height:330px"><use href="#mascot"/></svg>
+  </div>
+  <div class="foot"><span class="lockup"><b>temppo</b></span><span class="hint">Deslizá →</span></div>
+</section>
+
+<section class="slide t-turnos" id="no-vienen-2">
+  <div class="top"><span class="tag">Turnos</span><span class="page">2/5</span></div>
+  <div class="mid">
+  <p class="lead" style="margin-top:100px">Si por mes no vienen</p>
+  <p class="h" style="margin-top:20px;font-size:180px;line-height:.95"><span class="num">4 × $900</span></p>
+  <p class="lead" style="margin-top:28px">son</p>
+  <p class="h" style="margin-top:14px;font-size:200px;line-height:.95;color:var(--accent)"><span class="num">$3.600</span></p>
+  <p class="lead" style="margin-top:28px">que no cobraste.</p>
+  </div>
+  <div class="foot"><span class="lockup"><svg width="64" height="64"><use href="#mascot"/></svg><b>temppo</b></span><span class="hint">→</span></div>
+</section>
+
+<section class="slide color t-turnos" id="no-vienen-3">
+  <div class="top"><span class="tag">Turnos</span><span class="page">3/5</span></div>
+  <div class="mid">
+  <p class="lead" style="margin-top:150px;color:rgba(255,255,255,.85)">En un año:</p>
+  <p class="h" style="margin-top:24px;font-size:230px;line-height:.9"><span class="num">$43.200</span></p>
+  <p class="lead" style="margin-top:56px;color:rgba(255,255,255,.85);max-width:760px">Eso es más que el plan de un año entero.</p>
+  </div>
+  <div class="foot"><span class="lockup"><b>temppo</b></span><span class="hint">→</span></div>
+</section>
+
+<section class="slide t-turnos" id="no-vienen-4">
+  <div class="top"><span class="tag">Turnos</span><span class="page">4/5</span></div>
+  <div class="mid">
+  <p class="h m" style="margin-top:90px">Con seña, el que<br>no viene <span class="u">ya te<br>dejó algo.</span></p>
+  <div class="card stack" style="margin-top:64px">
+    <p class="check">Paga la seña al reservar</p>
+    <p class="check">Si cancela tarde o no viene, queda para vos</p>
+    <p class="check">Y el horario se vuelve a ofrecer</p>
+  </div>
+  </div>
+  <div class="foot"><span class="lockup"><svg width="64" height="64"><use href="#mascot"/></svg><b>temppo</b></span><span class="hint">→</span></div>
+</section>
+
+<section class="slide color t-turnos" id="no-vienen-5">
+  <div class="top"><span class="tag">Turnos</span><span class="page">5/5</span></div>
+  <div class="mid">
+  <p class="h" style="margin-top:110px">Hacé tu<br>propia cuenta.</p>
+  <p class="lead" style="margin-top:44px;color:rgba(255,255,255,.9);max-width:720px">Está la calculadora en nuestra página. Primer mes gratis, sin tarjeta.</p>
+  <div style="margin-top:56px"><span class="btn" style="background:#fff;color:var(--accent-deep)">Link en la bio</span></div>
+  <svg style="position:absolute;right:40px;bottom:120px;width:330px;height:330px"><use href="#mascot"/></svg>
+  </div>
+  <div class="foot"><span class="lockup"><b>temppo</b></span></div>
+</section>
+
+<!-- ================================================================ 17/1 · Tu política de cancelación (turnos) -->
+
+<section class="slide dark t-turnos" id="politica-1">
+  <div class="top"><span class="tag">Turnos</span><span class="page">1/4</span></div>
+  <div class="mid">
+  <p class="eyebrow" style="margin-top:110px">📌 Guardala</p>
+  <p class="h" style="margin-top:28px">Tu política de<br>cancelación,<br><span class="acc">para copiar.</span></p>
+  <p class="lead" style="margin-top:48px;max-width:620px">Dos versiones para tu bio, tu WhatsApp o tu página.</p>
+  <svg style="position:absolute;right:56px;bottom:140px;width:300px;height:300px"><use href="#mascot"/></svg>
+  </div>
+  <div class="foot"><span class="lockup"><b>temppo</b></span><span class="hint">Deslizá →</span></div>
+</section>
+
+<section class="slide t-turnos" id="politica-2">
+  <div class="top"><span class="tag">Turnos</span><span class="page">2/4</span></div>
+  <div class="mid">
+  <p class="eyebrow" style="margin-top:90px">Versión 1 · Con devolución</p>
+  <div class="card" style="margin-top:40px;padding:60px 56px">
+    <p class="quote">«Podés cancelar hasta 24&nbsp;h antes y te devolvemos la seña.</p>
+    <p class="quote" style="margin-top:34px">Si cancelás después o no venís, la seña no se devuelve.»</p>
+  </div>
+  <p class="lead" style="margin-top:44px">Cambiá las 24&nbsp;h por las horas que te sirvan.</p>
+  </div>
+  <div class="foot"><span class="lockup"><svg width="64" height="64"><use href="#mascot"/></svg><b>temppo</b></span><span class="hint">→</span></div>
+</section>
+
+<section class="slide t-turnos" id="politica-3">
+  <div class="top"><span class="tag">Turnos</span><span class="page">3/4</span></div>
+  <div class="mid">
+  <p class="eyebrow" style="margin-top:90px">Versión 2 · Con crédito</p>
+  <div class="card" style="margin-top:40px;padding:60px 56px">
+    <p class="quote">«Podés cancelar hasta 24&nbsp;h antes y la seña te queda como crédito para tu próximo turno.</p>
+    <p class="quote" style="margin-top:34px">Si cancelás después o no venís, la seña no se devuelve.»</p>
+  </div>
+  <p class="lead" style="margin-top:44px">Tu cliente no pierde nada y vos no devolvés plata.</p>
+  </div>
+  <div class="foot"><span class="lockup"><svg width="64" height="64"><use href="#mascot"/></svg><b>temppo</b></span><span class="hint">→</span></div>
+</section>
+
+<section class="slide color t-turnos" id="politica-4">
+  <div class="top"><span class="tag">Turnos</span><span class="page">4/4</span></div>
+  <div class="mid">
+  <p class="h m" style="margin-top:110px">La configurás<br>una vez.<br>Se aplica sola.</p>
+  <p class="lead" style="margin-top:44px;color:rgba(255,255,255,.9);max-width:780px">En Temppo elegís las horas de aviso y si la seña se devuelve o queda como crédito.</p>
+  <div style="margin-top:56px"><span class="btn" style="background:#fff;color:var(--accent-deep)">Link en la bio</span></div>
+  <svg style="position:absolute;right:40px;bottom:120px;width:300px;height:300px"><use href="#mascot"/></svg>
+  </div>
+  <div class="foot"><span class="lockup"><b>temppo</b></span></div>
+</section>
+
+<!-- ================================================================ 25/1 · Cuánto sale Temppo (todos, precios de turnos) -->
+
+<section class="slide dark t-todos" id="precios-1">
+  <div class="top"><span class="tag">Turnos · Precios</span><span class="page">1/5</span></div>
+  <div class="mid">
+  <p class="h" style="margin-top:110px;font-size:150px">¿Cuánto<br>sale <span class="acc">Temppo?</span></p>
+  <p class="lead" style="margin-top:48px;max-width:640px">Los planes para negocios con turnos. Seña en todos.</p>
+  <svg style="position:absolute;right:56px;bottom:140px;width:330px;height:330px"><use href="#mascot"/></svg>
+  </div>
+  <div class="foot"><span class="lockup"><b>temppo</b></span><span class="hint">Deslizá →</span></div>
+</section>
+
+<section class="slide t-todos" id="precios-2">
+  <div class="top"><span class="tag">Turnos · Precios</span><span class="page">2/5</span></div>
+  <div class="mid">
+  <p class="eyebrow" style="margin-top:80px">Independiente</p>
+  <p style="margin-top:20px;display:flex;align-items:baseline;gap:22px"><span class="h num" style="font-size:180px">$490</span><span style="font-size:34px;font-weight:700" class="mute">/mes</span></p>
+  <p class="mute num" style="font-size:32px;font-weight:600;margin-top:8px"><s>$790</s> · precio de lanzamiento</p>
+  <div class="card stack" style="margin-top:52px">
+    <p class="check">1 profesional</p>
+    <p class="check">Tu página de reservas</p>
+    <p class="check">Seña al reservar</p>
+    <p class="check">WhatsApp automático en packs de 200</p>
+  </div>
+  </div>
+  <div class="foot"><span class="lockup"><svg width="64" height="64"><use href="#mascot"/></svg><b>temppo</b></span><span class="hint">→</span></div>
+</section>
+
+<section class="slide t-todos" id="precios-3">
+  <div class="top"><span class="tag">Turnos · Precios</span><span class="page">3/5</span></div>
+  <div class="mid">
+  <p class="row" style="margin-top:80px"><span class="eyebrow">Equipo</span><span class="badge">El más elegido</span></p>
+  <p style="margin-top:20px;display:flex;align-items:baseline;gap:22px"><span class="h num" style="font-size:180px;color:var(--accent)">$890</span><span style="font-size:34px;font-weight:700" class="mute">/mes</span></p>
+  <p class="mute num" style="font-size:32px;font-weight:600;margin-top:8px"><s>$1.390</s> · precio de lanzamiento</p>
+  <div class="card stack" style="margin-top:52px">
+    <p class="check">Hasta 4 profesionales</p>
+    <p class="check">500 WhatsApp automáticos por mes</p>
+    <p class="check">Seña al reservar</p>
+    <p class="check">Lo que facturó cada profesional</p>
+  </div>
+  </div>
+  <div class="foot"><span class="lockup"><svg width="64" height="64"><use href="#mascot"/></svg><b>temppo</b></span><span class="hint">→</span></div>
+</section>
+
+<section class="slide t-todos" id="precios-4">
+  <div class="top"><span class="tag">Turnos · Precios</span><span class="page">4/5</span></div>
+  <div class="mid">
+  <p class="eyebrow" style="margin-top:80px">Salón</p>
+  <p style="margin-top:20px;display:flex;align-items:baseline;gap:22px"><span class="h num" style="font-size:180px">$1.590</span><span style="font-size:34px;font-weight:700" class="mute">/mes</span></p>
+  <p class="mute num" style="font-size:32px;font-weight:600;margin-top:8px"><s>$2.490</s> · precio de lanzamiento</p>
+  <div class="card stack" style="margin-top:52px">
+    <p class="check">Profesionales sin límite</p>
+    <p class="check">Varias sucursales</p>
+    <p class="check">800 WhatsApp automáticos por mes</p>
+    <p class="check">Seña al reservar</p>
+  </div>
+  </div>
+  <div class="foot"><span class="lockup"><svg width="64" height="64"><use href="#mascot"/></svg><b>temppo</b></span><span class="hint">→</span></div>
+</section>
+
+<section class="slide color t-todos" id="precios-5">
+  <div class="top"><span class="tag">Turnos · Precios</span><span class="page">5/5</span></div>
+  <div class="mid">
+  <p class="h m" style="margin-top:100px">Precio congelado<br>12 meses.</p>
+  <p class="lead" style="margin-top:40px;color:rgba(255,255,255,.9);max-width:800px">Para los primeros 50 negocios. Y el primer mes es gratis, con el plan Equipo completo y sin tarjeta.</p>
+  <div style="margin-top:52px"><span class="btn" style="background:#fff;color:var(--accent-deep)">Link en la bio</span></div>
+  <p style="margin-top:30px;font-weight:700;font-size:30px;color:rgba(255,255,255,.85)">¿Clases o canchas? Los precios están en el link.</p>
+  <svg style="position:absolute;right:40px;bottom:120px;width:280px;height:280px"><use href="#mascot"/></svg>
+  </div>
+  <div class="foot"><span class="lockup"><b>temppo</b></span></div>
+</section>
+
+<!-- ================================================================ 31/1 · Febrero arranca (todos) -->
+
+<section class="slide dark t-todos" id="febrero">
+  <div class="top"><span class="tag">Temppo</span><span class="page"></span></div>
+  <div class="mid">
+  <p class="eyebrow" style="margin-top:90px">Mañana es febrero</p>
+  <p class="h" style="margin-top:24px">Tu negocio,<br><span class="acc">reservado solo.</span></p>
+  <div style="margin-top:60px;display:flex;gap:18px">
+    <div class="t-turnos" style="flex:1;background:var(--accent);border-radius:40px;padding:40px 34px 46px"><svg width="130" height="130"><use href="#mascot"/></svg><p style="font-family:var(--display);font-weight:800;font-size:50px;margin-top:20px">Turnos</p></div>
+    <div class="t-clases" style="flex:1;background:var(--accent);border-radius:40px;padding:40px 34px 46px"><svg width="130" height="130"><use href="#mascot"/></svg><p style="font-family:var(--display);font-weight:800;font-size:50px;margin-top:20px">Clases</p></div>
+    <div class="t-canchas" style="flex:1;background:var(--accent);border-radius:40px;padding:40px 34px 46px"><svg width="130" height="130"><use href="#mascot"/></svg><p style="font-family:var(--display);font-weight:800;font-size:50px;margin-top:20px">Canchas</p></div>
+  </div>
+  <p class="lead" style="margin-top:52px">Primer mes gratis, sin tarjeta. Link en la bio.</p>
+  </div>
+  <div class="foot"><span class="lockup"><b>temppo</b></span></div>
+</section>
+
+</div>
+</body>
+</html>
