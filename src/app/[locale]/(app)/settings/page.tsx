@@ -19,6 +19,23 @@ import { flagModes, isOn } from "@/lib/flags";
 import { StampCard } from "@/components/app/stamp-card";
 import { rewardLabel } from "@/lib/loyalty";
 import { isMercadoPagoOAuthConfigured } from "@/lib/payments/mercadopago-oauth";
+import { planPrices } from "@/lib/billing";
+import { BEAUTY_PLANS } from "@/lib/brand/pricing";
+
+/*
+  What each product costs from, for «Qué ofrecés». Prices stay separate: a
+  business pays each product's own plan. Turnos at its launch price, as the
+  landing shows it; clases and canchas from the console's price list.
+*/
+async function fromPrices(locale: string) {
+  const classes = (await planPrices()).ESSENTIAL;
+  const money = (cents: number) => formatMoney(cents, "UYU", locale);
+  return {
+    APPOINTMENTS: money(BEAUTY_PLANS[0].launchPriceUyu * 100),
+    CLASSES: money(classes),
+    VENUES: money(classes),
+  };
+}
 
 export default async function SettingsPage({
   params,
@@ -101,7 +118,7 @@ export default async function SettingsPage({
             <CardHeader title={tv("title")} />
             <CardBody className="space-y-4">
               <p className="text-sm text-ink-soft">{tv("intro")}</p>
-              <VerticalsForm main={studio.vertical} offered={studioVerticals(studio)} />
+              <VerticalsForm main={studio.vertical} offered={studioVerticals(studio)} prices={await fromPrices(locale)} />
             </CardBody>
           </Card>
         )}

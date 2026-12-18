@@ -2082,7 +2082,8 @@
     "worksClasses": "Clases",
     "worksBoth": "Turnos y clases",
     "todayOthers": "Hoy en tus otros rubros",
-    "todayNothing": "Nada más por hoy."
+    "todayNothing": "Nada más por hoy.",
+    "billedApart": "Se cobra aparte, con su propio plan: desde {price} al mes."
   },
   "bookDoors": {
     "question": "¿Qué querés reservar?",

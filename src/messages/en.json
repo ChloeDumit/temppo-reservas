@@ -2082,7 +2082,8 @@
     "worksClasses": "Classes",
     "worksBoth": "Appointments and classes",
     "todayOthers": "Today in your other businesses",
-    "todayNothing": "Nothing else today."
+    "todayNothing": "Nothing else today.",
+    "billedApart": "Billed separately, on its own plan: from {price} a month."
   },
   "bookDoors": {
     "question": "What would you like to book?",

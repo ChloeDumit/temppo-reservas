@@ -13,7 +13,7 @@ const ALL: V[] = ["APPOINTMENTS", "CLASSES", "VENUES"];
  * is always on; the others are switched on and off here, and switching one
  * off never deletes anything.
  */
-export function VerticalsForm({ main, offered }: { main: V; offered: V[] }) {
+export function VerticalsForm({ main, offered, prices }: { main: V; offered: V[]; prices: Record<V, string> }) {
   const t = useTranslations("verticals");
   const te = useTranslations("errors");
   const [state, submit] = useActionState<ActionState, FormData>(setVerticalsAction, null);
@@ -40,6 +40,8 @@ export function VerticalsForm({ main, offered }: { main: V; offered: V[] }) {
               <span className="min-w-0">
                 <span className="block text-sm font-medium text-ink">{t(`name${v}`)}</span>
                 <span className="block text-xs text-muted">{v === main ? t("main") : t(`hint${v}`)}</span>
+                {/* Each product keeps its own plan and price. */}
+                {v !== main && <span className="block text-xs text-ink-soft">{t("billedApart", { price: prices[v] })}</span>}
               </span>
             </label>
           </li>
