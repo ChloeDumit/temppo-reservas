@@ -503,3 +503,31 @@ html[data-brand="beauty"] :is(h1, h2, h3, .font-display) {
 .landing.landing :is(h1, h2, h3, .font-display) {
   font-size-adjust: none;
 }
+
+/*
+  Each audience's landing in its colour from the hub's doors: pistachio for
+  clases, green for canchas. Pistachio is too light to carry white text or
+  to be read as text, so on /clases it tints the page and its deeper olive
+  takes the buttons and the words in colour.
+*/
+.landing.clases {
+  --color-accent: #5d7a1e;
+  --color-accent-hover: #4a6217;
+  --color-accent-soft: #eef4dc;
+  --color-blush: #eef2df;
+  --color-sun: #cfe0a0;
+  --mascot-body: #a9c25a;
+  --mascot-shade: #5d7a1e;
+  --mascot-tail: #5d7a1e;
+  --mascot-blush: #f2c9a0;
+}
+.landing.canchas {
+  --color-accent: #2f7f6a;
+  --color-accent-hover: #23624f;
+  --color-accent-soft: #e2f0eb;
+  --color-blush: #e6efe9;
+  --mascot-body: #5fae96;
+  --mascot-shade: #2f7f6a;
+  --mascot-tail: #2f7f6a;
+  --mascot-blush: #f2c9a0;
+}

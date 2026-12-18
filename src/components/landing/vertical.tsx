@@ -57,7 +57,7 @@ export async function VerticalLanding({ kind }: { kind: Kind }) {
   const whatsapp = phone ? whatsappLink(phone, t("whatsappMessage")) : null;
 
   return (
-    <div className="landing min-h-dvh overflow-x-clip">
+    <div className={cn("landing min-h-dvh overflow-x-clip", kind)}>
       <LandingHeader registerHref={register} pricesHref="#precios" />
 
       <main>
