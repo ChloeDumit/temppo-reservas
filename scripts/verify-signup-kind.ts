@@ -27,8 +27,8 @@ function check(label: string, actual: unknown, expected: unknown) {
 const actions = readFileSync("src/app/[locale]/(auth)/actions.ts", "utf8");
 const form = readFileSync("src/app/[locale]/(auth)/register/register-form.tsx", "utf8");
 const page = readFileSync("src/app/[locale]/(auth)/register/page.tsx", "utf8");
-// The multi-rubro landing lives in a component since the rebrand; /clases and /canchas render it.
-const landing = readFileSync("src/components/landing/classic.tsx", "utf8");
+// Since the rebrand each audience has its own landing; /clases and /canchas share this one.
+const landing = readFileSync("src/components/landing/vertical.tsx", "utf8");
 const es = JSON.parse(readFileSync("src/messages/es.json", "utf8"));
 const en = JSON.parse(readFileSync("src/messages/en.json", "utf8"));
 
@@ -50,13 +50,18 @@ check(
   true,
 );
 
-console.log("\nOne landing, every rubro");
+console.log("\nA page per audience, one sign-up");
 
-// She asked for one product with the rubro chosen at sign-up, not a page per
-// rubro — so the landing describes the three and the sign-up decides.
-check("the landing names the three", /kind1Name[\s\S]*kind2Name[\s\S]*kind3Name/.test(landing), true);
-check("and does not send anyone to a second page", landing.includes("/canchas"), false);
-check("the sign-up still accepts a pre-answer", /canchas: "VENUES"/.test(page), true);
+/*
+  The rebrand gave turnos, clases and canchas a landing each, in their own
+  words (approved in docs/rebrand-temppo.md). It is still one product: every
+  landing sends people to the same sign-up, pre-answering the rubro question,
+  which they can still change there and later in Ajustes.
+*/
+check("clases and canchas render the shared landing", ["clases", "canchas"].every((k) =>
+  readFileSync(`src/app/[locale]/(marketing)/${k}/page.tsx`, "utf8").includes(`<VerticalLanding kind="${k}" />`)), true);
+check("which sends them to the one sign-up with the rubro pre-answered", landing.includes("/register?tipo=${kind}"), true);
+check("the sign-up still accepts a pre-answer", /canchas: "VENUES"/.test(page) && /clases: "CLASSES"/.test(page), true);
 
 console.log("\nCopy, in both languages");
 
@@ -93,11 +98,10 @@ check("Estudio", amount("STUDIO"), 199_000);
 check("Red", amount("NETWORK"), 349_000);
 check("none of them is still a placeholder", /placeholder/i.test(plans), false);
 
-const landingSource = readFileSync("src/components/landing/classic.tsx", "utf8");
-check("the page reads them rather than repeating them", landingSource.includes("planPrices()"), true);
+check("the page reads them rather than repeating them", landing.includes("planPrices()"), true);
 check(
-  "and says the limits in each rubro's own unit",
-  ["limitClasses", "limitVenues", "limitAppointments"].every((k) => landingSource.includes(k)),
+  "and says the limits in its audience's own unit",
+  landing.includes('kind === "clases" ? "Classes" : "Venues"') && landing.includes("limit${limitKey}"),
   true,
 );
 
