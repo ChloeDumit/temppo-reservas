@@ -1171,7 +1171,10 @@
     "couponApplied": "Coupon {code}: {percent}% off",
     "couponNewTotal": "Total {amount} (you save {saved})",
     "couponRemove": "Remove",
-    "errCoupon": "That coupon is no longer valid. Remove it or try another."
+    "errCoupon": "That coupon is no longer valid. Remove it or try another.",
+    "pickServiceFirst": "Pick a service",
+    "freeToday": "Free today",
+    "freeTodayHint": "Tap a time to book with whoever is free."
   },
   "manage": {
     "title": "Your appointment",
