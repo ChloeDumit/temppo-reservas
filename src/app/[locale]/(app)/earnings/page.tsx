@@ -71,16 +71,17 @@ export default async function EarningsPage({
 
       <Card className="mb-5">
         <CardBody>
-          <form className="flex flex-wrap items-end gap-3">
-            <div>
+          {/* Side by side even on a phone; the button underneath, full width. */}
+          <form className="grid grid-cols-2 items-end gap-3 sm:flex sm:flex-wrap">
+            <div className="min-w-0">
               <label htmlFor="from" className="mb-1.5 block text-sm font-medium text-ink-soft">{t("from")}</label>
-              <Input id="from" name="from" type="date" defaultValue={fromValue} />
+              <Input id="from" name="from" type="date" defaultValue={fromValue} className="min-w-0 px-2 text-[13px] sm:w-44 sm:px-3 sm:text-sm" />
             </div>
-            <div>
+            <div className="min-w-0">
               <label htmlFor="to" className="mb-1.5 block text-sm font-medium text-ink-soft">{t("to")}</label>
-              <Input id="to" name="to" type="date" defaultValue={toValue} />
+              <Input id="to" name="to" type="date" defaultValue={toValue} className="min-w-0 px-2 text-[13px] sm:w-44 sm:px-3 sm:text-sm" />
             </div>
-            <Button type="submit" variant="secondary">{t("apply")}</Button>
+            <Button type="submit" variant="secondary" className="col-span-2 w-full sm:w-auto">{t("apply")}</Button>
           </form>
         </CardBody>
       </Card>
@@ -107,7 +108,7 @@ export default async function EarningsPage({
                       <p className="truncate font-medium text-ink">{r.name}</p>
                       <p className="text-xs text-muted">{t("appointments", { count: r.appointments })} · {money(r.billedCents)}</p>
                     </div>
-                    {r.isOwner && <span className="max-w-[45%] text-right text-xs text-muted">{t("ownerAll")}</span>}
+                    {r.isOwner && <span className="shrink-0 whitespace-nowrap rounded-full bg-sunken px-2.5 py-1 text-xs font-medium text-ink-soft">{t("ownerAll")}</span>}
                   </div>
                   {!r.isOwner && (
                     <div className="grid grid-cols-2 gap-2 text-sm">
