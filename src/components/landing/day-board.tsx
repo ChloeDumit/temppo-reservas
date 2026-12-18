@@ -35,7 +35,7 @@ export function DayBoard() {
               onClick={() => setKey(r.key)}
               className={cn(
                 "pressable touch-target whitespace-nowrap rounded-full border px-4 text-sm font-semibold",
-                r.key === key ? "border-ink bg-ink text-paper" : "border-line-strong bg-surface/70 text-ink-soft sm:hover:border-ink",
+                r.key === key ? "border-rose bg-rose text-cocoa" : "border-paper/25 text-paper/80 sm:hover:border-paper",
               )}
             >
               {r.label[locale]}
@@ -45,7 +45,7 @@ export function DayBoard() {
       </div>
 
       <div key={key} className="relative mt-6">
-        <div className="fade-enter rounded-[1.75rem] border border-line bg-surface p-4 pb-10 shadow-[0_24px_60px_rgba(36,52,71,0.12)] sm:p-5 sm:pb-10">
+        <div className="fade-enter rounded-[1.75rem] border border-line bg-surface p-4 pb-10 text-ink shadow-[0_24px_60px_rgba(20,6,11,0.35)] sm:p-5 sm:pb-10">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
             <p className="min-w-0 truncate font-display text-lg font-bold">{rubro.business}</p>
             <p className="text-sm font-semibold text-muted">{t("boardToday")}</p>
@@ -110,7 +110,7 @@ export function DayBoard() {
 
         {/* The payment that just landed */}
         {fresh.deposit > 0 && (
-          <div className="bubble-in relative -mt-6 ml-auto mr-3 flex w-fit max-w-[calc(100%-1.5rem)] items-center gap-2.5 rounded-2xl bg-cocoa px-3.5 py-2.5 text-paper shadow-[0_12px_30px_rgba(36,52,71,0.3)] sm:-mr-4">
+          <div className="pay-chip bubble-in relative -mt-6 ml-auto mr-3 flex w-fit max-w-[calc(100%-1.5rem)] items-center gap-2.5 rounded-2xl bg-cocoa px-3.5 py-2.5 text-paper shadow-[0_12px_30px_rgba(36,52,71,0.3)] sm:-mr-4">
             <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-money text-sm">$</span>
             <span className="min-w-0">
               <span className="block truncate text-[13px] font-semibold">{t("boardPaid", { amount: money(fresh.deposit) })}</span>
