@@ -201,5 +201,5 @@ export const CONTENT_PLANS: {
   { id: "temppo-1", brand: "temppo", label: "Reservas · del 11 al 21 de noviembre", items: PLAN_TEMPPO_1 },
   { id: "temppo-2", brand: "temppo", label: "Reservas · del 23 de noviembre al 2 de diciembre", items: PLAN_TEMPPO_2 },
   // The single Temppo account (@temppo.beauty renamed @temppouy): no collaborator, it would invite itself.
-  { id: "enero", brand: "beauty", label: "Temppo · del 18 de diciembre al 17 de enero", items: PLAN_ENERO.map((i) => ({ ...i, collaborators: [] })) },
+  { id: "enero", brand: "beauty", label: "Temppo · del 18 de diciembre al 20 de enero", items: PLAN_ENERO.map((i) => ({ ...i, collaborators: [] })) },
 ];

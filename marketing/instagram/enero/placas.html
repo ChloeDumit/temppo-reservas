@@ -83,6 +83,17 @@
   .check::before { content: ""; flex: none; width: 52px; height: 52px; margin-top: 2px; border-radius: 50%;
                    background: var(--accent) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'><path d='M5 12.5l4.5 4.5L19 7.5'/></svg>") center/30px no-repeat; }
   .quote { font-family: var(--display); font-weight: 700; font-size: 54px; line-height: 1.2; letter-spacing: -.01em; }
+
+  /* phone mock for the page styles */
+  .phone { width: 520px; height: 760px; margin: 0 auto; border-radius: 64px; background: #111; padding: 18px; box-shadow: 0 40px 90px rgba(20,36,35,.25); }
+  .screen { width: 100%; height: 100%; border-radius: 48px; overflow: hidden; background: var(--paper); display: flex; flex-direction: column; }
+  .svc { display: flex; justify-content: space-between; align-items: center; padding: 22px 26px; border-bottom: 2px solid var(--line); font-size: 26px; font-weight: 700; }
+  .svc span:last-child { color: var(--muted); font-weight: 600; }
+  .ph { background: linear-gradient(135deg, var(--soft), color-mix(in oklab, var(--accent) 55%, #fff)); }
+  .pbtn { margin: auto 26px 30px; border-radius: 999px; background: var(--accent); color: #fff; text-align: center; font-weight: 800; font-size: 28px; padding: 22px; }
+  .pchip { display: inline-block; font-size: 20px; font-weight: 700; padding: 8px 16px; border-radius: 999px; background: var(--soft); color: var(--accent-deep); margin: 0 6px 8px 0; }
+  .stylename { font-family: var(--display); font-weight: 800; font-size: 72px; letter-spacing: -.02em; line-height: 1; }
+  .side { display: grid; grid-template-columns: 1fr 520px; gap: 48px; align-items: center; }
 </style>
 </head>
 <body>
@@ -155,7 +166,7 @@
     </div>
     <div class="card t-clases" style="background:var(--accent);color:#fff;border:0;display:flex;align-items:center;gap:32px;padding:38px 44px">
       <svg width="110" height="110" style="flex:none"><use href="#mascot"/></svg>
-      <div><p style="font-family:var(--display);font-weight:800;font-size:58px;line-height:1">Clases</p><p style="font-size:32px;margin-top:10px;opacity:.9">Pilates, yoga, funcional, danza</p></div>
+      <div><p style="font-family:var(--display);font-weight:800;font-size:58px;line-height:1">Clases y cursos</p><p style="font-size:32px;margin-top:10px;opacity:.9">Pilates, yoga, funcional, danza</p></div>
     </div>
     <div class="card t-canchas" style="background:var(--accent);color:#fff;border:0;display:flex;align-items:center;gap:32px;padding:38px 44px">
       <svg width="110" height="110" style="flex:none"><use href="#mascot"/></svg>
@@ -462,7 +473,209 @@
   <div class="foot"><span class="lockup"><b>temppo</b></span></div>
 </section>
 
-<!-- ================================================================ 27/12 · Tu negocio, reservado solo (todos) -->
+
+<!-- ================================================================ 26/12 · Tu página, con tu estilo (todos) -->
+
+<section class="slide dark t-todos" id="estilos-1">
+  <div class="top"><span class="tag">Temppo</span><span class="page">1/6</span></div>
+  <div class="mid">
+  <p class="h" style="font-size:140px">Tu página,<br>con <span class="acc">tu estilo.</span></p>
+  <p class="lead" style="margin-top:48px;max-width:640px">Cuatro estilos para tu página de reservas. Elegí el tuyo.</p>
+  </div>
+  <svg style="position:absolute;right:56px;bottom:140px;width:320px;height:320px"><use href="#mascot"/></svg>
+  <div class="foot"><span class="lockup"><b>temppo</b></span><span class="hint">Deslizá →</span></div>
+</section>
+
+<section class="slide t-todos" id="estilos-2">
+  <div class="top"><span class="tag">Temppo</span><span class="page">2/6</span></div>
+  <div class="mid">
+  <div class="side">
+    <div><p class="eyebrow">Estilo</p><p class="stylename" style="margin-top:18px">Clásico</p><p class="lead" style="margin-top:26px">Simple y directo a reservar.</p></div>
+    <div class="phone"><div class="screen"><div style="padding:44px 26px 20px"><p style="font-family:var(--display);font-weight:800;font-size:40px">Uñas de Lu</p><p class="mute" style="font-size:22px;margin-top:6px">Pocitos · Reservá tu turno</p></div><div class="svc"><span>Kapping</span><span>$900</span></div><div class="svc"><span>Semipermanente</span><span>$750</span></div><div class="svc"><span>Pedicura</span><span>$850</span></div><div class="svc"><span>Esculpidas</span><span>$1.100</span></div><div class="pbtn">Reservar</div></div></div>
+  </div>
+  </div>
+  <div class="foot"><span class="lockup"><svg width="64" height="64"><use href="#mascot"/></svg><b>temppo</b></span><span class="hint">→</span></div>
+</section>
+
+<section class="slide t-todos" id="estilos-3">
+  <div class="top"><span class="tag">Temppo</span><span class="page">3/6</span></div>
+  <div class="mid">
+  <div class="side">
+    <div><p class="eyebrow">Estilo</p><p class="stylename" style="margin-top:18px">Portada</p><p class="lead" style="margin-top:26px">Foto grande del local y tus datos clave.</p></div>
+    <div class="phone"><div class="screen"><div class="ph" style="height:300px;display:flex;align-items:flex-end;padding:24px"><span style="background:#fff;border-radius:999px;padding:8px 16px;font-size:20px;font-weight:700">📍 Pocitos</span></div><div style="padding:26px"><p style="font-family:var(--display);font-weight:800;font-size:40px">Uñas de Lu</p><p class="mute" style="font-size:22px;margin:8px 0 14px">Uñas que duran.</p><span class="pchip">Café de regalo</span><span class="pchip">Seña online</span><span class="pchip">Wi-Fi</span></div><div class="pbtn">Reservar</div></div></div>
+  </div>
+  </div>
+  <div class="foot"><span class="lockup"><svg width="64" height="64"><use href="#mascot"/></svg><b>temppo</b></span><span class="hint">→</span></div>
+</section>
+
+<section class="slide t-todos" id="estilos-4">
+  <div class="top"><span class="tag">Temppo</span><span class="page">4/6</span></div>
+  <div class="mid">
+  <div class="side">
+    <div><p class="eyebrow">Estilo</p><p class="stylename" style="margin-top:18px">Color pleno</p><p class="lead" style="margin-top:26px">Tu color en grande, ideal si no tenés fotos.</p></div>
+    <div class="phone"><div class="screen"><div style="flex:1;background:var(--accent);color:#fff;padding:60px 30px;display:flex;flex-direction:column"><p style="font-size:22px;font-weight:700;opacity:.8">Pocitos</p><p style="font-family:var(--display);font-weight:800;font-size:64px;line-height:1;margin-top:14px">Uñas de Lu</p><p style="font-size:26px;margin-top:18px;opacity:.9">Uñas que duran. Kapping y semi.</p><div style="margin-top:auto;background:#fff;color:var(--accent-deep);border-radius:999px;text-align:center;font-weight:800;font-size:28px;padding:22px">Reservar</div></div></div></div>
+  </div>
+  </div>
+  <div class="foot"><span class="lockup"><svg width="64" height="64"><use href="#mascot"/></svg><b>temppo</b></span><span class="hint">→</span></div>
+</section>
+
+<section class="slide t-todos" id="estilos-5">
+  <div class="top"><span class="tag">Temppo</span><span class="page">5/6</span></div>
+  <div class="mid">
+  <div class="side">
+    <div><p class="eyebrow">Estilo</p><p class="stylename" style="margin-top:18px">Vitrina</p><p class="lead" style="margin-top:26px">Tus trabajos como protagonistas.</p></div>
+    <div class="phone"><div class="screen"><div style="padding:40px 26px 18px"><p style="font-family:var(--display);font-weight:800;font-size:40px">Uñas de Lu</p><p class="mute" style="font-size:22px;margin-top:6px">Nuestros trabajos</p></div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 26px"><div class="ph" style="aspect-ratio:1;border-radius:16px;filter:hue-rotate(0deg)"></div><div class="ph" style="aspect-ratio:1;border-radius:16px;filter:hue-rotate(20deg)"></div><div class="ph" style="aspect-ratio:1;border-radius:16px;filter:hue-rotate(-20deg)"></div><div class="ph" style="aspect-ratio:1;border-radius:16px;filter:hue-rotate(35deg)"></div><div class="ph" style="aspect-ratio:1;border-radius:16px;filter:hue-rotate(-35deg)"></div><div class="ph" style="aspect-ratio:1;border-radius:16px;filter:hue-rotate(10deg)"></div><div class="ph" style="aspect-ratio:1;border-radius:16px;filter:hue-rotate(-10deg)"></div><div class="ph" style="aspect-ratio:1;border-radius:16px;filter:hue-rotate(25deg)"></div><div class="ph" style="aspect-ratio:1;border-radius:16px;filter:hue-rotate(-25deg)"></div></div><div class="pbtn">Reservar</div></div></div>
+  </div>
+  </div>
+  <div class="foot"><span class="lockup"><svg width="64" height="64"><use href="#mascot"/></svg><b>temppo</b></span><span class="hint">→</span></div>
+</section>
+
+<section class="slide color t-todos" id="estilos-6">
+  <div class="top"><span class="tag">Temppo</span><span class="page">6/6</span></div>
+  <div class="mid">
+  <p class="h m">Lo elegís en Ajustes.<br>Se ve apenas guardás.</p>
+  <p class="lead" style="margin-top:40px;color:rgba(255,255,255,.9);max-width:780px">Con tus fotos, tu color, tu letra y una frase de bienvenida. Primer mes gratis, sin tarjeta.</p>
+  <div style="margin-top:52px"><span class="btn" style="background:#fff;color:var(--accent-deep)">Link en la bio</span></div>
+  </div>
+  <svg style="position:absolute;right:40px;bottom:120px;width:280px;height:280px"><use href="#mascot"/></svg>
+  <div class="foot"><span class="lockup"><b>temppo</b></span></div>
+</section>
+
+<!-- ================================================================ 27/12 · El equipo de los martes (canchas y espacios) -->
+
+<section class="slide dark t-canchas" id="fijos-1">
+  <div class="top"><span class="tag">Canchas y espacios</span><span class="page">1/5</span></div>
+  <div class="mid">
+  <p class="h" style="font-size:140px">El equipo<br>de los <span class="acc">martes.</span></p>
+  <p class="lead" style="margin-top:48px;max-width:620px">Juegan todas las semanas. Ya no te tienen que escribir.</p>
+  </div>
+  <svg style="position:absolute;right:56px;bottom:140px;width:320px;height:320px"><use href="#mascot"/></svg>
+  <div class="foot"><span class="lockup"><b>temppo</b></span><span class="hint">Deslizá →</span></div>
+</section>
+
+<section class="slide t-canchas" id="fijos-2">
+  <div class="top"><span class="tag">Canchas y espacios</span><span class="page">2/5</span></div>
+  <div class="mid">
+  <p class="h s">Lo cargás una vez.</p>
+  <div class="card" style="margin-top:56px">
+    <div class="row"><span style="font-family:var(--display);font-weight:800;font-size:54px">Cancha 2</span><span class="badge">Turno fijo</span></div>
+    <p style="margin-top:18px;font-size:38px;font-weight:700">Martes · 21:00 a 22:30</p>
+    <p class="mute" style="margin-top:10px;font-size:32px">Los del martes · Fútbol 5</p>
+    <div class="row" style="margin-top:34px;background:var(--soft);border-radius:28px;padding:24px 30px;font-size:32px;font-weight:700;color:var(--accent-deep)"><span>↻ Repetir todas las semanas</span><span>✓</span></div>
+  </div>
+  <p class="lead" style="margin-top:44px">Desde la agenda. Queda reservado todas las semanas.</p>
+  </div>
+  <div class="foot"><span class="lockup"><svg width="64" height="64"><use href="#mascot"/></svg><b>temppo</b></span><span class="hint">→</span></div>
+</section>
+
+<section class="slide t-canchas" id="fijos-3">
+  <div class="top"><span class="tag">Canchas y espacios</span><span class="page">3/5</span></div>
+  <div class="mid">
+  <p class="h s">Si una semana está ocupada, la saltea.</p>
+  <div class="card stack" style="margin-top:56px">
+    <div class="row" style="font-size:36px;font-weight:700"><span class="num">Mar 6/1</span><span class="badge">Reservada</span></div>
+    <div class="row" style="font-size:36px;font-weight:700"><span class="num">Mar 13/1</span><span class="badge">Reservada</span></div>
+    <div class="row" style="font-size:36px;font-weight:700;color:var(--muted)"><span class="num">Mar 20/1</span><span style="font-size:28px">Ocupada: se saltea</span></div>
+    <div class="row" style="font-size:36px;font-weight:700"><span class="num">Mar 27/1</span><span class="badge">Reservada</span></div>
+  </div>
+  <p class="lead" style="margin-top:44px">¿Dejan de venir? «Cancelar este y los siguientes», y listo.</p>
+  </div>
+  <div class="foot"><span class="lockup"><svg width="64" height="64"><use href="#mascot"/></svg><b>temppo</b></span><span class="hint">→</span></div>
+</section>
+
+<section class="slide t-canchas" id="fijos-4">
+  <div class="top"><span class="tag">Canchas y espacios</span><span class="page">4/5</span></div>
+  <div class="mid">
+  <p class="h s">Y ves cuánto se usa cada cancha.</p>
+  <div class="card stack" style="margin-top:56px">
+    <p class="eyebrow" style="font-size:24px">Ocupación por cancha</p>
+    <div><div class="row" style="font-size:34px;font-weight:700"><span>Cancha 1</span><span class="num">82 %</span></div><div class="bar" style="margin-top:12px"><i style="width:82%"></i></div></div>
+    <div><div class="row" style="font-size:34px;font-weight:700"><span>Cancha 2</span><span class="num">67 %</span></div><div class="bar" style="margin-top:12px"><i style="width:67%"></i></div></div>
+    <div><div class="row" style="font-size:34px;font-weight:700"><span>Cancha 3</span><span class="num">45 %</span></div><div class="bar" style="margin-top:12px"><i style="width:45%"></i></div></div>
+  </div>
+  <p class="lead" style="margin-top:44px">Con los horarios más pedidos y cómo reserva tu gente.</p>
+  </div>
+  <div class="foot"><span class="lockup"><svg width="64" height="64"><use href="#mascot"/></svg><b>temppo</b></span><span class="hint">→</span></div>
+</section>
+
+<section class="slide color t-canchas" id="fijos-5">
+  <div class="top"><span class="tag">Canchas y espacios</span><span class="page">5/5</span></div>
+  <div class="mid">
+  <p class="h">Tus canchas,<br>reservadas<br>solas.</p>
+  <p class="lead" style="margin-top:44px;color:rgba(255,255,255,.9)">Primer mes gratis, sin tarjeta.</p>
+  <div style="margin-top:52px"><span class="btn" style="background:#fff;color:var(--accent-deep)">Link en la bio</span></div>
+  </div>
+  <svg style="position:absolute;right:40px;bottom:120px;width:300px;height:300px"><use href="#mascot"/></svg>
+  <div class="foot"><span class="lockup"><b>temppo</b></span></div>
+</section>
+
+<!-- ================================================================ 28/12 · Cursos y talleres (turnos) -->
+
+<section class="slide dark t-turnos" id="cursos-1">
+  <div class="top"><span class="tag">Turnos · Extra</span><span class="page">1/5</span></div>
+  <div class="mid">
+  <p class="h" style="font-size:140px">¿Das cursos<br>o <span class="acc">talleres?</span></p>
+  <p class="lead" style="margin-top:48px;max-width:620px">Ahora los armás en Temppo, al lado de tus turnos.</p>
+  </div>
+  <svg style="position:absolute;right:56px;bottom:140px;width:320px;height:320px"><use href="#mascot"/></svg>
+  <div class="foot"><span class="lockup"><b>temppo</b></span><span class="hint">Deslizá →</span></div>
+</section>
+
+<section class="slide t-turnos" id="cursos-2">
+  <div class="top"><span class="tag">Turnos · Extra</span><span class="page">2/5</span></div>
+  <div class="mid">
+  <p class="h s">Fechas, cupo<br>y precio.</p>
+  <div class="card" style="margin-top:56px">
+    <span class="badge">Curso</span>
+    <p style="margin-top:22px;font-family:var(--display);font-weight:800;font-size:54px;line-height:1.05">Automaquillaje</p>
+    <p class="mute" style="margin-top:14px;font-size:32px">3 encuentros · sábados 10:00</p>
+    <div class="row" style="margin-top:30px;font-size:34px;font-weight:700"><span>Cupo</span><span class="num">8 lugares</span></div>
+    <div class="row" style="margin-top:14px;font-size:34px;font-weight:700"><span>Precio</span><span class="num">$3.500</span></div>
+  </div>
+  </div>
+  <div class="foot"><span class="lockup"><svg width="64" height="64"><use href="#mascot"/></svg><b>temppo</b></span><span class="hint">→</span></div>
+</section>
+
+<section class="slide t-turnos" id="cursos-3">
+  <div class="top"><span class="tag">Turnos · Extra</span><span class="page">3/5</span></div>
+  <div class="mid">
+  <p class="h s">Se anotan solos<br>y pagan la seña.</p>
+  <div class="card" style="margin-top:56px">
+    <div class="row" style="font-size:36px;font-weight:700"><span>Anotados</span><span class="num" style="color:var(--accent)">6 de 8</span></div>
+    <div class="bar" style="margin-top:20px"><i style="width:75%"></i></div>
+    <div class="btn" style="margin-top:40px;width:100%">Anotarme · seña $1.000</div>
+  </div>
+  <p class="lead" style="margin-top:44px">Desde el mismo link de tus turnos.</p>
+  </div>
+  <div class="foot"><span class="lockup"><svg width="64" height="64"><use href="#mascot"/></svg><b>temppo</b></span><span class="hint">→</span></div>
+</section>
+
+<section class="slide t-turnos" id="cursos-4">
+  <div class="top"><span class="tag">Turnos · Extra</span><span class="page">4/5</span></div>
+  <div class="mid">
+  <p class="h s">Tus turnos no se<br>pisan con el curso.</p>
+  <div class="card stack" style="margin-top:56px">
+    <div class="row" style="font-size:34px;font-weight:700"><span class="num">09:00</span><span>Kapping · Sofi</span></div>
+    <div class="row" style="font-size:34px;font-weight:700;background:var(--soft);color:var(--accent-deep);border-radius:24px;padding:20px 24px;margin-left:-24px;margin-right:-24px"><span class="num">10:00</span><span>Curso: Automaquillaje</span></div>
+    <div class="row" style="font-size:34px;font-weight:700"><span class="num">13:00</span><span>Semi · Vale</span></div>
+  </div>
+  <p class="lead" style="margin-top:44px">Esas horas se bloquean solas en tu agenda.</p>
+  </div>
+  <div class="foot"><span class="lockup"><svg width="64" height="64"><use href="#mascot"/></svg><b>temppo</b></span><span class="hint">→</span></div>
+</section>
+
+<section class="slide color t-turnos" id="cursos-5">
+  <div class="top"><span class="tag">Turnos · Extra</span><span class="page">5/5</span></div>
+  <div class="mid">
+  <p class="h"><span class="num">$250</span><br>por mes.</p>
+  <p class="lead" style="margin-top:40px;color:rgba(255,255,255,.9);max-width:760px">Lo activás desde Ajustes, en cualquier plan de turnos.</p>
+  <div style="margin-top:52px"><span class="btn" style="background:#fff;color:var(--accent-deep)">Link en la bio</span></div>
+  </div>
+  <svg style="position:absolute;right:40px;bottom:120px;width:300px;height:300px"><use href="#mascot"/></svg>
+  <div class="foot"><span class="lockup"><b>temppo</b></span></div>
+</section>
+
+<!-- ================================================================ 30/12 · Tu negocio, reservado solo (todos) -->
 
 <section class="slide dark t-todos" id="reservado-solo">
   <div class="top"><span class="tag">Temppo</span><span class="page"></span></div>
@@ -471,7 +684,7 @@
   <p class="h" style="margin-top:24px">Tu negocio,<br><span class="acc">reservado solo.</span></p>
   <div style="margin-top:60px;display:flex;gap:18px">
     <div class="t-turnos" style="flex:1;background:var(--accent);border-radius:40px;padding:40px 34px 46px"><svg width="130" height="130"><use href="#mascot"/></svg><p style="font-family:var(--display);font-weight:800;font-size:50px;margin-top:20px;line-height:1.05">Turnos</p></div>
-    <div class="t-clases" style="flex:1;background:var(--accent);border-radius:40px;padding:40px 34px 46px"><svg width="130" height="130"><use href="#mascot"/></svg><p style="font-family:var(--display);font-weight:800;font-size:50px;margin-top:20px;line-height:1.05">Clases</p></div>
+    <div class="t-clases" style="flex:1;background:var(--accent);border-radius:40px;padding:40px 34px 46px"><svg width="130" height="130"><use href="#mascot"/></svg><p style="font-family:var(--display);font-weight:800;font-size:50px;margin-top:20px;line-height:1.05">Clases y<br>cursos</p></div>
     <div class="t-canchas" style="flex:1;background:var(--accent);border-radius:40px;padding:40px 34px 46px"><svg width="130" height="130"><use href="#mascot"/></svg><p style="font-family:var(--display);font-weight:800;font-size:44px;margin-top:20px;line-height:1.05">Canchas y<br>espacios</p></div>
   </div>
   <p class="lead" style="margin-top:52px">Primer mes gratis, sin tarjeta. Link en la bio.</p>

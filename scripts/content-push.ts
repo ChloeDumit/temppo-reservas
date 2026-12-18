@@ -72,6 +72,9 @@ const FILES: Record<string, Record<string, string[]>> = {
     "Carrusel · Lo que te cuestan los que no vienen": [1, 2, 3, 4, 5].map((i) => `instagram/enero/no-vienen-${i}.png`),
     "Carrusel · Tu política de cancelación, para copiar": [1, 2, 3, 4].map((i) => `instagram/enero/politica-${i}.png`),
     "Carrusel · Cuánto sale Temppo": [1, 2, 3, 4, 5].map((i) => `instagram/enero/precios-${i}.png`),
+    "Carrusel · Tu página, con tu estilo": [1, 2, 3, 4, 5, 6].map((i) => `instagram/enero/estilos-${i}.png`),
+    "Carrusel · El equipo de los martes": [1, 2, 3, 4, 5].map((i) => `instagram/enero/fijos-${i}.png`),
+    "Carrusel · Cursos y talleres": [1, 2, 3, 4, 5].map((i) => `instagram/enero/cursos-${i}.png`),
     "Post · Tu negocio, reservado solo": ["instagram/enero/reservado-solo.png"],
   },
 
