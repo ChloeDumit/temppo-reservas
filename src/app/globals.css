@@ -39,6 +39,16 @@
   --color-critical-soft: #fae4e1;
 
   /*
+    Supporting colours for the marketing pages (see .landing below). Defined
+    here so Tailwind generates their utilities; the app does not use them.
+  */
+  --color-money: #4a8a72;
+  --color-money-soft: #e6f1ec;
+  --color-sun: #f2d38f;
+  --color-cocoa: #243447;
+  --color-clases: #bd5512;
+
+  /*
     Shadows are warm and wide rather than grey and tight, so cards feel lit
     from above in a warm room instead of stamped onto the page.
   */
@@ -415,4 +425,108 @@ html[data-brand="beauty"] :is(h1, h2, h3, .font-display) {
     );
     background-size: 100% 62%;
   }
+}
+
+/*
+  The rebrand's look, on the marketing pages only (docs/rebrand-temppo.md §5).
+  The app keeps its own palette and type for now. Every landing renders
+  inside .landing, which re-declares the tokens its utilities read.
+  Deliberately outside any @layer so it beats the body's accent-scope.
+*/
+.landing {
+  /*
+    Ink green and paper, with raspberry only where we want a tap: the call to
+    action is the one strong colour on the page, so it stands out. Green for
+    money (señas cobradas), a soft pistachio for highlights.
+  */
+  --color-accent: #b8325e;
+  --color-accent-hover: #94264b;
+  --color-accent-soft: #f8e1e8;
+  --color-accent-ink: #142423;
+
+  --color-paper: #f9f7f1;
+  --color-blush: #f1eee5;
+  --color-sunken: #efece3;
+  --color-surface: #ffffff;
+  --color-ink: #142423;
+  --color-ink-soft: #46534f;
+  --color-muted: #7b8783;
+  --color-line: #e4e1d7;
+  --color-line-strong: #d3cfc2;
+
+  --color-money: #2f7f6a;
+  --color-money-soft: #e2f0eb;
+  --color-sun: #cfe0a0;
+  --color-cocoa: #17302f;
+
+  /* The mascot in the same colours. */
+  --mascot-body: #e2789c;
+  --mascot-shade: #b8325e;
+  --mascot-tail: #b8325e;
+  --mascot-blush: #f9c6d3;
+  --mascot-ink: #17302f;
+
+  --font-display: var(--font-landing-display), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-landing-body), ui-sans-serif, system-ui, sans-serif;
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+.landing :is(h1, h2, h3) {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+/*
+  The turnos landing's hero: the new booking pops into the day board, then
+  the payment card slides up. Animated from hidden (backwards fill), so
+  with motion off they just show.
+*/
+@keyframes row-pop {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes bubble-in {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
+}
+.row-pop {
+  animation: row-pop 420ms var(--ease-spring) 1.4s backwards;
+}
+.bubble-in {
+  animation: bubble-in 520ms var(--ease-expo) 2.2s backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .row-pop, .bubble-in { animation: none; }
+}
+/* The beauty host scales its Garamond headings; the landing's type needs none of it. */
+.landing.landing :is(h1, h2, h3, .font-display) {
+  font-size-adjust: none;
+}
+
+/*
+  Each audience's landing in its colour from the hub's doors: orange for
+  clases (TEMPPO Reservas' own colour), green for canchas.
+*/
+.landing.clases {
+  --color-accent: #bd5512;
+  --color-accent-hover: #9c440c;
+  --color-accent-soft: #fbe7d8;
+  --color-blush: #fcf0e6;
+  --color-sun: #f6c58f;
+  --mascot-body: #f0965a;
+  --mascot-shade: #bd5512;
+  --mascot-tail: #bd5512;
+  --mascot-blush: #f9c6d3;
+}
+.landing.canchas {
+  --color-accent: #2f7f6a;
+  --color-accent-hover: #23624f;
+  --color-accent-soft: #e2f0eb;
+  --color-blush: #e6efe9;
+  --mascot-body: #5fae96;
+  --mascot-shade: #2f7f6a;
+  --mascot-tail: #2f7f6a;
+  --mascot-blush: #f2c9a0;
 }
