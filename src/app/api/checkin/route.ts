@@ -1,5 +1,6 @@
+import { redirectHere } from "@/lib/http";
 import { syncLoyaltyQuietly } from "@/lib/loyalty";
-import { NextRequest, NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth/session";
 import { markAttendance } from "@/lib/booking";
@@ -18,16 +19,12 @@ export async function GET(request: NextRequest) {
   const back = (status: string, name?: string) => {
     const params = new URLSearchParams({ status });
     if (name) params.set("name", name);
-    return NextResponse.redirect(
-      new URL(localePath(locale, `/checkin?${params.toString()}`), request.url),
-    );
+    return redirectHere(localePath(locale, `/checkin?${params.toString()}`));
   };
 
   if (!user) {
     const next = `/api/checkin?token=${token ?? ""}`;
-    return NextResponse.redirect(
-      new URL(localePath(locale, `/login?next=${encodeURIComponent(next)}`), request.url),
-    );
+    return redirectHere(localePath(locale, `/login?next=${encodeURIComponent(next)}`));
   }
   if (!["OWNER", "ADMIN", "INSTRUCTOR"].includes(user.role)) return back("forbidden");
   if (!token) return back("invalid");

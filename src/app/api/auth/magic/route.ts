@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { redirectHere } from "@/lib/http";
+import type { NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { hashToken } from "@/lib/auth/tokens";
 import { createSession } from "@/lib/auth/session";
@@ -15,7 +16,7 @@ export async function GET(request: NextRequest) {
     : routing.defaultLocale;
 
   const fail = () =>
-    NextResponse.redirect(new URL(localePath(locale, "/login?error=magic"), request.url));
+    redirectHere(localePath(locale, "/login?error=magic"));
 
   if (!token) return fail();
 
@@ -52,9 +53,7 @@ export async function GET(request: NextRequest) {
 
   if (accounts.length > 1) {
     const choice = await createStudioChoice(accounts.map((account) => account.id));
-    return NextResponse.redirect(
-      new URL(localePath(locale, `/login/studio?token=${choice}`), request.url),
-    );
+    return redirectHere(localePath(locale, `/login/studio?token=${choice}`));
   }
 
   // The one account left may not be the one the token was anchored to: the
@@ -76,5 +75,5 @@ export async function GET(request: NextRequest) {
   });
 
   const destination = user.role === "STUDENT" ? "/my" : "/dashboard";
-  return NextResponse.redirect(new URL(localePath(locale, destination), request.url));
+  return redirectHere(localePath(locale, destination));
 }
