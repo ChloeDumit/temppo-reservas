@@ -7,6 +7,8 @@ import { assertAdmin } from "@/lib/auth/guards";
 import { recordAudit } from "@/lib/audit";
 import { wallTimeToUtc } from "@/lib/dates";
 import { normalizeCode } from "@/lib/coupon-math";
+import { offersNow } from "@/lib/verticals-server";
+import { NO_TARGET } from "@/lib/coupons";
 
 const PAGE = "/[locale]/(app)/coupons";
 
@@ -45,10 +47,27 @@ export async function createCouponAction(_prev: CouponState, formData: FormData)
 
   // Only ids that are the studio's own.
   const beauty = user.studio.vertical === "APPOINTMENTS";
+  const both = (await offersNow(user.studio, "APPOINTMENTS")) && (await offersNow(user.studio, "CLASSES"));
   const picked = formData.getAll("targets").map(String);
-  const own = beauty
+  const ownServices = beauty || both
     ? (await db.service.findMany({ where: { studioId: user.studioId, id: { in: picked } }, select: { id: true } })).map((s) => s.id)
-    : (await db.classPack.findMany({ where: { studioId: user.studioId, id: { in: picked } }, select: { id: true } })).map((p) => p.id);
+    : [];
+  const ownPacks = !beauty || both
+    ? (await db.classPack.findMany({ where: { studioId: user.studioId, id: { in: picked } }, select: { id: true } })).map((p) => p.id)
+    : [];
+  const own = [...ownServices, ...ownPacks];
+  /*
+    An empty list means "all of them". In a business with both, a coupon for
+    some services only must not open every pack, so the side nobody picked
+    gets NO_TARGET, which matches nothing.
+  */
+  const targetIds = both
+    ? own.length
+      ? { serviceIds: ownServices.length ? ownServices : [NO_TARGET], packIds: ownPacks.length ? ownPacks : [NO_TARGET] }
+      : {}
+    : beauty
+      ? { serviceIds: own }
+      : { packIds: own };
 
   const exists = await db.coupon.findUnique({ where: { studioId_code: { studioId: user.studioId, code } } });
   if (exists) return fail(`Ya tenés un cupón ${code}. Elegí otro código.`);
@@ -58,7 +77,7 @@ export async function createCouponAction(_prev: CouponState, formData: FormData)
       studioId: user.studioId,
       code,
       percentOff: parsed.data.percentOff,
-      ...(beauty ? { serviceIds: own } : { packIds: own }),
+      ...targetIds,
       validFrom,
       validUntil,
     },

@@ -19,6 +19,8 @@ import { GuidedTour } from "@/components/app/guided-tour";
 import { isMercadoPagoOAuthConfigured } from "@/lib/payments/mercadopago-oauth";
 import { LocationSwitcher } from "@/components/app/location-switcher";
 import { locationsFor, currentLocationId } from "@/lib/locations";
+import { isMixedNow } from "@/lib/verticals-server";
+import { studioVerticals } from "@/lib/verticals";
 
 export default async function AppLayout({
   children,
@@ -54,7 +56,9 @@ export default async function AppLayout({
     />
   );
 
-  const { primary, overflow } = splitNav(user.role, studio.vertical);
+  // A business offering more than one product gets its others' sections too.
+  const extra = (await isMixedNow(studio)) ? studioVerticals(studio).slice(1) : [];
+  const { primary, overflow } = splitNav(user.role, studio.vertical, extra);
   const beauty = studio.vertical === "APPOINTMENTS";
   const isStaff = user.role !== "STUDENT";
   const pushKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
@@ -139,7 +143,7 @@ export default async function AppLayout({
 
           <div className="mb-4 hidden px-1 lg:block">{locationSwitcher("w-full")}</div>
 
-          <SidebarNav items={navFor(user.role, studio.vertical)} />
+          <SidebarNav items={navFor(user.role, studio.vertical, extra)} />
 
           <div className="mt-auto space-y-3 pt-4">
             <div className="hidden px-3 lg:block">

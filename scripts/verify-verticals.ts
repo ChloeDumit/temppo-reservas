@@ -114,9 +114,63 @@ async function main() {
   check("flag on: the hour she teaches is not offered", await setUp(MIXED, true), ["09:00", "11:00"]);
   const on = await db.studio.findUniqueOrThrow({ where: { slug: MIXED } });
   check("flag on: offers both", [await offersNow(on, "CLASSES"), await offersNow(on, "VENUES"), await isMixedNow(on)], [true, false, true]);
+  // An appointment already at the hour of her class: the class is flagged, nothing is moved.
+  const { classClashes } = await import("../src/lib/clashes");
+  const pro = await db.user.findFirstOrThrow({ where: { studioId: on.id, role: "INSTRUCTOR" } });
+  const svc0 = await db.service.findFirstOrThrow({ where: { studioId: on.id } });
+  const client0 = await db.user.create({ data: { studioId: on.id, name: "Ana", role: "STUDENT", studentProfile: { create: {} } }, include: { studentProfile: true } });
+  await db.appointment.create({
+    data: {
+      studioId: on.id, staffId: pro.id, clientId: client0.studentProfile!.id, serviceId: svc0.id, serviceName: "Masaje",
+      startsAt: tenAm, endsAt: new Date(tenAm.getTime() + 3_600_000), blockedUntil: new Date(tenAm.getTime() + 3_600_000),
+      priceCents: 100_000, manageTokenHash: `verify-verticals-${Date.now()}`,
+    },
+  });
+  check("flag on: a class at the hour of her appointment is flagged", (await classClashes(on, {})).count, 1);
+  await db.featureFlag.update({ where: { key: "mixed" }, data: { mode: "OFF" } });
+  check("flag off: nothing is flagged", (await classClashes(on, {})).count, 0);
+
+  // The attendance card counts a visit to either side, with the flag on.
+  const { syncLoyalty } = await import("../src/lib/loyalty");
+  const past = new Date(Date.now() - 2 * 86_400_000);
+  await db.loyaltyProgram.create({ data: { studioId: on.id, stampsNeeded: 99, countsFrom: new Date(past.getTime() - 86_400_000) } });
+  await db.appointment.create({
+    data: {
+      studioId: on.id, staffId: pro.id, clientId: client0.studentProfile!.id, serviceId: svc0.id, serviceName: "Masaje", status: "COMPLETED",
+      startsAt: past, endsAt: new Date(past.getTime() + 3_600_000), blockedUntil: new Date(past.getTime() + 3_600_000),
+      priceCents: 100_000, manageTokenHash: `verify-verticals-past-${Date.now()}`,
+    },
+  });
+  const pastClass = await db.classInstance.create({
+    data: { studioId: on.id, name: "Pilates", startsAt: new Date(past.getTime() + 7_200_000), endsAt: new Date(past.getTime() + 10_800_000), capacity: 8 },
+  });
+  await db.booking.create({ data: { studioId: on.id, studentId: client0.studentProfile!.id, classInstanceId: pastClass.id, status: "ATTENDED", checkInToken: `verify-verticals-${Date.now()}` } });
+  await db.featureFlag.update({ where: { key: "mixed" }, data: { mode: "ALL" } });
+  check("flag on: a turno and a clase are two visits", (await syncLoyalty(on.id, client0.studentProfile!.id))?.visits, 2);
+  await db.featureFlag.update({ where: { key: "mixed" }, data: { mode: "OFF" } });
+  check("flag off: only the main product counts", (await syncLoyalty(on.id, client0.studentProfile!.id))?.visits, 1);
+
   await db.featureFlag.update({ where: { key: "mixed" }, data: { mode: "SOME" } });
   await db.studio.update({ where: { id: on.id }, data: { extras: ["mixed"] } });
   check("flag for chosen, chosen: offers both", await offersNow({ ...on, extras: ["mixed"] }, "CLASSES"), true);
+
+  // ------------------------------------------------------------ menu
+  const { navFor } = await import("../src/components/app/nav-items");
+  const hrefs = (items: { href: string }[]) => items.map((i) => i.href);
+  check("one product: the menu is its own, untouched", hrefs(navFor("OWNER", "APPOINTMENTS", [])), hrefs(navFor("OWNER", "APPOINTMENTS")));
+  const mixedNav = navFor("OWNER", "APPOINTMENTS", ["CLASSES"]);
+  check("mixed: shared sections appear once", hrefs(mixedNav).filter((h) => h === "/payments" || h === "/settings").length, 2);
+  check("mixed: the class timetable is under Clases, with a name of its own", mixedNav.find((i) => i.href === "/schedule"), { href: "/schedule", label: "classSchedule", icon: "calendar", group: "CLASSES" });
+  check("mixed: one list of people (Clientes), not Alumnos too", hrefs(mixedNav).includes("/students"), false);
+  check("mixed client: classes and appointments both", hrefs(navFor("STUDENT", "CLASSES", ["APPOINTMENTS"])), ["/my", "/book", "/buy", "/appointments"]);
+
+  // ------------------------------------------------------------ coupons in a business with both
+  const { checkCoupon, NO_TARGET } = await import("../src/lib/coupons");
+  const owner = await db.studio.findUniqueOrThrow({ where: { slug: MIXED } });
+  const svc = await db.service.findFirstOrThrow({ where: { studioId: owner.id } });
+  await db.coupon.create({ data: { studioId: owner.id, code: "SOLOMASAJE", percentOff: 10, serviceIds: [svc.id], packIds: [NO_TARGET] } });
+  check("a coupon for one service works on it", "coupon" in (await checkCoupon(owner.id, "solomasaje", { serviceId: svc.id })), true);
+  check("…and not on a pack", await checkCoupon(owner.id, "solomasaje", { packId: "any-pack" }), { problem: "notForThis" });
 
   await db.featureFlag.deleteMany({ where: { key: "mixed" } });
   if (before) await db.featureFlag.create({ data: before });

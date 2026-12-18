@@ -43,7 +43,8 @@ export function TemplateForm({
   const closeSheet = useSheetClose();
   const [state, submit] = useActionState<ActionState, FormData>(async (prev, formData) => {
     const result = await saveTemplateAction(prev, formData);
-    if (result?.ok) closeSheet();
+    // A clash with appointments stays open, so the warning is read.
+    if (result?.ok && !result.warning) closeSheet();
     return result;
   }, null);
 
@@ -166,6 +167,9 @@ export function TemplateForm({
         </Field>
       </div>
 
+      {state?.warning && (
+        <p className="rounded-md bg-caution-soft px-3 py-2 text-xs text-caution">{state.warning}</p>
+      )}
       <SubmitButton pendingLabel={tc("saving")}>{tc("save")}</SubmitButton>
     </form>
   );

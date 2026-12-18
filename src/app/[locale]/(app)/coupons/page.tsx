@@ -8,6 +8,8 @@ import { PageHeader } from "@/components/ui/page-header";
 import { toggleCouponAction } from "./actions";
 import { CouponForm } from "./coupon-form";
 import { ConfirmDelete } from "./confirm-delete";
+import { offersNow } from "@/lib/verticals-server";
+import { NO_TARGET } from "@/lib/coupons";
 
 /**
  * Discount codes the business hands its clients: typed when booking a
@@ -26,14 +28,20 @@ export default async function CouponsPage({
   const { m } = await searchParams;
   const studio = user.studio;
   const beauty = studio.vertical === "APPOINTMENTS";
-  const what = beauty ? "servicios" : "packs";
+  // A business with turnos and clases: one coupon can be for services, packs or both.
+  const both = (await offersNow(studio, "APPOINTMENTS")) && (await offersNow(studio, "CLASSES"));
+  const what = both ? "servicios y packs" : beauty ? "servicios" : "packs";
 
-  const [coupons, targets] = await Promise.all([
+  const [coupons, services, packs] = await Promise.all([
     db.coupon.findMany({ where: { studioId: studio.id, singleUse: false }, orderBy: { createdAt: "desc" } }),
-    beauty
+    beauty || both
       ? db.service.findMany({ where: { studioId: studio.id, isActive: true }, select: { id: true, name: true }, orderBy: { position: "asc" } })
-      : db.classPack.findMany({ where: { studioId: studio.id, isActive: true }, select: { id: true, name: true }, orderBy: { priceCents: "asc" } }),
+      : [],
+    !beauty || both
+      ? db.classPack.findMany({ where: { studioId: studio.id, isActive: true }, select: { id: true, name: true }, orderBy: { priceCents: "asc" } })
+      : [],
   ]);
+  const targets = [...services, ...packs];
   const codes = coupons.map((c) => c.code);
   const [apptUses, payUses] = await Promise.all([
     db.appointment.groupBy({ by: ["couponCode"], where: { studioId: studio.id, couponCode: { in: codes } }, _count: true }),
@@ -46,13 +54,18 @@ export default async function CouponsPage({
   const day = (d: Date) => formatDate(d, studio.timezone, locale);
   const names = (ids: string[]) =>
     ids.length ? ids.map((id) => targets.find((t) => t.id === id)?.name).filter(Boolean).join(", ") || `${what} que ya no están` : `Todos los ${what}`;
+  // NO_TARGET marks the side a coupon is not for, in a business with both.
+  const couponFor = (c: { serviceIds: string[]; packIds: string[] }) =>
+    both
+      ? names([...c.serviceIds, ...c.packIds].filter((id) => id !== NO_TARGET))
+      : names(beauty ? c.serviceIds : c.packIds);
   const today = dateKeyInZone(now, studio.timezone);
 
   return (
     <>
       <PageHeader
         title="Cupones"
-        description={`Códigos de descuento para tus clientes: los escriben al ${beauty ? "reservar un servicio" : "comprar un pack"}.`}
+        description={`Códigos de descuento para tus clientes: los escriben al ${both ? "reservar un servicio o comprar un pack" : beauty ? "reservar un servicio" : "comprar un pack"}.`}
       />
       {m && <p className="mb-4 rounded-[var(--radius-md)] bg-accent-soft px-4 py-3 text-sm text-accent-ink">{m}</p>}
 
@@ -88,7 +101,7 @@ export default async function CouponsPage({
                           <span className="text-sm font-medium text-accent">−{c.percentOff} %</span>
                           <Badge tone={state.tone}>{state.label}</Badge>
                         </p>
-                        <p className="text-xs text-muted">{names(beauty ? c.serviceIds : c.packIds)}</p>
+                        <p className="text-xs text-muted">{couponFor(c)}</p>
                         <p className="text-xs text-muted">
                           {c.validFrom || c.validUntil
                             ? `${c.validFrom ? `Desde el ${day(c.validFrom)}` : "Desde ya"}${c.validUntil ? ` hasta el ${day(c.validUntil)}` : ", sin fecha de fin"}`

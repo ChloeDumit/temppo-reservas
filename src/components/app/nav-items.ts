@@ -6,6 +6,11 @@ export type NavItem = {
   /** key under the `nav` message namespace */
   label: string;
   icon: string;
+  /**
+    Set on the sections a business with more than one product gets from its
+    other products: listed after its own, under a heading per product.
+  */
+  group?: Vertical;
 };
 
 const STAFF_NAV: NavItem[] = [
@@ -88,13 +93,9 @@ const BEAUTY_CLIENT_NAV: NavItem[] = [{ href: "/appointments", label: "myAppoint
 */
 const HIDDEN = BILLING_UI_ENABLED ? [] : ["/billing"];
 
-export function navFor(role: Role, vertical: Vertical = "CLASSES"): NavItem[] {
+function staffNavFor(role: Role, vertical: Vertical): NavItem[] {
   const beauty = vertical === "APPOINTMENTS";
   const venues = vertical === "VENUES";
-
-  // A club has no client-facing app yet: people book from the public page.
-  if (role === "STUDENT") return beauty ? BEAUTY_CLIENT_NAV : venues ? [] : STUDENT_NAV;
-
   const byVertical = venues ? VENUE_STAFF_NAV : beauty ? BEAUTY_STAFF_NAV : STAFF_NAV;
   const staff = byVertical.filter((i) => !HIDDEN.includes(i.href));
 
@@ -110,6 +111,60 @@ export function navFor(role: Role, vertical: Vertical = "CLASSES"): NavItem[] {
   return staff;
 }
 
+function clientNavFor(vertical: Vertical): NavItem[] {
+  // A club has no client-facing app yet: people book from the public page.
+  return vertical === "APPOINTMENTS" ? BEAUTY_CLIENT_NAV : vertical === "VENUES" ? [] : STUDENT_NAV;
+}
+
+/*
+  The sections every product shares: a business with more than one keeps one
+  home, one place for money, reports, coupons, settings and plan.
+*/
+const SHARED = ["/dashboard", "/payments", "/reports", "/coupons", "/settings", "/billing", "/plan"];
+
+/*
+  Where two products name a section alike ("Agenda" is the class timetable,
+  the appointment book and the court grid), the extra product's one gets a
+  name of its own.
+*/
+const EXTRA_LABEL: Record<string, string> = {
+  "/schedule": "classSchedule",
+  "/rentals": "courtRentals",
+  "/agenda": "appointmentsAgenda",
+};
+
+/**
+ * The menu for a role. `extra` lists the business's other products, when it
+ * offers more than one (and the "mixed" flag is on for it): their sections
+ * follow its own, grouped by product. Left empty, it is exactly the menu of
+ * its one product.
+ */
+export function navFor(role: Role, vertical: Vertical = "CLASSES", extra: Vertical[] = []): NavItem[] {
+  const own = role === "STUDENT" ? clientNavFor(vertical) : staffNavFor(role, vertical);
+  const seen = new Set(own.map((i) => i.href));
+  const more: NavItem[] = [];
+  for (const v of extra) {
+    if (v === vertical) continue;
+    const items = role === "STUDENT" ? clientNavFor(v) : staffNavFor(role, v);
+    for (const item of items) {
+      if (seen.has(item.href) || SHARED.includes(item.href)) continue;
+      // One list of people: Clientes and Alumnos are the same people, so only the main one shows.
+      if ((item.href === "/students" && seen.has("/clients")) || (item.href === "/clients" && seen.has("/students"))) continue;
+      seen.add(item.href);
+      more.push({ ...item, label: EXTRA_LABEL[item.href] ?? item.label, group: role === "STUDENT" ? undefined : v });
+    }
+  }
+  /*
+    With more than one product, the day of all of them in one view comes
+    right after home: who is busy with what, and every court.
+  */
+  if (more.length && role !== "STUDENT") {
+    const home = own.findIndex((i) => i.href === "/dashboard");
+    own.splice(home + 1, 0, { href: "/day", label: "day", icon: "calendar" });
+  }
+  return [...own, ...more];
+}
+
 /**
  * The phone tab bar holds four destinations plus a "More" button. Splitting
  * here — rather than truncating — is what keeps every section reachable by
@@ -117,8 +172,8 @@ export function navFor(role: Role, vertical: Vertical = "CLASSES"): NavItem[] {
  */
 export const TAB_SLOTS = 4;
 
-export function splitNav(role: Role, vertical: Vertical = "CLASSES") {
-  const items = navFor(role, vertical);
+export function splitNav(role: Role, vertical: Vertical = "CLASSES", extra: Vertical[] = []) {
+  const items = navFor(role, vertical, extra);
   return {
     primary: items.slice(0, TAB_SLOTS),
     overflow: items.slice(TAB_SLOTS),

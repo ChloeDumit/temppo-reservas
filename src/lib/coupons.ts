@@ -63,3 +63,9 @@ export async function couponSpent(studioId: string, code: string) {
   ]);
   return appointments + payments > 0;
 }
+
+/**
+ * Stands in a coupon's service or pack list for "none of these", in a business
+ * with both: an empty list would mean "all of them".
+ */
+export const NO_TARGET = "none";
