@@ -3,11 +3,12 @@ import { notFound } from "next/navigation";
 import { redirect } from "@/i18n/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { db } from "@/lib/db";
-import { BusinessAbout } from "@/components/app/business-about";
 import { hasSeo, seoMetadata, seoProfile } from "@/lib/seo/business";
+import { BusinessPage } from "@/components/business-page/business-page";
+import { formatMoney } from "@/lib/money";
+import { waLink } from "@/lib/appointments/whatsapp-text";
 import { ensureInstances } from "@/lib/classes";
 import { addDays, formatDateTime } from "@/lib/dates";
-import { accentVars } from "@/lib/color";
 import { Brand } from "@/components/brand";
 import { LeadForm } from "./lead-form";
 import { offersNow } from "@/lib/verticals-server";
@@ -70,43 +71,58 @@ export default async function TrialPage({
       label: `${formatDateTime(klass.startsAt, studio.timezone, locale)} · ${klass.name}`,
     }));
 
+  const packs = await db.classPack.findMany({
+    where: { studioId: studio.id, isActive: true },
+    orderBy: { priceCents: "asc" },
+    take: 4,
+    select: { name: true, credits: true, isUnlimited: true, priceCents: true },
+  });
+
   return (
-    <div
-      className="accent-scope flex min-h-dvh flex-col"
-      style={accentVars(studio.accentColor)}
+    <BusinessPage
+      studio={studio}
+      vertical="CLASSES"
+      locale={locale}
+      contact={waLink(studio.whatsappNumber, studio.name)}
+      address={null}
+      width="md"
+      offers={packs.map((p) => ({
+        name: p.name,
+        detail: p.isUnlimited ? null : `${p.credits} ${locale === "en" ? (p.credits === 1 ? "class" : "classes") : p.credits === 1 ? "clase" : "clases"}`,
+        price: formatMoney(p.priceCents, studio.currency, locale),
+      }))}
+      flowTitle={{ title: t("title"), subtitle: options.length ? t("subtitle") : t("noClasses") }}
+      footer={
+        <footer className="flex items-center justify-center gap-2 pb-8 text-xs text-muted">
+          {t("poweredBy")} <Brand subdued className="text-xs" />
+        </footer>
+      }
+      classicHeader={
+      <header className="mb-8 text-center">
+        {studio.logoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={studio.logoUrl}
+            alt={studio.name}
+            className="mx-auto mb-3 h-14 object-contain"
+          />
+        ) : null}
+        <p className="text-sm font-medium uppercase tracking-widest text-accent">
+          {studio.name}
+        </p>
+        <h1 className="mt-2 text-3xl">{t("title")}</h1>
+        <p className="mt-2 text-sm text-muted">{t("subtitle")}</p>
+        {options.length === 0 && (
+          <p className="mt-3 text-sm text-muted">{t("noClasses")}</p>
+        )}
+      </header>
+      }
     >
-      <main className="mx-auto w-full max-w-md flex-1 px-5 py-10">
-        <header className="mb-8 text-center">
-          {studio.logoUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={studio.logoUrl}
-              alt={studio.name}
-              className="mx-auto mb-3 h-14 object-contain"
-            />
-          ) : null}
-          <p className="text-sm font-medium uppercase tracking-widest text-accent">
-            {studio.name}
-          </p>
-          <h1 className="mt-2 text-3xl">{t("title")}</h1>
-          <p className="mt-2 text-sm text-muted">{t("subtitle")}</p>
-          {options.length === 0 && (
-            <p className="mt-3 text-sm text-muted">{t("noClasses")}</p>
-          )}
-        </header>
-
-        <LeadForm
-          slug={studio.slug}
-          classes={options}
-          source={query.utm_source ?? query.source}
-        />
-      </main>
-
-      {(await hasSeo(studio)) && <BusinessAbout profile={await seoProfile(studio)} locale={locale} />}
-
-      <footer className="flex items-center justify-center gap-2 pb-8 text-xs text-muted">
-        {t("poweredBy")} <Brand subdued className="text-xs" />
-      </footer>
-    </div>
+      <LeadForm
+        slug={studio.slug}
+        classes={options}
+        source={query.utm_source ?? query.source}
+      />
+    </BusinessPage>
   );
 }

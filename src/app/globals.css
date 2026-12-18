@@ -150,6 +150,13 @@
 
 @layer utilities {
   /* Studios override the accent; every accent utility reads through it. */
+  /* A business page's chosen heading font (Ajustes, Tu página). */
+  .page-font h1,
+  .page-font h2,
+  .page-font h3 {
+    font-family: var(--page-heading);
+  }
+
   .accent-scope {
     --color-accent: var(--studio-accent, #b8325e);
     --color-accent-hover: var(--studio-accent-hover, #94264b);

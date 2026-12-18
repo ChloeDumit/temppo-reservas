@@ -53,3 +53,18 @@ export async function storeStaffPhoto(userId: string, photo: { data: Uint8Array<
 export async function deleteStaffPhoto(userId: string) {
   await db.staffPhoto.deleteMany({ where: { userId } });
 }
+
+/** Pictures for the public page's cover and gallery. The browser shrinks them first. */
+export async function storePageImage(
+  studioId: string,
+  kind: "COVER" | "GALLERY",
+  image: { data: Uint8Array<ArrayBuffer>; mimeType: string },
+  position: number,
+) {
+  const row = await db.studioImage.create({ data: { studioId, kind, position, data: image.data, mimeType: image.mimeType } });
+  return row.id;
+}
+
+export function pageImageUrl(id: string) {
+  return `/api/page-image/${id}`;
+}

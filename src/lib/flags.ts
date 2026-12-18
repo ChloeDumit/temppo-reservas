@@ -25,6 +25,12 @@ export const FLAGS = {
     default: "OFF",
     requestable: false,
   },
+  page_styles: {
+    label: "Estilos de la página",
+    description: "Cada negocio elige estilo, letra, fotos y secciones de su página pública. Sin elegir nada, queda como siempre.",
+    default: "ALL",
+    requestable: false,
+  },
   loyalty: {
     label: "Tarjeta de asistencias",
     description: "Sellos por visita y premio, con la regla en Ajustes.",
