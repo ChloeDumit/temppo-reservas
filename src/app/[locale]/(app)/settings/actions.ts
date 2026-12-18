@@ -17,7 +17,8 @@ import { FLAGS, isFlagKey, isOn } from "@/lib/flags";
 import { disconnectMercadoPago } from "@/lib/payments/mercadopago-oauth";
 import { brandByKey } from "@/lib/brand/registry";
 import { appUrlFor } from "@/lib/brand/url";
-import { deleteLogo, readLogo, storeLogo } from "@/lib/logo/store";
+import { deleteLogo, readLogo, storeLogo, storePageImage } from "@/lib/logo/store";
+import { CHIPS_MAX, GALLERY_MAX, PAGE_FONTS, PAGE_STYLES, sectionsAvailable } from "@/lib/page-style";
 import { beautyPlan } from "@/lib/billing/beauty";
 
 export type ActionState = {
@@ -584,4 +585,100 @@ export async function requestExtraAction(_prev: ActionState, formData: FormData)
     metadata: { extra },
   });
   return { ok: true };
+}
+
+/*
+  "Tu página": the look of the public page. Behind the "page_styles" flag.
+*/
+const pageSchema = z.object({
+  pageStyle: z.enum(PAGE_STYLES),
+  pageFont: z.enum(PAGE_FONTS),
+  pageTagline: z.string().trim().max(120).optional(),
+  pageNotice: z.string().trim().max(100).optional(),
+  pageQuote: z.string().trim().max(200).optional(),
+  pageQuoteBy: z.string().trim().max(40).optional(),
+  instagram: z
+    .string()
+    .trim()
+    .max(60)
+    .transform((v) => v.replace(/^https?:\/\/(www\.)?instagram\.com\//i, "").replace(/^@/, "").replace(/\/.*$/, ""))
+    .refine((v) => v === "" || /^[A-Za-z0-9._]{1,30}$/.test(v), "instagram")
+    .optional(),
+});
+
+async function assertPageAdmin() {
+  const user = await assertAdmin();
+  if (!(await isOn(user.studio, "page_styles"))) throw new Error("FORBIDDEN");
+  return user;
+}
+
+export async function updatePageAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const user = await assertPageAdmin();
+  const parsed = pageSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: parsed.error.issues.some((i) => i.path[0] === "instagram") ? "instagram" : "generic" };
+  const v = parsed.data;
+  const chips = formData
+    .getAll("chip")
+    .map((c) => String(c).trim().slice(0, 28))
+    .filter(Boolean)
+    .slice(0, CHIPS_MAX);
+  // In the order she left them; only the ones this kind of business has.
+  const allowed = sectionsAvailable(user.studio.vertical) as string[];
+  const sections = [...new Set(formData.getAll("section").map(String))].filter((k) => allowed.includes(k));
+
+  await db.studio.update({
+    where: { id: user.studioId },
+    data: {
+      pageStyle: v.pageStyle,
+      pageFont: v.pageFont,
+      pageTagline: v.pageTagline || null,
+      pageNotice: v.pageNotice || null,
+      pageQuote: v.pageQuote || null,
+      pageQuoteBy: v.pageQuoteBy || null,
+      pageChips: chips,
+      // None ticked is a choice too: keep one key no section uses, so the style's default doesn't come back.
+      pageSections: sections.length ? sections : ["none"],
+      ...(v.instagram !== undefined ? { instagram: v.instagram || null } : {}),
+    },
+  });
+  await recordAudit({
+    studioId: user.studioId,
+    actorId: user.id,
+    actorLabel: user.name,
+    action: "studio.update_page",
+    entityType: "Studio",
+    entityId: user.studioId,
+    metadata: { style: v.pageStyle, font: v.pageFont, sections },
+  });
+  revalidateSettings();
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+/** A cover (replacing the one there) or one more gallery picture. */
+export async function addPageImageAction(formData: FormData): Promise<{ error?: string; id?: string }> {
+  const user = await assertPageAdmin();
+  const kind = formData.get("kind") === "COVER" ? "COVER" : "GALLERY";
+  const image = await readLogo(formData.get("image"));
+  if (!image) return { error: "photoInvalid" };
+  if (image === "tooBig") return { error: "photoTooBig" };
+  if (image === "invalid") return { error: "photoInvalid" };
+
+  if (kind === "GALLERY") {
+    const count = await db.studioImage.count({ where: { studioId: user.studioId, kind } });
+    if (count >= GALLERY_MAX) return { error: "galleryFull" };
+  }
+  const last = await db.studioImage.findFirst({ where: { studioId: user.studioId, kind }, orderBy: { position: "desc" } });
+  const id = await storePageImage(user.studioId, kind, image, (last?.position ?? -1) + 1);
+  if (kind === "COVER") await db.studioImage.deleteMany({ where: { studioId: user.studioId, kind, id: { not: id } } });
+  revalidateSettings();
+  revalidatePath("/", "layout");
+  return { id };
+}
+
+export async function removePageImageAction(formData: FormData): Promise<void> {
+  const user = await assertPageAdmin();
+  await db.studioImage.deleteMany({ where: { id: String(formData.get("id") ?? ""), studioId: user.studioId } });
+  revalidateSettings();
+  revalidatePath("/", "layout");
 }

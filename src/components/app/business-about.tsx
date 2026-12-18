@@ -7,7 +7,18 @@ import { Icon } from "./icon";
  * where, when, and their Instagram, in plain sight, plus the same facts as
  * schema.org data for search engines.
  */
-export async function BusinessAbout({ profile, locale }: { profile: SeoProfile; locale: string }) {
+export async function BusinessAbout({
+  profile,
+  locale,
+  jsonLd = true,
+  className,
+}: {
+  profile: SeoProfile;
+  locale: string;
+  /** The schema.org data goes only with the Google extra. */
+  jsonLd?: boolean;
+  className?: string;
+}) {
   const t = await getTranslations("seoPage");
   const { studio } = profile;
   const hours = hoursLines(profile, locale);
@@ -17,8 +28,8 @@ export async function BusinessAbout({ profile, locale }: { profile: SeoProfile; 
     : null;
 
   return (
-    <section className="mx-auto w-full max-w-xl px-4 pb-10">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: json }} />
+    <section className={className ?? "mx-auto w-full max-w-xl px-4 pb-10"}>
+      {jsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: json }} />}
       <div className="rounded-[var(--radius-lg)] border border-line bg-surface p-5 shadow-[var(--shadow-soft)]">
         <h2 className="font-display text-xl font-extrabold tracking-tight text-ink">{t("about", { name: studio.name })}</h2>
         {studio.about && <p className="mt-2 whitespace-pre-line text-[15px] leading-relaxed text-ink-soft">{studio.about}</p>}

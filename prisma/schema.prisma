@@ -180,6 +180,21 @@ model Studio {
   /// feature's flag is in SOME mode (see FeatureFlag). E.g. "seo".
   extras            String[] @default([])
 
+  /// Public page look: CLASSIC (as it always was), COVER, BOLD or SHOWCASE.
+  pageStyle    String   @default("CLASSIC")
+  /// Headings: MODERN, ELEGANT or SOFT.
+  pageFont     String   @default("MODERN")
+  pageTagline  String?
+  /// A highlighted notice at the top ("Diciembre: 15% en kapping").
+  pageNotice   String?
+  /// Up to four short facts shown as chips ("Café de regalo").
+  pageChips    String[] @default([])
+  pageQuote    String?
+  pageQuoteBy  String?
+  /// The sections shown, in order. Empty: the style's own default.
+  pageSections String[] @default([])
+  pageImages   StudioImage[]
+
   /// The Google page (extra "seo"): a few lines about the business, where it
   /// is ("Pocitos, Montevideo") and its Instagram, shown on its public page
   /// and read by search engines.
@@ -1303,6 +1318,20 @@ model StaffPhoto {
   data      Bytes
   mimeType  String
   updatedAt DateTime @updatedAt
+}
+
+/// Pictures for the public page: one COVER and up to nine GALLERY shots.
+model StudioImage {
+  id        String   @id @default(cuid())
+  studioId  String
+  studio    Studio   @relation(fields: [studioId], references: [id], onDelete: Cascade)
+  kind      String
+  position  Int      @default(0)
+  data      Bytes
+  mimeType  String
+  createdAt DateTime @default(now())
+
+  @@index([studioId, kind, position])
 }
 
 model StudioLogo {
