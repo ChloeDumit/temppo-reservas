@@ -4,9 +4,11 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { instructorPayroll, toCsv } from "@/lib/reports";
 import { recordAudit } from "@/lib/audit";
 
-const KINDS = ["payments", "transactions", "bookings", "payroll", "students", "appointments", "clients", "audit"] as const;
+const KINDS = ["payments", "transactions", "bookings", "payroll", "students", "appointments", "clients", "rentals", "audit"] as const;
 /** What an appointment business can export; class exports would be empty for it. */
 const APPOINTMENT_KINDS: string[] = ["payments", "transactions", "appointments", "clients", "audit"];
+/** What a club can export: its money and its bookings. */
+const VENUE_KINDS: string[] = ["payments", "transactions", "rentals", "audit"];
 type Kind = (typeof KINDS)[number];
 
 function parseRange(request: NextRequest) {
@@ -37,6 +39,13 @@ export async function GET(
   }
 
   if (user.studio.vertical === "APPOINTMENTS" && !APPOINTMENT_KINDS.includes(kind)) {
+    return NextResponse.json({ error: "unknown export" }, { status: 404 });
+  }
+  if (user.studio.vertical === "VENUES" && !VENUE_KINDS.includes(kind)) {
+    return NextResponse.json({ error: "unknown export" }, { status: 404 });
+  }
+  // Rentals belong to clubs only.
+  if (kind === "rentals" && user.studio.vertical !== "VENUES") {
     return NextResponse.json({ error: "unknown export" }, { status: 404 });
   }
 
@@ -166,6 +175,27 @@ export async function GET(
         (row.depositCents / 100).toFixed(2),
         row.depositStatus,
         (row.payments.reduce((sum, p) => sum + p.amountCents, 0) / 100).toFixed(2),
+      ]),
+    );
+  } else if (kind === "rentals") {
+    const rows = await db.rental.findMany({
+      where: { studioId, startsAt: { gte: range.from, lt: range.to } },
+      orderBy: { startsAt: "asc" },
+    });
+    csv = toCsv(
+      ["date", "end", "space", "contact", "phone", "status", "source", "standing", "price", "deposit", "deposit_status"],
+      rows.map((row) => [
+        iso(row.startsAt),
+        iso(row.endsAt),
+        row.spaceName,
+        row.contactName,
+        row.contactPhone ?? "",
+        row.status,
+        row.source,
+        row.seriesId ? "yes" : "no",
+        (row.priceCents / 100).toFixed(2),
+        (row.depositCents / 100).toFixed(2),
+        row.depositStatus,
       ]),
     );
   } else if (kind === "clients") {

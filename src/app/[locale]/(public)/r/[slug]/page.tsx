@@ -126,6 +126,10 @@ export default async function RentPage({
     payToHold: t.raw("payToHold"),
     payNow: t("payNow"),
     manageLink: t("manageLink"),
+    email: t("email"),
+    emailHint: t("emailHint"),
+    saveLink: t("saveLink"),
+    savedText: t("savedText", { studio: studio.name }),
   };
 
   // One line per kind of space, from its cheapest hour.

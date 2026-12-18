@@ -712,7 +712,26 @@
     "completedAppointments": "Appointments done",
     "noShowAppointments": "No-shows",
     "exportAppointments": "Appointments",
-    "exportClients": "Clients"
+    "exportClients": "Clients",
+    "subtitleVenues": "How full it was, what it brought in and when people book most.",
+    "occupancy": "Occupancy",
+    "rentalsHeld": "Bookings",
+    "occupancyBySpace": "{noun, select, space {Occupancy by space} other {Occupancy by court}}",
+    "occupancyHint": "Booked hours over open hours in the period.",
+    "occupancyEmpty": "{noun, select, space {You haven't added any spaces yet.} other {You haven't added any courts yet.}}",
+    "bookingsCount": "{count, plural, one {# booking} other {# bookings}}",
+    "space": "{noun, select, space {Space} other {Court}}",
+    "hoursBooked": "Hours",
+    "income": "Income",
+    "total": "Total",
+    "howTheyBook": "How they book",
+    "bookedOnline": "Online",
+    "bookedCounter": "At the counter",
+    "bookedStanding": "Standing bookings",
+    "cancelledRentals": "Cancelled",
+    "busiestHours": "Busiest hours",
+    "busiestHoursHint": "Bookings by the hour they start.",
+    "exportRentals": "Bookings"
   },
   "availability": {
     "title": "Standing spots",
@@ -1638,7 +1657,11 @@
     "summaryTotal": "Total",
     "depositWarning": "{noun, select, space {This place asks for a deposit to confirm.} other {This club asks for a deposit to confirm.}} After booking we show you how much and how to pay it.",
     "holdAndPay": "Book and pay the deposit",
-    "phoneHint": "We use it to reach you if anything changes."
+    "phoneHint": "We use it to reach you if anything changes.",
+    "email": "Your email (optional)",
+    "emailHint": "We'll send you the booking and the link to see or cancel it.",
+    "saveLink": "Save the link on WhatsApp",
+    "savedText": "My booking at {studio}:"
   },
   "rentals": {
     "title": "Agenda",
@@ -1674,7 +1697,17 @@
     "wasNoShow": "Marked as a no show.",
     "awaitingPayment": "Waiting on the deposit.",
     "sourceOnline": "Booked online",
-    "sourceCounter": "Taken at the counter"
+    "sourceCounter": "Taken at the counter",
+    "standing": "Standing booking",
+    "endSeries": "Cancel this and the following",
+    "remindWa": "Remind on WhatsApp",
+    "repeat": "Standing booking: repeat every week",
+    "repeatHint": "We book the same day and time every week, always 8 weeks ahead.",
+    "until": "Until (optional)",
+    "seriesBooked": "Standing booking created: {count} weeks booked.",
+    "seriesSkipped": "These dates were already taken and were left out:",
+    "depositPaid": "{amount} deposit paid",
+    "depositPending": "{amount} deposit pending"
   },
   "spaces": {
     "title": "{noun, select, space {Spaces} other {Courts}}",

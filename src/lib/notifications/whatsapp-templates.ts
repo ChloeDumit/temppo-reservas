@@ -22,7 +22,11 @@ export type WhatsAppTemplateKey =
   | "appointment_moved"
   | "appointment_cancelled"
   | "appointment_expired"
-  | "appointment_deposit_late";
+  | "appointment_deposit_late"
+  | "rental_booked"
+  | "rental_held"
+  | "rental_confirmed"
+  | "rental_reminder";
 
 export type WhatsAppTemplate = {
   /**
@@ -111,6 +115,43 @@ export const WHATSAPP_TEMPLATES: Record<WhatsAppTemplateKey, WhatsAppTemplate> =
     body: {
       es: "Hola {{1}}, tu seña de {{2}} para {{3}} ({{4}}) llegó después de que se liberó el horario, y lo reservó otra persona 😕\n\n{{5}} se va a comunicar con vos para darte otro horario o devolverte la plata 💬",
       en: "Hi {{1}}, your deposit of {{2}} for {{3}} ({{4}}) arrived after the slot was released, and someone else booked it 😕\n\n{{5}} will get in touch to give you another time or return your money 💬",
+    },
+  },
+  /*
+    Courts and halls. Same rules as above: Utility, fixed words at both ends,
+    no offer. {{2}} is the space ("Cancha 1", "Salón"), so one wording works
+    for a padel club and a party venue alike.
+  */
+  rental_booked: {
+    params: ["first name", "space", "club", "day and time", "manage link"],
+    label: { es: "Al reservar una cancha", en: "When a court is booked" },
+    body: {
+      es: "¡Hola {{1}}! ✅ Tu reserva de {{2}} en {{3}} quedó confirmada.\n\n📅 {{4}}\n\nSi necesitás cancelarla, entrá a {{5}} cuando quieras.",
+      en: "Hi {{1}}! ✅ Your booking of {{2}} at {{3}} is confirmed.\n\n📅 {{4}}\n\nIf you need to cancel it, go to {{5}} any time.",
+    },
+  },
+  rental_held: {
+    params: ["first name", "space", "club", "day and time", "manage link"],
+    label: { es: "Al reservar una cancha con seña pendiente", en: "When a court is booked and the deposit is pending" },
+    body: {
+      es: "Hola {{1}}, tu reserva de {{2}} en {{3}} para el {{4}} está pendiente de seña ⏳\n\nSe confirma cuando recibamos la seña. En {{5}} tenés el detalle y los datos para pagarla.",
+      en: "Hi {{1}}, your booking of {{2}} at {{3}} on {{4}} is pending its deposit ⏳\n\nIt is confirmed once the deposit is received. At {{5}} you'll find the details and how to pay it.",
+    },
+  },
+  rental_confirmed: {
+    params: ["first name", "deposit", "space", "club", "day and time"],
+    label: { es: "Cuando llega la seña de una cancha", en: "When a court's deposit arrives" },
+    body: {
+      es: "¡Hola {{1}}! Recibimos tu seña de {{2}}.\n\n✅ Tu reserva de {{3}} en {{4}} quedó confirmada para el {{5}}.\n\n¡Nos vemos!",
+      en: "Hi {{1}}! We received your deposit of {{2}}.\n\n✅ Your booking of {{3}} at {{4}} is confirmed for {{5}}.\n\nSee you then!",
+    },
+  },
+  rental_reminder: {
+    params: ["first name", "space", "club", "day and time", "club contact"],
+    label: { es: "Recordatorio antes de la cancha", en: "Reminder before the court" },
+    body: {
+      es: "Hola {{1}} 👋 Te recordamos tu reserva de {{2}} en {{3}}:\n\n📅 {{4}}\n\nSi no podés ir, avisale al club en {{5}}. ¡Nos vemos!",
+      en: "Hi {{1}} 👋 A reminder of your booking of {{2}} at {{3}}:\n\n📅 {{4}}\n\nIf you can't make it, let the club know at {{5}}. See you then!",
     },
   },
 };

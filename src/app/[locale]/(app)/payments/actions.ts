@@ -10,6 +10,7 @@ import { notifyPreferred } from "@/lib/notifications";
 import { approveDepositByStaff } from "@/lib/appointments/payments";
 import { afterDepositSettled } from "@/lib/appointments/notify";
 import { approveRentalTransfer } from "@/lib/venues/payments";
+import { afterRentalSettled } from "@/lib/venues/notify";
 
 export type ActionState = { error?: string; ok?: boolean } | null;
 
@@ -44,7 +45,8 @@ export async function approvePaymentAction(formData: FormData) {
 
   // A court's seña: confirming it confirms the booking and books the income.
   if (payment.rentalId) {
-    await approveRentalTransfer(payment.id, user.id);
+    const outcome = await approveRentalTransfer(payment.id, user.id);
+    await afterRentalSettled(payment.rentalId, outcome).catch((error) => console.error("[payments] rental notify failed", error));
     revalidateMoney();
     revalidatePath("/[locale]/(app)/rentals", "page");
     return;

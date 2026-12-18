@@ -712,7 +712,26 @@
     "completedAppointments": "Turnos realizados",
     "noShowAppointments": "No vinieron",
     "exportAppointments": "Turnos",
-    "exportClients": "Clientes"
+    "exportClients": "Clientes",
+    "subtitleVenues": "Qué tan lleno estuvo, cuánto dejó y en qué horarios se reserva más.",
+    "occupancy": "Ocupación",
+    "rentalsHeld": "Reservas",
+    "occupancyBySpace": "{noun, select, space {Ocupación por espacio} other {Ocupación por cancha}}",
+    "occupancyHint": "Horas reservadas sobre las horas abiertas del período.",
+    "occupancyEmpty": "{noun, select, space {Todavía no cargaste espacios.} other {Todavía no cargaste canchas.}}",
+    "bookingsCount": "{count, plural, one {# reserva} other {# reservas}}",
+    "space": "{noun, select, space {Espacio} other {Cancha}}",
+    "hoursBooked": "Horas",
+    "income": "Ingresos",
+    "total": "Total",
+    "howTheyBook": "Cómo reservan",
+    "bookedOnline": "Por la web",
+    "bookedCounter": "En el mostrador",
+    "bookedStanding": "Turnos fijos",
+    "cancelledRentals": "Canceladas",
+    "busiestHours": "Horarios más pedidos",
+    "busiestHoursHint": "Reservas según la hora en que empiezan.",
+    "exportRentals": "Reservas"
   },
   "availability": {
     "title": "Cupos fijos",
@@ -1638,7 +1657,11 @@
     "summaryTotal": "Total",
     "depositWarning": "{noun, select, space {Este lugar pide una seña para confirmar.} other {Este club pide una seña para confirmar.}} Después de reservar te mostramos cuánto es y cómo pagarla.",
     "holdAndPay": "Reservar y pagar la seña",
-    "phoneHint": "Lo usamos para avisarte si pasa algo con tu reserva."
+    "phoneHint": "Lo usamos para avisarte si pasa algo con tu reserva.",
+    "email": "Tu mail (opcional)",
+    "emailHint": "Te mandamos la reserva y el link para verla o cancelarla.",
+    "saveLink": "Guardarme el link por WhatsApp",
+    "savedText": "Mi reserva en {studio}:"
   },
   "rentals": {
     "title": "Agenda",
@@ -1674,7 +1697,17 @@
     "wasNoShow": "Marcada como que no vino.",
     "awaitingPayment": "Esperando el pago de la seña.",
     "sourceOnline": "Reservó online",
-    "sourceCounter": "Cargada en el mostrador"
+    "sourceCounter": "Cargada en el mostrador",
+    "standing": "Turno fijo",
+    "endSeries": "Cancelar este y los siguientes",
+    "remindWa": "Recordar por WhatsApp",
+    "repeat": "Turno fijo: repetir todas las semanas",
+    "repeatHint": "Reservamos el mismo día y hora cada semana. Se van agregando solas, siempre 8 semanas adelante.",
+    "until": "Hasta (opcional)",
+    "seriesBooked": "Turno fijo creado: {count} semanas reservadas.",
+    "seriesSkipped": "Estas fechas ya estaban ocupadas y quedaron afuera:",
+    "depositPaid": "seña de {amount} pagada",
+    "depositPending": "seña de {amount} pendiente"
   },
   "spaces": {
     "title": "{noun, select, space {Espacios} other {Canchas}}",

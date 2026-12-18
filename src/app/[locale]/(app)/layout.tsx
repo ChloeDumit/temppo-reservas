@@ -80,6 +80,15 @@ export default async function AppLayout({
   }
 
   const scope = { ...accentVars(studio.accentColor), ...mascotVars(studio.vertical) };
+  /*
+    Sheets and the tour are portalled to <body>, outside the wrapper below, so
+    the same colours are set on <body> too: otherwise a club's booking form
+    opens in raspberry. Only plain hex values get through.
+  */
+  const bodyScope = Object.entries(scope)
+    .filter(([, value]) => /^#[0-9a-fA-F]{3,8}$/.test(String(value)))
+    .map(([key, value]) => `${key}:${value}`)
+    .join(";");
 
   const StudioAvatar = () =>
     studio.logoUrl ? (
@@ -95,6 +104,7 @@ export default async function AppLayout({
     // Studio branding is applied here, on every plan.
     <InboxProvider pushKey={pushKey} enabled={isStaff}>
     <div className="accent-scope min-h-dvh" style={scope}>
+      <style>{`body{${bodyScope}}`}</style>
       {/*
         A platform admin inside a studio's app. Dark and outside the studio's
         colours, like the console, so it never passes for part of the app.

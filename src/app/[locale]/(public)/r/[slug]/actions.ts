@@ -1,5 +1,6 @@
 "use server";
 
+import { notifyRentalBooked } from "@/lib/venues/notify";
 import { db } from "@/lib/db";
 import { dateKeyInZone } from "@/lib/dates";
 import { findSlots } from "@/lib/appointments/slots";
@@ -154,6 +155,11 @@ export async function rentAction(input: {
   if (!result.ok) {
     return { ok: false, error: result.code === "UNAVAILABLE" ? "unavailable" : "generic" };
   }
+
+  // The player's link and the club's heads-up. A failed send never undoes a booking.
+  await notifyRentalBooked(result.rentalId, result.manageToken).catch((error) =>
+    console.error("[rent] notify failed", error),
+  );
 
   return {
     ok: true,

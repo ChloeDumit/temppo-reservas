@@ -11,6 +11,8 @@ import { Icon } from "@/components/app/icon";
 import { RentalsClient } from "./rentals-client";
 import { venueNoun } from "@/lib/venues/noun";
 import type { GridBlock, GridRental } from "./rental-grid";
+import { rentalReminderText } from "@/lib/venues/whatsapp-text";
+import { waLink } from "@/lib/appointments/whatsapp-text";
 
 /** "YYYY-MM-DD" plus n days, as calendar arithmetic with no zone involved. */
 function shiftDay(dateKey: string, n: number) {
@@ -64,6 +66,17 @@ export default async function RentalsPage({
     status: r.status,
     source: r.source,
     notes: r.notes,
+    series: Boolean(r.seriesId),
+    depositLabel:
+      r.depositStatus === "PAID"
+        ? t("depositPaid", { amount: money(r.depositCents) })
+        : r.depositStatus === "PENDING"
+          ? t("depositPending", { amount: money(r.depositCents) })
+          : null,
+    reminderLink: waLink(
+      r.contactPhone,
+      rentalReminderText({ spaceName: r.spaceName, startsAt: r.startsAt }, studio, r.contactName),
+    ),
   }));
 
   const blocks: GridBlock[] = agenda.blocks.map((b) => ({
@@ -109,6 +122,14 @@ export default async function RentalsPage({
     awaitingPayment: t("awaitingPayment"),
     sourceOnline: t("sourceOnline"),
     sourceCounter: t("sourceCounter"),
+    standing: t("standing"),
+    endSeries: t("endSeries"),
+    remindWa: t("remindWa"),
+    repeat: t("repeat"),
+    repeatHint: t("repeatHint"),
+    until: t("until"),
+    seriesBooked: t.raw("seriesBooked") as string,
+    seriesSkipped: t("seriesSkipped"),
   };
 
   return (

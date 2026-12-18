@@ -75,13 +75,14 @@ export async function notifyPreferred(
 
   if (payload.userId && isPushConfigured()) {
     const studio = await db.studio
-      .findUnique({ where: { id: payload.studioId }, select: { brand: true } })
+      .findUnique({ where: { id: payload.studioId }, select: { brand: true, vertical: true } })
       .catch(() => null);
     const brand = brandByKey(studio?.brand);
+    // A club wears the canchas set wherever it is served; others their brand's.
+    const iconBase = studio?.vertical === "VENUES" ? "/canchas" : brand.iconBase;
     await pushToUser(payload.userId, {
-      // The brand's own icon: a Temppo Beauty push must not show TEMPPO's mascot.
-      icon: `${brand.iconBase}/icon-192.png`,
-      badge: `${brand.iconBase}/icon-192.png`,
+      icon: `${iconBase}/icon-192.png`,
+      badge: `${iconBase}/icon-192.png`,
       title: payload.subject ?? brand.name,
       body: payload.body,
       url: payload.url,
