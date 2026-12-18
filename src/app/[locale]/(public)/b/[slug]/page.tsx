@@ -98,7 +98,8 @@ export default async function BookPage({
         .map((x) => [x.staffId, { durationMin: x.durationMin, priceCents: x.priceCents }]),
     ),
     addOns: addOns
-      .filter((a) => a.serviceId === null || a.serviceId === s.id)
+      // Extras for anything are offered on the first step, with the services.
+      .filter((a) => a.serviceId === s.id)
       .map((a) => ({ id: a.id, name: a.name, durationMin: a.durationMin, priceCents: a.priceCents })),
     }))
     // Nobody with hours does it: listing it would only lead to "no times".
@@ -174,6 +175,9 @@ export default async function BookPage({
           <BookingFlow
             slug={studio.slug}
             services={flowServices}
+            extras={addOns
+              .filter((a) => a.serviceId === null)
+              .map((a) => ({ id: a.id, name: a.name, durationMin: a.durationMin, priceCents: a.priceCents }))}
             staff={staff}
             currency={studio.currency}
             timeZone={studio.timezone}

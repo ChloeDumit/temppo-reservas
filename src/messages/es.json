@@ -1171,7 +1171,10 @@
     "couponApplied": "Cupón {code}: {percent}% de descuento",
     "couponNewTotal": "Total {amount} (ahorrás {saved})",
     "couponRemove": "Quitar",
-    "errCoupon": "Ese cupón ya no es válido. Quitalo o probá con otro."
+    "errCoupon": "Ese cupón ya no es válido. Quitalo o probá con otro.",
+    "pickServiceFirst": "Elegí un servicio",
+    "freeToday": "Libre hoy",
+    "freeTodayHint": "Tocá un horario y reservás con quien esté libre."
   },
   "manage": {
     "title": "Tu turno",
