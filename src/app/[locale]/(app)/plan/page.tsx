@@ -105,7 +105,7 @@ export default async function MyPlanPage({
               )}
               {trial && !s.studio.nextPlan && (
                 <p className="text-muted">
-                  Si no elegís un plan, seguís con el plan {s.billPlan.name}, que es el que corresponde a {s.usage.professionals > 1 ? "tu equipo" : "una profesional"}.
+                  Si no elegís un plan, seguís con el plan {s.billPlan.name}, que es el que corresponde a {s.usage.professionals > 1 ? "tu equipo" : "quien trabaja por su cuenta"}.
                 </p>
               )}
               {recap && (
