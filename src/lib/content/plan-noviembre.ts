@@ -200,6 +200,6 @@ export const CONTENT_PLANS: {
   { id: "noviembre-2", brand: "beauty", label: "Plan del 16 al 29 de noviembre", items: PLAN_NOVIEMBRE_2 },
   { id: "temppo-1", brand: "temppo", label: "Reservas · del 11 al 21 de noviembre", items: PLAN_TEMPPO_1 },
   { id: "temppo-2", brand: "temppo", label: "Reservas · del 23 de noviembre al 2 de diciembre", items: PLAN_TEMPPO_2 },
-  // The single Temppo account (@temppo.beauty renamed @temppo.uy): no collaborator, it would invite itself.
-  { id: "enero", brand: "beauty", label: "Temppo · del 4 al 31 de enero", items: PLAN_ENERO.map((i) => ({ ...i, collaborators: [] })) },
+  // The single Temppo account (@temppo.beauty renamed @temppouy): no collaborator, it would invite itself.
+  { id: "enero", brand: "beauty", label: "Temppo · del 18 de diciembre al 17 de enero", items: PLAN_ENERO.map((i) => ({ ...i, collaborators: [] })) },
 ];
