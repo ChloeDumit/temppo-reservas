@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { redirectHere } from "@/lib/http";
+import type { NextRequest } from "next/server";
 import { createSupportSession } from "@/lib/auth/session";
 import { consumeSupportEntry } from "@/lib/auth/support";
 import { routing, localePath } from "@/i18n/routing";
@@ -12,7 +13,7 @@ export async function GET(request: NextRequest) {
   const token = request.nextUrl.searchParams.get("token");
   const entry = token ? await consumeSupportEntry(token) : null;
   if (!entry) {
-    return NextResponse.redirect(new URL(localePath(routing.defaultLocale, "/login?error=magic"), request.url));
+    return redirectHere(localePath(routing.defaultLocale, "/login?error=magic"));
   }
 
   const { user, admin } = entry;
@@ -21,5 +22,5 @@ export async function GET(request: NextRequest) {
     ipAddress: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null,
   });
 
-  return NextResponse.redirect(new URL(localePath(user.studio.locale, "/dashboard"), request.url));
+  return redirectHere(localePath(user.studio.locale, "/dashboard"));
 }

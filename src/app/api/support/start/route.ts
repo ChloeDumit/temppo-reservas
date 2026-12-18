@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { getCurrentUser } from "@/lib/auth/session";
+import { getOwnUser } from "@/lib/auth/session";
 import { createSupportEntry, supportTargetFor } from "@/lib/auth/support";
 import { recordAudit } from "@/lib/audit";
 import { appUrlFor } from "@/lib/brand/url";
@@ -13,7 +13,7 @@ import { appUrlFor } from "@/lib/brand/url";
  * form on another site posting here arrives signed out and gets nowhere.
  */
 export async function POST(request: NextRequest) {
-  const admin = await getCurrentUser();
+  const admin = await getOwnUser();
   if (!admin?.isPlatformAdmin) return NextResponse.json({ error: "forbidden" }, { status: 403 });
 
   const form = await request.formData();
