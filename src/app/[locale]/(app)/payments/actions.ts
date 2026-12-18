@@ -9,6 +9,7 @@ import { parseMoneyToCents } from "@/lib/money";
 import { notifyPreferred } from "@/lib/notifications";
 import { approveDepositByStaff } from "@/lib/appointments/payments";
 import { afterDepositSettled } from "@/lib/appointments/notify";
+import { approveCourseTransfer } from "@/lib/courses/payments";
 
 export type ActionState = { error?: string; ok?: boolean } | null;
 
@@ -38,6 +39,16 @@ export async function approvePaymentAction(formData: FormData) {
     if (outcome) await afterDepositSettled(payment.appointmentId, outcome, user.name);
     revalidateMoney();
     revalidatePath("/[locale]/(app)/agenda", "page");
+    return;
+  }
+
+  // A seña for a course place: approving it confirms the place.
+  if (payment.courseEnrollmentId) {
+    if (await approveCourseTransfer(user.studioId, payment.id, user.id)) {
+      await recordAudit({ studioId: user.studioId, actorId: user.id, action: "course.transfer_approve", entityType: "Payment", entityId: payment.id });
+    }
+    revalidateMoney();
+    revalidatePath("/[locale]/(app)/courses/[id]", "page");
     return;
   }
 
@@ -139,6 +150,15 @@ export async function rejectPaymentAction(formData: FormData) {
     where: { id: payment.id },
     data: { status: "REJECTED", rejectedReason: reason || null },
   });
+
+  // A course place waiting on this transfer gets a fresh hold: time to sort
+  // it out or pay again, after which the place goes back to the course.
+  if (payment.courseEnrollmentId) {
+    await db.courseEnrollment.updateMany({
+      where: { id: payment.courseEnrollmentId, status: "PENDING_PAYMENT", holdExpiresAt: null },
+      data: { holdExpiresAt: new Date(Date.now() + user.studio.holdMinutes * 60_000) },
+    });
+  }
 
   await notifyPreferred({
     studioId: user.studioId,

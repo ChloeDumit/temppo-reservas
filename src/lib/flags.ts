@@ -19,6 +19,12 @@ export const FLAGS = {
     /** Owners can ask for it from Ajustes. */
     requestable: true,
   },
+  courses: {
+    label: "Cursos",
+    description: "Un negocio de turnos arma cursos con fechas fijas, cupo y precio; la gente se anota con seña desde su link. Extra pago.",
+    default: "SOME",
+    requestable: true,
+  },
   page_styles: {
     label: "Estilos de la página",
     description: "Cada negocio elige estilo, letra, fotos y secciones de su página pública. Sin elegir nada, queda como siempre.",

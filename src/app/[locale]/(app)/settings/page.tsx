@@ -11,6 +11,7 @@ import { MercadoPagoCard } from "./mercadopago-card";
 import { WhatsAppCard } from "./whatsapp-card";
 import { LoyaltyForm } from "./loyalty-form";
 import { SeoCard } from "./seo-card";
+import { CoursesCard } from "./courses-card";
 import { PageCard } from "./page-card";
 import { elegant } from "@/components/business-page/fonts";
 import { pageImageUrl } from "@/lib/logo/store";
@@ -174,6 +175,16 @@ export default async function SettingsPage({
                 url={publicUrl(studio)}
                 values={{ about: studio.about ?? "", seoArea: studio.seoArea ?? "", instagram: studio.instagram ? `@${studio.instagram}` : "" }}
               />
+            </CardBody>
+          </Card>
+        )}
+
+        {/* Courses: an extra for appointment businesses. Hidden while off for everyone. */}
+        {beauty && (await flagModes()).courses !== "OFF" && (
+          <Card id="cursos">
+            <CardHeader title={(await getTranslations("coursesExtra"))("title")} />
+            <CardBody>
+              <CoursesCard on={await isOn(studio, "courses")} />
             </CardBody>
           </Card>
         )}

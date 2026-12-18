@@ -216,6 +216,8 @@ export function errorKey(code?: string) {
       return "errOverlap";
     case "BLOCKED_TIME":
       return "errBlockedTime";
+    case "COURSE_TIME":
+      return "errCourseTime";
     case "UNAVAILABLE":
       return "errUnavailable";
     case "ALREADY_CANCELLED":
