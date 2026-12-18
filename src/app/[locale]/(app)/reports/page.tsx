@@ -10,6 +10,7 @@ import { BarChart } from "@/components/ui/bar-chart";
 import { Input } from "@/components/ui/field";
 import { Button, buttonClass } from "@/components/ui/button";
 import { PageHeader, EmptyState } from "@/components/ui/page-header";
+import { offersNow } from "@/lib/verticals-server";
 
 const EXPORTS = [
   ["payments", "exportPayments"],
@@ -29,6 +30,12 @@ const BEAUTY_EXPORTS = [
   ["audit", "exportAudit"],
 ] as const;
 
+/** The exports of each side the business has, each kind once. */
+function exportsFor(appointments: boolean, classes: boolean) {
+  const all = [...(classes ? EXPORTS : []), ...(appointments ? BEAUTY_EXPORTS : [])];
+  return all.filter(([kind], i) => all.findIndex(([k]) => k === kind) === i);
+}
+
 export default async function ReportsPage({
   params,
   searchParams,
@@ -44,6 +51,9 @@ export default async function ReportsPage({
   const studio = user.studio;
   // Teacher payroll is paid per class taught; an appointment business has none.
   const beauty = studio.vertical === "APPOINTMENTS";
+  // A business with turnos and clases reports on both.
+  const apptSide = await offersNow(studio, "APPOINTMENTS");
+  const classSide = !beauty || (await offersNow(studio, "CLASSES"));
   const t = await getTranslations("reports");
   const tp = await getTranslations("payments");
 
@@ -67,9 +77,9 @@ export default async function ReportsPage({
   */
   const [finance, attendance, payroll, visits, incomeRows] = await Promise.all([
     financialSummary(studio.id, range),
-    beauty ? Promise.resolve({ booked: 0, attended: 0, noShow: 0, cancelled: 0 }) : attendanceSummary(studio.id, range),
-    beauty ? Promise.resolve([]) : instructorPayroll(studio.id, range),
-    beauty ? appointmentSummary(studio.id, range) : Promise.resolve(null),
+    classSide ? attendanceSummary(studio.id, range) : Promise.resolve({ booked: 0, attended: 0, noShow: 0, cancelled: 0 }),
+    classSide ? instructorPayroll(studio.id, range) : Promise.resolve([]),
+    apptSide ? appointmentSummary(studio.id, range) : Promise.resolve(null),
     db.transaction.findMany({
       where: { studioId: studio.id, type: "INCOME", occurredAt: { gte: from, lt: to } },
       select: { amountCents: true, occurredAt: true },
@@ -129,13 +139,14 @@ export default async function ReportsPage({
 
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label={tp("balance")} value={money(finance.net)} tone={finance.net >= 0 ? "positive" : "critical"} />
-        {visits ? (
+        {visits && (
           <>
             <Stat label={t("billed")} value={money(visits.billedCents)} />
             <Stat label={t("completedAppointments")} value={visits.completed} />
             <Stat label={t("noShowAppointments")} value={visits.noShow} tone={visits.noShow > 0 ? "accent" : undefined} />
           </>
-        ) : (
+        )}
+        {classSide && (
           <>
             <Stat label={t("attended")} value={attendance.attended} />
             <Stat label={t("noShow")} value={attendance.noShow} tone={attendance.noShow > 0 ? "accent" : undefined} />
@@ -155,7 +166,7 @@ export default async function ReportsPage({
         </CardBody>
       </Card>
 
-      {!beauty && (
+      {classSide && (
         <Card className="mb-5">
           <CardHeader title={t("payroll")} />
           {payroll.length === 0 ? (
@@ -229,7 +240,7 @@ export default async function ReportsPage({
       <Card>
         <CardHeader title={t("exports")} description={t("exportsHint")} />
         <CardBody className="flex flex-wrap gap-2">
-          {(beauty ? BEAUTY_EXPORTS : EXPORTS).map(([kind, label]) => (
+          {exportsFor(apptSide, classSide).map(([kind, label]) => (
             <a
               key={kind}
               href={`/api/export/${kind}${exportQuery}`}

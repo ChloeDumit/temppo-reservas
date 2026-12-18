@@ -19,6 +19,8 @@ import { brandByKey } from "@/lib/brand/registry";
 import { appUrlFor } from "@/lib/brand/url";
 import { deleteLogo, readLogo, storeLogo } from "@/lib/logo/store";
 import { beautyPlan } from "@/lib/billing/beauty";
+import { studioVerticals } from "@/lib/verticals";
+import { offersNow } from "@/lib/verticals-server";
 
 export type ActionState = {
   error?: string;
@@ -324,7 +326,16 @@ export async function inviteMemberAction(
     the booking page from day one; both are adjusted afterwards in Horarios
     and Servicios.
   */
-  if (user.studio.vertical === "APPOINTMENTS" && parsed.data.role === "INSTRUCTOR") {
+  /*
+    In a business with turnos and clases, the owner says what she does: only a
+    professional who does appointments is put on the booking page.
+  */
+  const works = String(formData.get("works") ?? "");
+  const doesAppointments =
+    parsed.data.role === "INSTRUCTOR" &&
+    (await offersNow(user.studio, "APPOINTMENTS")) &&
+    (works ? works !== "classes" : user.studio.vertical === "APPOINTMENTS");
+  if (doesAppointments) {
     const week = await db.workingHours.findMany({ where: { studioId: user.studioId, staffId: user.id } });
     if (week.length) {
       await db.workingHours.createMany({
@@ -445,8 +456,9 @@ export async function disconnectMercadoPagoAction() {
 export async function setWhatsAppAutoAction(formData: FormData) {
   const user = await assertAdmin();
   const on = formData.get("on") === "1";
+  if (!(await offersNow(user.studio, "APPOINTMENTS"))) return;
   const changed = await db.studio.updateMany({
-    where: { id: user.studioId, vertical: "APPOINTMENTS", ...(on ? { waMonthlyQuota: { gt: 0 } } : {}) },
+    where: { id: user.studioId, ...(on ? { waMonthlyQuota: { gt: 0 } } : {}) },
     data: { waMode: on ? "CLOUD" : "LINK" },
   });
   if (!changed.count) return;
@@ -583,5 +595,49 @@ export async function requestExtraAction(_prev: ActionState, formData: FormData)
     entityId: user.studioId,
     metadata: { extra },
   });
+  return { ok: true };
+}
+
+/*
+  What the business offers: its main product always, plus any of the others.
+  Only the owner decides, and only while the "mixed" flag is on for her
+  business. Switching a product off hides it and never deletes anything; it
+  is refused while that product still has bookings ahead, so no client is
+  left holding a booking the business can no longer see.
+*/
+const VERTICALS = ["APPOINTMENTS", "CLASSES", "VENUES"] as const;
+
+export async function setVerticalsAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const user = await assertAdmin();
+  if (user.role !== "OWNER") return { error: "generic" };
+  const studio = user.studio;
+  if (!(await isOn(studio, "mixed"))) return { error: "generic" };
+
+  const chosen = new Set(formData.getAll("verticals").map(String));
+  const next = VERTICALS.filter((v) => v === studio.vertical || chosen.has(v));
+  const dropped = studioVerticals(studio).filter((v) => !next.includes(v));
+
+  const now = new Date();
+  for (const v of dropped) {
+    const ahead =
+      v === "APPOINTMENTS"
+        ? await db.appointment.count({ where: { studioId: studio.id, startsAt: { gt: now }, status: { in: ["PENDING_PAYMENT", "CONFIRMED"] } } })
+        : v === "VENUES"
+          ? await db.rental.count({ where: { studioId: studio.id, startsAt: { gt: now }, status: { in: ["PENDING_PAYMENT", "CONFIRMED"] } } })
+          : await db.booking.count({ where: { studioId: studio.id, status: "BOOKED", classInstance: { startsAt: { gt: now } } } });
+    if (ahead) return { error: `verticalHasBookings${v}` };
+  }
+
+  await db.studio.update({ where: { id: studio.id }, data: { verticals: next } });
+  await recordAudit({
+    studioId: studio.id,
+    actorId: user.id,
+    actorLabel: user.name,
+    action: "studio.verticals",
+    entityType: "Studio",
+    entityId: studio.id,
+    metadata: { verticals: next },
+  });
+  revalidateSettings();
   return { ok: true };
 }

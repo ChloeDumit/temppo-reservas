@@ -1,5 +1,8 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { BeautyDashboard } from "./beauty-dashboard";
+import { OtherToday } from "./other-today";
+import { isMixedNow } from "@/lib/verticals-server";
+import { studioVerticals } from "@/lib/verticals";
 import { VenueDashboard } from "./venue-dashboard";
 import { Link } from "@/i18n/navigation";
 import { ADMIN_ROLES, requireStaff } from "@/lib/auth/guards";
@@ -15,7 +18,7 @@ import { EmptyState, SectionLabel } from "@/components/ui/page-header";
 import { DayCard, dayCardButton } from "@/components/app/day-card";
 import { statCardClass, statValueClass, statValueStyle } from "@/components/ui/stat";
 
-export default async function DashboardPage({
+async function MainDashboard({
   params,
 }: {
   params: Promise<{ locale: string }>;
@@ -384,5 +387,28 @@ function ClassRow({
         </span>
       )}
     </li>
+  );
+}
+
+/*
+  The home of the business's main product. One with more than one product
+  also gets today from the others underneath, while the "mixed" flag is on.
+*/
+export default async function DashboardPage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  const main = await MainDashboard({ params: Promise.resolve({ locale }) });
+  const user = await requireStaff();
+  if (!(await isMixedNow(user.studio))) return main;
+  const others = studioVerticals(user.studio).slice(1);
+  return (
+    <>
+      {main}
+      <OtherToday
+        studio={user.studio}
+        kinds={others}
+        locale={locale}
+        personId={user.role === "INSTRUCTOR" ? user.id : undefined}
+      />
+    </>
   );
 }

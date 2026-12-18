@@ -118,6 +118,23 @@ async function main() {
   await db.studio.update({ where: { id: on.id }, data: { extras: ["mixed"] } });
   check("flag for chosen, chosen: offers both", await offersNow({ ...on, extras: ["mixed"] }, "CLASSES"), true);
 
+  // ------------------------------------------------------------ menu
+  const { navFor } = await import("../src/components/app/nav-items");
+  const hrefs = (items: { href: string }[]) => items.map((i) => i.href);
+  check("one product: the menu is its own, untouched", hrefs(navFor("OWNER", "APPOINTMENTS", [])), hrefs(navFor("OWNER", "APPOINTMENTS")));
+  const mixedNav = navFor("OWNER", "APPOINTMENTS", ["CLASSES"]);
+  check("mixed: shared sections appear once", hrefs(mixedNav).filter((h) => h === "/payments" || h === "/settings").length, 2);
+  check("mixed: the class timetable is under Clases, with a name of its own", mixedNav.find((i) => i.href === "/schedule"), { href: "/schedule", label: "classSchedule", icon: "calendar", group: "CLASSES" });
+  check("mixed client: classes and appointments both", hrefs(navFor("STUDENT", "CLASSES", ["APPOINTMENTS"])), ["/my", "/book", "/buy", "/appointments"]);
+
+  // ------------------------------------------------------------ coupons in a business with both
+  const { checkCoupon, NO_TARGET } = await import("../src/lib/coupons");
+  const owner = await db.studio.findUniqueOrThrow({ where: { slug: MIXED } });
+  const svc = await db.service.findFirstOrThrow({ where: { studioId: owner.id } });
+  await db.coupon.create({ data: { studioId: owner.id, code: "SOLOMASAJE", percentOff: 10, serviceIds: [svc.id], packIds: [NO_TARGET] } });
+  check("a coupon for one service works on it", "coupon" in (await checkCoupon(owner.id, "solomasaje", { serviceId: svc.id })), true);
+  check("…and not on a pack", await checkCoupon(owner.id, "solomasaje", { packId: "any-pack" }), { problem: "notForThis" });
+
   await db.featureFlag.deleteMany({ where: { key: "mixed" } });
   if (before) await db.featureFlag.create({ data: before });
 

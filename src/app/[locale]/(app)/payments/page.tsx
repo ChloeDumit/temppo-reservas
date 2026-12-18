@@ -14,6 +14,7 @@ import { SheetForm } from "@/components/app/sheet-form";
 import { ExpenseForm, RecordPaymentForm, RejectForm } from "./payment-forms";
 import { approvePaymentAction, rejectPaymentAction } from "./actions";
 import { owedToStudio } from "@/lib/appointments/payments";
+import { offersNow } from "@/lib/verticals-server";
 
 export default async function PaymentsPage({
   params,
@@ -86,13 +87,16 @@ export default async function PaymentsPage({
   const expenses = monthTx.find((r) => r.type === "EXPENSE")?._sum.amountCents ?? 0;
   const money = (cents: number) => formatMoney(cents, studio.currency, locale);
   const beauty = studio.vertical === "APPOINTMENTS";
+  // A business with turnos and clases gets both: deposits held, and packs sold here.
+  const hasAppointments = await offersNow(studio, "APPOINTMENTS");
+  const hasClasses = await offersNow(studio, "CLASSES");
   const peopleBase = beauty ? "/clients" : "/students";
   // What a payment was for: the service of its appointment, or the pack.
   const forWhat = (p: (typeof history)[number]) =>
     p.appointment ? p.appointment.serviceName : (p.studentPack?.pack.name ?? null);
 
   // Online deposits are collected by the platform and handed over in payouts.
-  const [owed, lastPayout] = beauty
+  const [owed, lastPayout] = hasAppointments
     ? await Promise.all([
         owedToStudio(studio.id),
         db.studioPayout.findFirst({ where: { studioId: studio.id }, orderBy: { createdAt: "desc" } }),
@@ -128,13 +132,14 @@ export default async function PaymentsPage({
       </div>
 
       <div className="mb-5 flex flex-wrap gap-2">
-        {beauty ? (
+        {beauty && (
           // A service is charged from its appointment in the agenda; this is
           // for money in that is not an appointment.
           <SheetForm label={t("addIncome")} title={t("addIncome")}>
             <ExpenseForm currency={studio.currency} income />
           </SheetForm>
-        ) : (
+        )}
+        {hasClasses && (
           <SheetForm label={t("registerPayment")} title={t("registerPayment")}>
             <RecordPaymentForm
               currency={studio.currency}

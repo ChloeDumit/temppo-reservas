@@ -409,8 +409,11 @@ export function RemoveMemberButton({ id, name }: { id: string; name: string }) {
  * `beauty`: an appointment business has professionals, not teachers paid per
  * class, so the role reads "Profesional" and there is no pay to set.
  */
-export function InviteForm({ currency, beauty = false }: { currency: string; beauty?: boolean }) {
+export function InviteForm({ currency, beauty = false, mixed = false }: { currency: string; beauty?: boolean; mixed?: boolean }) {
   const t = useTranslations("settings");
+  const tv = useTranslations("verticals");
+  const [works, setWorks] = useState(beauty ? "appointments" : "classes");
+  const teaches = !beauty || (mixed && works !== "appointments");
   const tc = useTranslations("common");
   const ts = useTranslations("students");
   const [state, submit] = useActionState<ActionState, FormData>(inviteMemberAction, null);
@@ -455,13 +458,22 @@ export function InviteForm({ currency, beauty = false }: { currency: string; bea
             <option value="ADMIN">{t("roleADMIN")}</option>
           </Select>
         </Field>
-        {role === "INSTRUCTOR" && !beauty && (
+        {role === "INSTRUCTOR" && mixed && (
+          <Field label={tv("works")}>
+            <Select name="works" value={works} onChange={(event) => setWorks(event.target.value)}>
+              <option value="appointments">{tv("worksAppointments")}</option>
+              <option value="classes">{tv("worksClasses")}</option>
+              <option value="both">{tv("worksBoth")}</option>
+            </Select>
+          </Field>
+        )}
+        {role === "INSTRUCTOR" && teaches && (
           <Field label={`${t("payPerClass")} (${currency})`} error={message}>
             <Input name="payPerClass" inputMode="decimal" placeholder="900" />
           </Field>
         )}
       </div>
-      {(beauty || role !== "INSTRUCTOR") && message && <p className="text-xs text-critical">{message}</p>}
+      {(!teaches || role !== "INSTRUCTOR") && message && <p className="text-xs text-critical">{message}</p>}
       <SubmitButton pendingLabel={tc("saving")}>{t("newMember")}</SubmitButton>
     </form>
   );

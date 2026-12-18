@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
@@ -21,9 +21,16 @@ export function SidebarNav({ items }: { items: NavItem[] }) {
 
   return (
     <nav className="space-y-0.5">
-      {items.map((item) => {
+      {items.map((item, i) => {
         const active = isActive(pathname, item.href);
+        const heading = item.group && item.group !== items[i - 1]?.group ? t(`group${item.group}`) : null;
         return (
+          <Fragment key={item.href}>
+          {heading && (
+            <p className="truncate px-1 pb-1 pt-4 text-center text-[10px] font-semibold uppercase tracking-wide text-muted lg:px-3 lg:text-left lg:text-[11px]">
+              {heading}
+            </p>
+          )}
           <Link
             key={item.href}
             href={item.href}
@@ -40,6 +47,7 @@ export function SidebarNav({ items }: { items: NavItem[] }) {
             <Icon name={item.icon} className="size-5 lg:size-[18px]" />
             <span className="max-w-full truncate">{t(item.label)}</span>
           </Link>
+          </Fragment>
         );
       })}
     </nav>
@@ -163,10 +171,14 @@ export function MobileTabBar({
         title={hasOverflow ? t("more") : t("account")}
       >
         <ul className="divide-y divide-line">
-          {overflow.map((item) => {
+          {overflow.map((item, i) => {
             const active = isActive(pathname, item.href);
+            const heading = item.group && item.group !== overflow[i - 1]?.group ? t(`group${item.group}`) : null;
             return (
               <li key={item.href}>
+                {heading && (
+                  <p className="pb-1 pt-4 text-xs font-semibold uppercase tracking-wide text-muted">{heading}</p>
+                )}
                 <Link
                   href={item.href}
                   onClick={() => setMoreOpen(false)}

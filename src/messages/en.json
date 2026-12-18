@@ -63,7 +63,13 @@
     "rentals": "Agenda",
     "spaces": "Courts",
     "coupons": "Coupons",
-    "earnings": "Earnings"
+    "earnings": "Earnings",
+    "classSchedule": "Class timetable",
+    "courtRentals": "Rentals",
+    "appointmentsAgenda": "Appointments",
+    "groupAPPOINTMENTS": "Appointments",
+    "groupCLASSES": "Classes",
+    "groupVENUES": "Courts"
   },
   "auth": {
     "loginTitle": "Log in",
@@ -2053,5 +2059,28 @@
     "badInstagram": "Write just the handle, for example @yourbusiness.",
     "gbpTitle": "Add it to Google Maps",
     "gbpHint": "In your Google Business Profile, go to Edit profile, Contact, and paste this link as the booking link. Google's Book button will then open your calendar."
+  },
+  "verticals": {
+    "title": "What you offer",
+    "intro": "Appointments, classes and courts in one business: one agenda, one booking link and one client list.",
+    "nameAPPOINTMENTS": "Appointments",
+    "nameCLASSES": "Classes",
+    "nameVENUES": "Courts and spaces",
+    "hintAPPOINTMENTS": "One-to-one services: nails, hair, massage, practice.",
+    "hintCLASSES": "Group classes with spots, packs and a waitlist.",
+    "hintVENUES": "Courts, rooms or spaces rented by the hour.",
+    "main": "Your main business: always on.",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Done. The new sections are in the menu.",
+    "hasBookingsAPPOINTMENTS": "You still have appointments booked ahead. Once they're past, you can switch this off.",
+    "hasBookingsCLASSES": "You still have classes with bookings ahead. Once they're past, you can switch this off.",
+    "hasBookingsVENUES": "You still have courts booked ahead. Once they're past, you can switch this off.",
+    "works": "Does",
+    "worksAppointments": "Appointments",
+    "worksClasses": "Classes",
+    "worksBoth": "Appointments and classes",
+    "todayOthers": "Today in your other businesses",
+    "todayNothing": "Nothing else today."
   }
 }

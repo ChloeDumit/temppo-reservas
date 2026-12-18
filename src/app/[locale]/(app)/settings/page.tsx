@@ -11,6 +11,9 @@ import { MercadoPagoCard } from "./mercadopago-card";
 import { WhatsAppCard } from "./whatsapp-card";
 import { LoyaltyForm } from "./loyalty-form";
 import { SeoCard } from "./seo-card";
+import { VerticalsForm } from "./verticals-card";
+import { offersNow, isMixedNow } from "@/lib/verticals-server";
+import { studioVerticals } from "@/lib/verticals";
 import { hasSeo, publicUrl } from "@/lib/seo/business";
 import { flagModes, isOn } from "@/lib/flags";
 import { StampCard } from "@/components/app/stamp-card";
@@ -32,6 +35,12 @@ export default async function SettingsPage({
   const studio = user.studio;
   // An appointment business has no classes, fixed spots or teachers on pay.
   const beauty = studio.vertical === "APPOINTMENTS";
+  // A business with turnos and clases sets up both.
+  const hasAppointments = await offersNow(studio, "APPOINTMENTS");
+  const hasClasses = await offersNow(studio, "CLASSES");
+  const mixed = await isMixedNow(studio);
+  const canCombine = user.role === "OWNER" && (await isOn(studio, "mixed"));
+  const tv = await getTranslations("verticals");
   const t = await getTranslations("settings");
   const tc = await getTranslations("common");
   const tpush = await getTranslations("push");
@@ -83,11 +92,21 @@ export default async function SettingsPage({
           </CardBody>
         </Card>
 
-        {studio.vertical === "APPOINTMENTS" && isMercadoPagoOAuthConfigured() && (
+        {canCombine && (
+          <Card id="offer">
+            <CardHeader title={tv("title")} />
+            <CardBody className="space-y-4">
+              <p className="text-sm text-ink-soft">{tv("intro")}</p>
+              <VerticalsForm main={studio.vertical} offered={studioVerticals(studio)} />
+            </CardBody>
+          </Card>
+        )}
+
+        {hasAppointments && isMercadoPagoOAuthConfigured() && (
           <MercadoPagoCard studioId={studio.id} outcome={mpOutcome} support={await inSupportVisit()} />
         )}
 
-        {beauty && <WhatsAppCard studio={studio} />}
+        {hasAppointments && <WhatsAppCard studio={studio} />}
 
         <Card>
           <CardHeader title={tpush("title")} />
@@ -130,7 +149,7 @@ export default async function SettingsPage({
 
         {/* Class rules — waitlist, fixed-spot changes, no-show limits. An
             appointment business sets its booking rules in Horarios instead. */}
-        {!beauty && (
+        {hasClasses && (
           <Card id="rules">
             <CardHeader title={t("rules")} />
             <CardBody>
@@ -178,7 +197,7 @@ export default async function SettingsPage({
                     <p className="truncate text-xs text-muted">{member.email}</p>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
-                    {!beauty && member.instructorProfile?.payPerClassCents ? (
+                    {hasClasses && member.instructorProfile?.payPerClassCents ? (
                       <span className="text-xs tabular-nums text-muted">
                         {formatMoney(
                           member.instructorProfile.payPerClassCents,
@@ -196,7 +215,7 @@ export default async function SettingsPage({
               ))}
             </ul>
             <div className="border-t border-line pt-4">
-              <InviteForm currency={studio.currency} beauty={beauty} />
+              <InviteForm currency={studio.currency} beauty={beauty} mixed={mixed && hasAppointments && hasClasses} />
             </div>
           </CardBody>
         </Card>
