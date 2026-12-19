@@ -174,6 +174,7 @@ model Studio {
   courses           Course[]
   courseEnrollments CourseEnrollment[]
   rentalSeries      RentalSeries[]
+  rentalPlayers     RentalPlayer[]
   subscription      Subscription?
   coupons           Coupon[]
   loyaltyProgram    LoyaltyProgram?
@@ -350,6 +351,7 @@ model StudentProfile {
   rentals           Rental[]
   courseEnrollments CourseEnrollment[]
   rentalSeries      RentalSeries[]
+  rentalPlayers     RentalPlayer[]
   loyaltyRewards    LoyaltyReward[]
 }
 
@@ -1624,6 +1626,15 @@ model Rental {
   seriesId String?
   series   RentalSeries? @relation(fields: [seriesId], references: [id], onDelete: SetNull)
 
+  /// An open match ("partido abierto"): how many play in all, counting the
+  /// organizer's group. Null for a court booked whole, which is most of them.
+  playersTotal  Int?
+  /// The organizer's own group, already counted against playersTotal.
+  playersBooked Int     @default(1)
+  /// Free text the organizer picks from a short list: "Principiante"…
+  level         String?
+  players       RentalPlayer[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -1634,6 +1645,32 @@ model Rental {
   @@index([clientId, startsAt])
   @@index([status, holdExpiresAt])
   @@index([seriesId, startsAt])
+  @@index([studioId, playersTotal, startsAt])
+}
+
+/**
+ * Someone who joined an open match. They get their own manage link (only its
+ * hash is kept) to see the match and drop out; leaving keeps the row with
+ * leftAt set, so the club can still see who was in.
+ */
+model RentalPlayer {
+  id       String @id @default(cuid())
+  studioId String
+  studio   Studio @relation(fields: [studioId], references: [id], onDelete: Cascade)
+  rentalId String
+  rental   Rental @relation(fields: [rentalId], references: [id], onDelete: Cascade)
+
+  clientId String?
+  client   StudentProfile? @relation(fields: [clientId], references: [id], onDelete: SetNull)
+
+  name  String
+  phone String
+
+  manageTokenHash String    @unique
+  leftAt          DateTime?
+  createdAt       DateTime  @default(now())
+
+  @@index([rentalId])
 }
 
 /**

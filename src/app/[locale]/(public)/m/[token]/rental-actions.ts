@@ -5,7 +5,8 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { findRentalByManageToken, cancelRental } from "@/lib/venues/book";
 import { startRentalDepositCheckout, submitRentalTransfer } from "@/lib/venues/payments";
-import { notifyRentalCancelledByClient, notifyRentalTransferAnnounced } from "@/lib/venues/notify";
+import { notifyMatchLeft, notifyRentalCancelledByClient, notifyRentalTransferAnnounced } from "@/lib/venues/notify";
+import { leaveMatch } from "@/lib/venues/matches";
 
 export type RentalManageState = { error?: string } | null;
 
@@ -78,6 +79,19 @@ export async function cancelRentalByTokenAction(
   if (await cancelRental(rental.studioId, rental.id, "client")) {
     await notifyRentalCancelledByClient(rental.id).catch((error) => console.error("[rental] notify failed", error));
   }
+  revalidatePath(`/[locale]/(public)/m/[token]`, "page");
+  return null;
+}
+
+/** A player gives their place in an open match back. */
+export async function leaveMatchAction(
+  _prev: RentalManageState,
+  formData: FormData,
+): Promise<RentalManageState> {
+  const token = String(formData.get("token") ?? "");
+  const player = await leaveMatch(token);
+  if (!player) return { error: "generic" };
+  await notifyMatchLeft(player.id).catch((error) => console.error("[match] notify failed", error));
   revalidatePath(`/[locale]/(public)/m/[token]`, "page");
   return null;
 }

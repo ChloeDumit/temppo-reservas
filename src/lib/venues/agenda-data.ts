@@ -19,6 +19,8 @@ export type AgendaRental = {
   seriesId: string | null;
   depositCents: number;
   depositStatus: string;
+  /** An open match: how many play in all, and who joined. Null otherwise. */
+  match: { total: number; booked: number; players: { name: string; phone: string }[] } | null;
 };
 
 export type AgendaSpace = {
@@ -83,6 +85,7 @@ export async function dayAgenda(
         endsAt: { gt: dayStart },
         status: { in: ["CONFIRMED", "PENDING_PAYMENT", "NO_SHOW"] },
       },
+      include: { players: { where: { leftAt: null }, orderBy: { createdAt: "asc" }, select: { name: true, phone: true } } },
       orderBy: { startsAt: "asc" },
     }),
     db.timeOff.findMany({
@@ -128,6 +131,7 @@ export async function dayAgenda(
       seriesId: r.seriesId,
       depositCents: r.depositCents,
       depositStatus: r.depositStatus,
+      match: r.playersTotal ? { total: r.playersTotal, booked: r.playersBooked, players: r.players } : null,
     })),
     blocks,
     // A club with nothing open today still gets a readable, empty frame.

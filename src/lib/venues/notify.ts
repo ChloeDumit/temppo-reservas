@@ -6,6 +6,7 @@ import { notifyWhatsApp } from "@/lib/notifications/whatsapp";
 import type { WhatsAppTemplateKey } from "@/lib/notifications/whatsapp-templates";
 import { formatMoney } from "@/lib/money";
 import { whenText } from "@/lib/appointments/whatsapp-text";
+import { dateKeyInZone } from "@/lib/dates";
 import { manageUrlFor } from "@/lib/appointments/notify";
 import { toWhatsAppNumber } from "@/lib/phone";
 import { appUrlFor } from "@/lib/brand/url";
@@ -208,7 +209,8 @@ export async function notifyRentalCancelledByClient(rentalId: string) {
           ? `\nThey had paid a deposit of ${money(rental, rental.depositCents)}.`
           : `\nHabía pagado una seña de ${money(rental, rental.depositCents)}.`
         : "") +
-      phoneLine(rental, en),
+      phoneLine(rental, en) +
+      (await matchPlayersLine(rental.id, en)),
     relatedType: "Rental",
     relatedId: rental.id,
   });
@@ -270,4 +272,80 @@ export async function sendRentalReminders(
     if (reached) sent++;
   }
   return sent;
+}
+
+/** For the club, when an open match is called off: who else to tell. */
+async function matchPlayersLine(rentalId: string, en: boolean) {
+  const players = await db.rentalPlayer.findMany({ where: { rentalId, leftAt: null } });
+  if (players.length === 0) return "";
+  const list = players.map((p) => `${p.name} (${p.phone})`).join(", ");
+  return en ? `\nIt was an open match. Let the players know: ${list}` : `\nEra un partido abierto. Avisales a los que se habían sumado: ${list}`;
+}
+
+/**
+ * Someone took a place in an open match: the organizer hears it (by email,
+ * when they gave one) and so does the club, which has to know who is coming.
+ */
+export async function notifyMatchJoined(playerId: string, spotsLeft: number) {
+  const player = await db.rentalPlayer.findUnique({ where: { id: playerId } });
+  if (!player) return;
+  const rental = await load(player.rentalId);
+  if (!rental) return;
+  const { studio } = rental;
+  const en = studio.locale === "en";
+  const who = firstName(player.name);
+  const left = en
+    ? spotsLeft === 0
+      ? "The match is full."
+      : `${spotsLeft} ${spotsLeft === 1 ? "place" : "places"} left.`
+    : spotsLeft === 0
+      ? "Ya están completos."
+      : `${spotsLeft === 1 ? "Queda 1 lugar" : `Quedan ${spotsLeft} lugares`}.`;
+
+  const email = playerEmail(rental);
+  if (email) {
+    await notify({
+      studioId: studio.id,
+      to: email,
+      template: "rental_player_joined",
+      subject: en ? `${who} joined your match` : `${who} se sumó a tu partido`,
+      body: en
+        ? `Hi ${firstName(rental.contactName)}, ${player.name} joined your match: ${line(rental)}. ${left}\n\nTheir phone, to get in touch: ${player.phone}`
+        : `Hola ${firstName(rental.contactName)}, ${player.name} se sumó a tu partido: ${line(rental)}. ${left}\n\nSu teléfono, para coordinar: ${player.phone}`,
+      relatedType: "Rental",
+      relatedId: rental.id,
+    });
+  }
+
+  await notifyOwners(studio.id, {
+    url: `/rentals?date=${dateKeyInZone(rental.startsAt, studio.timezone)}`,
+    template: "rental_player_joined",
+    subject: en ? `${who} joined a match` : `${who} se sumó a un partido`,
+    body: `${line(rental)} · ${rental.contactName}\n${left}\n${en ? "Phone" : "Tel"}: ${player.phone}`,
+    relatedType: "Rental",
+    relatedId: rental.id,
+  });
+}
+
+/** A player dropped out: the place is open again, and the organizer hears so. */
+export async function notifyMatchLeft(playerId: string) {
+  const player = await db.rentalPlayer.findUnique({ where: { id: playerId } });
+  if (!player) return;
+  const rental = await load(player.rentalId);
+  if (!rental) return;
+  const { studio } = rental;
+  const en = studio.locale === "en";
+  const email = playerEmail(rental);
+  if (!email) return;
+  await notify({
+    studioId: studio.id,
+    to: email,
+    template: "rental_player_left",
+    subject: en ? `${firstName(player.name)} dropped out` : `${firstName(player.name)} se bajó del partido`,
+    body: en
+      ? `Hi ${firstName(rental.contactName)}, ${player.name} can't make it to ${line(rental)}. The place is open again on the club's page.`
+      : `Hola ${firstName(rental.contactName)}, ${player.name} no puede ir a ${line(rental)}. El lugar vuelve a quedar libre en la página del club.`,
+    relatedType: "Rental",
+    relatedId: rental.id,
+  });
 }

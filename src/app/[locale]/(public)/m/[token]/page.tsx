@@ -11,6 +11,8 @@ import { findByManageToken } from "@/lib/appointments/book";
 import { findRentalByManageToken } from "@/lib/venues/book";
 import { RentalManage } from "./rental-manage";
 import { CourseManage } from "./course-manage";
+import { MatchManage } from "./match-manage";
+import { findPlayerByToken } from "@/lib/venues/matches";
 import { findEnrollmentByToken } from "@/lib/courses";
 import { whenText, waLink } from "@/lib/appointments/whatsapp-text";
 import { Badge } from "@/components/ui/badge";
@@ -52,6 +54,8 @@ export default async function ManagePage({
     if (rental) {
       return <RentalManage rental={rental} token={token} locale={locale} paid={query.paid === "1"} />;
     }
+    const player = await findPlayerByToken(token);
+    if (player) return <MatchManage player={player} token={token} locale={locale} />;
     const enrollment = await findEnrollmentByToken(token);
     if (enrollment) {
       return <CourseManage enrollment={enrollment} token={token} locale={locale} paid={query.paid === "1"} isNew={Boolean(query.new)} />;

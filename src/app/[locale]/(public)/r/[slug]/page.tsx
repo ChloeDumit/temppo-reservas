@@ -12,6 +12,8 @@ import { BrandFooter } from "@/components/brand-footer";
 import { RentalFlow, type FlowSpace } from "./rental-flow";
 import { VENUE_ICONS } from "@/lib/venues/icons";
 import { nounFor } from "@/lib/venues/noun";
+import { defaultPlayers, openMatches, shareCents, spotsLeft } from "@/lib/venues/matches";
+import { OpenMatches, type PublicMatch } from "./open-matches";
 
 export async function generateMetadata({
   params,
@@ -32,10 +34,13 @@ export async function generateMetadata({
 
 export default async function RentPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string; slug: string }>;
+  searchParams: Promise<{ partido?: string }>;
 }) {
   const { locale, slug } = await params;
+  const { partido } = await searchParams;
   setRequestLocale(locale);
 
   const studio = await db.studio.findUnique({ where: { slug } });
@@ -43,7 +48,7 @@ export default async function RentPage({
 
   const t = await getTranslations("rentPublic");
 
-  const [spaces, locations] = await Promise.all([
+  const [spaces, locations, matches] = await Promise.all([
     db.space.findMany({
       where: { studioId: studio.id, isActive: true },
       include: { hours: true, bands: true },
@@ -54,6 +59,7 @@ export default async function RentPage({
       select: { address: true },
       orderBy: { createdAt: "asc" },
     }),
+    openMatches(studio.id),
   ]);
   // Where to go, when there is one place: players need it more than anyone.
   const address = locations.length === 1 ? locations[0].address : null;
@@ -81,9 +87,58 @@ export default async function RentPage({
         s.depositValue,
         priceRange(s).minCents,
       ),
+      players: defaultPlayers(s.kind || s.name, s.capacity),
     }));
 
   const noun = nounFor(spaces.map((s) => s.kind || s.name));
+
+  const first = (name: string) => name.trim().split(/\s+/)[0] ?? name;
+  const matchWhen = new Intl.DateTimeFormat(locale, {
+    weekday: "long",
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: studio.timezone,
+  });
+  const publicMatches: PublicMatch[] = matches.map((m) => ({
+    id: m.id,
+    when: matchWhen.format(m.startsAt),
+    spaceName: m.space.kind && !m.spaceName.toLowerCase().includes(m.space.kind.toLowerCase())
+      ? `${m.spaceName} · ${m.space.kind}`
+      : m.spaceName,
+    level: m.level ? t(`level_${m.level}`) : null,
+    organizer: first(m.contactName),
+    players: [first(m.contactName), ...m.players.map((p) => first(p.name))],
+    spotsLeft: spotsLeft(m),
+    playersTotal: m.playersTotal!,
+    shareCents: shareCents(m.priceCents, m.playersTotal!),
+  }));
+  const matchCopy = {
+    title: t("matchesTitle"),
+    subtitle: t("matchesSubtitle"),
+    oneLeft: t("matchOneLeft"),
+    full: t("matchComplete"),
+    manyLeft: t.raw("matchManyLeft"),
+    organizedBy: t.raw("matchOrganizedBy"),
+    share: t.raw("matchShare"),
+    join: t("matchJoin"),
+    confirmJoin: t("matchConfirmJoin"),
+    joining: t("matchJoining"),
+    cancel: t("matchCancel"),
+    name: t("name"),
+    phone: t("phone"),
+    phoneShared: t("matchPhoneShared"),
+    joinedTitle: t("matchJoinedTitle"),
+    joinedLink: t("matchJoinedLink"),
+    joinedSaved: t.raw("matchJoinedSaved"),
+    saveLink: t("saveLink"),
+    error_full: t("matchFull"),
+    error_gone: t("matchGone"),
+    error_already: t("matchAlready"),
+    error_generic: t("generic"),
+  };
   const contact = waLink(studio.whatsappNumber, t("hello", { studio: studio.name }));
 
   // Resolved here so the client component carries no translation machinery.
@@ -130,6 +185,23 @@ export default async function RentPage({
     emailHint: t("emailHint"),
     saveLink: t("saveLink"),
     savedText: t("savedText", { studio: studio.name }),
+    howPlay: t("howPlay"),
+    playPrivate: t("playPrivate"),
+    playPrivateHint: t("playPrivateHint"),
+    playOpen: t("playOpen"),
+    playOpenHint: t("playOpenHint"),
+    weAre: t("weAre"),
+    playersTotal: t("playersTotal"),
+    level: t("level"),
+    levelAny: t("levelAny"),
+    level_beginner: t("level_beginner"),
+    level_intermediate: t("level_intermediate"),
+    level_advanced: t("level_advanced"),
+    missing: t.raw("missing"),
+    openListed: t("openListed"),
+    openAfterDeposit: t("openAfterDeposit"),
+    invite: t("invite"),
+    inviteText: t("inviteText", { studio: studio.name }),
   };
 
   // One line per kind of space, from its cheapest hour.
@@ -182,6 +254,15 @@ export default async function RentPage({
           {t("notReady", { noun })}
         </p>
       ) : (
+        <>
+        <OpenMatches
+          slug={studio.slug}
+          matches={publicMatches}
+          highlight={partido ?? null}
+          currency={studio.currency}
+          locale={locale}
+          copy={matchCopy}
+        />
         <RentalFlow
           slug={studio.slug}
           spaces={bookable}
@@ -189,6 +270,7 @@ export default async function RentPage({
           locale={locale}
           copy={copy}
         />
+        </>
       )}
     </BusinessPage>
   );
