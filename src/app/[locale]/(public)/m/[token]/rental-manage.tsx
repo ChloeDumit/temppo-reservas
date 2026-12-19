@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { db } from "@/lib/db";
 import { accentVars } from "@/lib/color";
+import { mascotVars } from "@/components/brand";
 import { formatMoney } from "@/lib/money";
 import { depositMethods } from "@/lib/appointments/methods";
 import { onlineSurchargeFor } from "@/lib/appointments/deposit";
@@ -11,6 +12,8 @@ import { CopyButton } from "@/components/app/copy-button";
 import type { findRentalByManageToken } from "@/lib/venues/book";
 import { CancelRentalForm, PayRentalForm } from "./rental-forms";
 import { nounFor } from "@/lib/venues/noun";
+import { appUrlFor } from "@/lib/brand/url";
+import { localePath } from "@/i18n/routing";
 
 type Rental = NonNullable<Awaited<ReturnType<typeof findRentalByManageToken>>>;
 
@@ -72,7 +75,7 @@ export async function RentalManage({
   );
 
   return (
-    <div className="accent-scope flex min-h-dvh flex-col" style={accentVars(studio.accentColor)}>
+    <div className="accent-scope flex min-h-dvh flex-col" style={{ ...accentVars(studio.accentColor), ...mascotVars("VENUES") }}>
       <main className="mx-auto w-full max-w-lg flex-1 px-4 pb-16 pt-8 sm:px-5">
         <header className="mb-6 text-center">
           <h1 className="text-[28px] leading-tight">{studio.name}</h1>
@@ -107,6 +110,50 @@ export async function RentalManage({
             )}
           </dl>
         </section>
+
+        {rental.playersTotal && (
+          /*
+            The organizer's view of their open match: who is in, how to reach
+            them, and the link to bring in more.
+          */
+          <section className="mt-4 rounded-[var(--radius-lg)] bg-surface p-5 shadow-[var(--shadow-soft)]">
+            <h2 className="text-base font-medium text-ink">
+              {t("matchTitle", { count: rental.playersBooked + rental.players.length, total: rental.playersTotal })}
+            </h2>
+            {rental.players.length === 0 ? (
+              <p className="mt-1 text-sm text-muted">{t("matchEmpty")}</p>
+            ) : (
+              <ul className="mt-3 divide-y divide-line">
+                {rental.players.map((p) => {
+                  const wa = waLink(p.phone, t("matchHello", { name: p.name.split(" ")[0], when }));
+                  return (
+                    <li key={p.id} className="flex items-center justify-between gap-3 py-2">
+                      <span className="min-w-0 truncate text-sm text-ink">{p.name}</span>
+                      {wa ? (
+                        <a href={wa} className="shrink-0 text-sm font-medium text-accent underline-offset-4 hover:underline">
+                          WhatsApp
+                        </a>
+                      ) : (
+                        <span className="shrink-0 text-sm text-muted">{p.phone}</span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            {upcoming && status === "CONFIRMED" && (
+              <a
+                href={`https://wa.me/?text=${encodeURIComponent(`${t("matchInvite", { studio: studio.name })} ${appUrlFor(studio)}${localePath(studio.locale, `/r/${studio.slug}`)}?partido=${rental.id}`)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-3 inline-block text-sm font-medium text-accent underline-offset-4 hover:underline"
+              >
+                {t("matchInviteButton")}
+              </a>
+            )}
+            {status === "PENDING_PAYMENT" && <p className="mt-2 text-xs text-muted">{t("matchAfterDeposit")}</p>}
+          </section>
+        )}
 
         {paid && owesDeposit && (
           // Mercado Pago sends them back before the webhook always lands.

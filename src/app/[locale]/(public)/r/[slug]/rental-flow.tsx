@@ -14,7 +14,11 @@ export type FlowSpace = {
   fromCents: number;
   /** What this court asks up front, at its base rate. 0 when it asks nothing. */
   depositHintCents: number;
+  /** How many usually play on it: the starting point for an open match. */
+  players: number;
 };
+
+const LEVELS = ["beginner", "intermediate", "advanced"] as const;
 
 type StepId = "kind" | "duration" | "day" | "time" | "who";
 
@@ -69,6 +73,11 @@ export function RentalFlow({
   const [phone, setPhone] = useState("");
   const [notes, setNotes] = useState("");
   const [email, setEmail] = useState("");
+  // An open match: the court is still theirs, others can take the places left.
+  const [openMatch, setOpenMatch] = useState(false);
+  const [have, setHave] = useState(1);
+  const [total, setTotal] = useState<number | null>(null);
+  const [level, setLevel] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<{
     manageUrl: string;
@@ -76,6 +85,7 @@ export function RentalFlow({
     priceCents: number;
     depositCents: number;
     pending: boolean;
+    rentalId: string;
   } | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -151,6 +161,8 @@ export function RentalFlow({
   const back = () => go(steps[Math.max(index - 1, 0)]);
 
   const space = spaces.find((s) => s.id === spaceId) ?? null;
+  const usualPlayers = space?.players ?? inKind[0]?.players ?? 4;
+  const players = total ?? usualPlayers;
   const cheapest = inKind.length ? Math.min(...inKind.map((s) => s.fromCents)) : 0;
 
   /*
@@ -182,6 +194,22 @@ export function RentalFlow({
           <p className="mt-3 rounded-[var(--radius-md)] bg-caution-soft px-3 py-2 text-sm text-caution">
             {copy.payToHold.replace("{amount}", money(done.depositCents))}
           </p>
+        )}
+        {openMatch && (
+          <div className="mt-4 rounded-[var(--radius-md)] bg-accent-soft px-3 py-3 text-sm text-ink">
+            <p>{done.pending ? copy.openAfterDeposit : copy.openListed}</p>
+            {!done.pending && (
+              <a
+                href={`https://wa.me/?text=${encodeURIComponent(`${copy.inviteText} ${typeof window === "undefined" ? "" : new URL(`?partido=${done.rentalId}`, window.location.href).href}`)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-2 inline-flex items-center gap-1.5 font-medium text-accent underline-offset-4 hover:underline"
+              >
+                <Icon name="whatsapp" className="size-4" />
+                {copy.invite}
+              </a>
+            )}
+          </div>
         )}
         <a
           href={done.manageUrl}
@@ -460,6 +488,106 @@ export function RentalFlow({
               </p>
             )}
 
+            {/*
+              Whole court, or an open match. Same booking either way: the
+              court and the seña are the organizer's; an open match is also
+              listed on this page so others can take the places left.
+            */}
+            <fieldset>
+              <legend className="mb-1.5 block text-xs font-medium uppercase tracking-widest text-muted">
+                {copy.howPlay}
+              </legend>
+              <div className="grid grid-cols-2 gap-2">
+                {[
+                  { value: false, title: copy.playPrivate, hint: copy.playPrivateHint },
+                  { value: true, title: copy.playOpen, hint: copy.playOpenHint },
+                ].map((option) => (
+                  <button
+                    key={String(option.value)}
+                    type="button"
+                    aria-pressed={openMatch === option.value}
+                    onClick={() => setOpenMatch(option.value)}
+                    className={cn(
+                      "rounded-[var(--radius-md)] border px-3 py-2.5 text-left",
+                      openMatch === option.value ? "border-accent bg-accent-soft" : "border-line-strong",
+                    )}
+                  >
+                    <span className="block text-sm font-medium text-ink">{option.title}</span>
+                    <span className="mt-0.5 block text-xs text-muted">{option.hint}</span>
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+
+            {openMatch && (
+              <div className="space-y-3 rounded-[var(--radius-md)] bg-sunken/60 p-3.5">
+                {[
+                  {
+                    label: copy.weAre,
+                    value: have,
+                    set: (n: number) => setHave(Math.max(1, Math.min(n, players - 1))),
+                  },
+                  {
+                    label: copy.playersTotal,
+                    value: players,
+                    set: (n: number) => {
+                      const next = Math.max(2, Math.min(n, 22));
+                      setTotal(next);
+                      if (have >= next) setHave(next - 1);
+                    },
+                  },
+                ].map((row) => (
+                  <div key={row.label} className="flex items-center justify-between gap-3">
+                    <span className="text-sm text-ink">{row.label}</span>
+                    <div className="flex shrink-0 items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => row.set(row.value - 1)}
+                        aria-label="−"
+                        className="pressable flex size-9 items-center justify-center rounded-full border border-line-strong bg-surface text-lg text-ink"
+                      >
+                        −
+                      </button>
+                      <span className="w-8 text-center text-base font-medium tabular-nums text-ink">{row.value}</span>
+                      <button
+                        type="button"
+                        onClick={() => row.set(row.value + 1)}
+                        aria-label="+"
+                        className="pressable flex size-9 items-center justify-center rounded-full border border-line-strong bg-surface text-lg text-ink"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+                ))}
+
+                <div>
+                  <span className="mb-1.5 block text-sm text-ink">{copy.level}</span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {[null, ...LEVELS].map((l) => (
+                      <button
+                        key={l ?? "any"}
+                        type="button"
+                        onClick={() => setLevel(l)}
+                        className={cn(
+                          "rounded-[var(--radius-pill)] border px-3 py-1.5 text-sm",
+                          level === l ? "border-accent bg-accent text-white" : "border-line-strong bg-surface text-ink-soft",
+                        )}
+                      >
+                        {l ? copy[`level_${l}`] : copy.levelAny}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <p className="text-xs text-ink-soft">
+                  {copy.missing
+                    .replace("{count}", String(players - have))
+                    .replace("{amount}", money(Math.ceil(chosen.priceCents / players / 100) * 100))}
+                </p>
+              </div>
+            )}
+
             <label className="block">
               <span className="mb-1 block text-xs font-medium uppercase tracking-widest text-muted">
                 {copy.name}
@@ -531,6 +659,7 @@ export function RentalFlow({
                     phone,
                     email,
                     notes,
+                    open: openMatch ? { playersTotal: players, playersBooked: have, level } : null,
                   });
                   if (result.ok) setDone(result);
                   else if (result.error === "unavailable") {

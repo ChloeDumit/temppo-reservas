@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { payRentalAction, cancelRentalByTokenAction, type RentalManageState } from "./rental-actions";
+import { payRentalAction, cancelRentalByTokenAction, leaveMatchAction, type RentalManageState } from "./rental-actions";
 
 /**
  * How the seña gets paid.
@@ -101,6 +101,32 @@ export function CancelRentalForm({
       </SubmitButton>
       <Button variant="ghost" className="w-full" onClick={() => setAsked(false)}>
         {copy.cancel}
+      </Button>
+    </form>
+  );
+}
+
+/** Dropping out of an open match. Two taps, like cancelling a court. */
+export function LeaveMatchForm({ token, copy }: { token: string; copy: Record<string, string> }) {
+  const [state, action] = useActionState<RentalManageState, FormData>(leaveMatchAction, null);
+  const [asked, setAsked] = useState(false);
+
+  if (!asked) {
+    return (
+      <Button variant="secondary" className="w-full" onClick={() => setAsked(true)}>
+        {copy.leave}
+      </Button>
+    );
+  }
+  return (
+    <form action={action} className="space-y-2">
+      <input type="hidden" name="token" value={token} />
+      {state?.error && <p className="text-sm text-critical">{copy.generic}</p>}
+      <SubmitButton variant="danger" className="w-full">
+        {copy.confirmLeave}
+      </SubmitButton>
+      <Button variant="ghost" className="w-full" onClick={() => setAsked(false)}>
+        {copy.back}
       </Button>
     </form>
   );

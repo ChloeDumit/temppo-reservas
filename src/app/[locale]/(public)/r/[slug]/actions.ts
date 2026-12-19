@@ -1,6 +1,7 @@
 "use server";
 
-import { notifyRentalBooked } from "@/lib/venues/notify";
+import { notifyMatchJoined, notifyRentalBooked } from "@/lib/venues/notify";
+import { joinMatch, MATCH_LEVELS, MAX_PLAYERS } from "@/lib/venues/matches";
 import { db } from "@/lib/db";
 import { dateKeyInZone } from "@/lib/dates";
 import { findSlots } from "@/lib/appointments/slots";
@@ -95,6 +96,7 @@ export type RentActionResult =
       depositCents: number;
       /** The court is held, not confirmed, until the seña is paid. */
       pending: boolean;
+      rentalId: string;
     }
   | { ok: false; error: "unavailable" | "generic" };
 
@@ -116,6 +118,8 @@ export async function rentAction(input: {
   phone?: string;
   email?: string;
   notes?: string;
+  /** Open to others: how many play in all, and how many the organizer brings. */
+  open?: { playersTotal: number; playersBooked: number; level?: string | null } | null;
 }): Promise<RentActionResult> {
   const studio = await openStudio(input.slug);
   if (!studio) return { ok: false, error: "generic" };
@@ -136,6 +140,16 @@ export async function rentAction(input: {
   // Required here and not only in the form: without it there is no client to
   // charge, and the booking would go through without its seña.
   if (phone.replace(/\D/g, "").length < 6) return { ok: false, error: "generic" };
+  // Checked here, not trusted from the form: a match of one, or of fifty, is not a match.
+  let open: { playersTotal: number; playersBooked: number; level: string | null } | null = null;
+  if (input.open) {
+    const total = Math.floor(Number(input.open.playersTotal));
+    const booked = Math.floor(Number(input.open.playersBooked));
+    if (!(total >= 2 && total <= MAX_PLAYERS && booked >= 1 && booked < total)) return { ok: false, error: "generic" };
+    const level = MATCH_LEVELS.includes(input.open.level as never) ? input.open.level! : null;
+    open = { playersTotal: total, playersBooked: booked, level };
+  }
+
   const client = await findOrCreateClient(studio.id, { name, phone, email: input.email });
 
   const result = await rentSpace(studio, {
@@ -150,6 +164,7 @@ export async function rentAction(input: {
     contactEmail: input.email?.trim() || null,
     notes: input.notes?.trim() || null,
     source: "ONLINE",
+    open,
   });
 
   if (!result.ok) {
@@ -169,5 +184,29 @@ export async function rentAction(input: {
     pending: result.pending,
     // The one time the plaintext token is ever shown.
     manageUrl: `/m/${result.manageToken}`,
+    rentalId: result.rentalId,
   };
+}
+
+export type JoinActionResult =
+  | { ok: true; manageUrl: string; spotsLeft: number }
+  | { ok: false; error: "full" | "gone" | "already" | "generic" };
+
+/** Takes a place in someone's open match, from the club's page. */
+export async function joinMatchAction(input: {
+  slug: string;
+  rentalId: string;
+  name: string;
+  phone: string;
+}): Promise<JoinActionResult> {
+  const studio = await openStudio(input.slug);
+  if (!studio) return { ok: false, error: "generic" };
+
+  const result = await joinMatch(studio.id, input.rentalId, { name: input.name, phone: input.phone });
+  if (!result.ok) return result;
+
+  await notifyMatchJoined(result.playerId, result.spotsLeft).catch((error) =>
+    console.error("[match] notify failed", error),
+  );
+  return { ok: true, manageUrl: `/m/${result.token}`, spotsLeft: result.spotsLeft };
 }

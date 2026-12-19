@@ -73,6 +73,16 @@ export default async function RentalsPage({
         : r.depositStatus === "PENDING"
           ? t("depositPending", { amount: money(r.depositCents) })
           : null,
+    match: r.match
+      ? {
+          label: `${r.match.booked + r.match.players.length}/${r.match.total}`,
+          players: r.match.players.map((p) => ({
+            name: p.name,
+            phone: p.phone,
+            link: waLink(p.phone, rentalReminderText({ spaceName: r.spaceName, startsAt: r.startsAt }, studio, p.name)),
+          })),
+        }
+      : null,
     reminderLink: waLink(
       r.contactPhone,
       rentalReminderText({ spaceName: r.spaceName, startsAt: r.startsAt }, studio, r.contactName),
@@ -123,6 +133,8 @@ export default async function RentalsPage({
     sourceOnline: t("sourceOnline"),
     sourceCounter: t("sourceCounter"),
     standing: t("standing"),
+    openMatch: t("openMatch"),
+    openMatchEmpty: t("openMatchEmpty"),
     endSeries: t("endSeries"),
     remindWa: t("remindWa"),
     repeat: t("repeat"),

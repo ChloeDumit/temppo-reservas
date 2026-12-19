@@ -37,6 +37,8 @@ export type RentOptions = {
   collectDeposit?: boolean;
   /** One week of a standing booking (RentalSeries). */
   seriesId?: string | null;
+  /** An open match: others can join until playersTotal is reached. */
+  open?: { playersTotal: number; playersBooked: number; level?: string | null } | null;
   now?: Date;
 };
 
@@ -195,6 +197,9 @@ export async function rentSpace(
         manageTokenHash: hashToken(manageToken),
         notes: opts.notes || null,
         seriesId: opts.seriesId ?? null,
+        playersTotal: opts.open?.playersTotal ?? null,
+        playersBooked: opts.open?.playersBooked ?? 1,
+        level: opts.open?.level || null,
       },
     });
 
@@ -233,6 +238,10 @@ export async function cancelRental(
 export function findRentalByManageToken(token: string) {
   return db.rental.findUnique({
     where: { manageTokenHash: hashToken(token) },
-    include: { studio: true, space: { select: { id: true, name: true, kind: true } } },
+    include: {
+      studio: true,
+      space: { select: { id: true, name: true, kind: true } },
+      players: { where: { leftAt: null }, orderBy: { createdAt: "asc" } },
+    },
   });
 }

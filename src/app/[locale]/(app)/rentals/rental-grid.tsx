@@ -37,6 +37,8 @@ export type GridRental = {
   depositLabel: string | null;
   /** wa.me with the reminder already written, when there is a phone. */
   reminderLink: string | null;
+  /** An open match: "3/4" and who joined, with a WhatsApp link each. */
+  match: { label: string; players: { name: string; phone: string; link: string | null }[] } | null;
 };
 
 export type GridBlock = {
@@ -200,6 +202,9 @@ export function RentalGrid({
                         <span className="flex items-center gap-1 text-[11px] font-medium leading-tight">
                           {r.series && <Icon name="repeat" className="size-3 shrink-0" />}
                           <span className="truncate">{r.contactName}</span>
+                          {r.match && (
+                            <span className="ml-auto shrink-0 rounded-full bg-white/25 px-1 text-[10px] tabular-nums">{r.match.label}</span>
+                          )}
                         </span>
                         <span className="block truncate text-[10px] leading-tight opacity-80">
                           {r.label}
@@ -225,6 +230,31 @@ export function RentalGrid({
                 {money(open.priceCents)}
                 {open.depositLabel && <span className="text-muted"> · {open.depositLabel}</span>}
               </p>
+              {open.match && (
+                <div className="rounded-[var(--radius-md)] bg-sunken px-3 py-2">
+                  <p className="text-xs font-medium uppercase tracking-widest text-muted">
+                    {copy.openMatch} · {open.match.label}
+                  </p>
+                  {open.match.players.length > 0 ? (
+                    <ul className="mt-1 space-y-0.5">
+                      {open.match.players.map((p, i) => (
+                        <li key={i} className="flex items-center justify-between gap-2">
+                          <span className="truncate text-ink">{p.name}</span>
+                          {p.link ? (
+                            <a href={p.link} target="_blank" rel="noreferrer" className="shrink-0 text-accent">
+                              {p.phone}
+                            </a>
+                          ) : (
+                            <span className="shrink-0">{p.phone}</span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="mt-1 text-muted">{copy.openMatchEmpty}</p>
+                  )}
+                </div>
+              )}
               {open.series && (
                 <p className="flex items-center gap-1.5 text-accent">
                   <Icon name="repeat" className="size-4" />
