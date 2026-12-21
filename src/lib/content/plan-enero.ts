@@ -76,6 +76,21 @@ export const PLAN_ENERO: PlanItem[] = [
     ]),
   },
   {
+    title: "Carrusel · Temppo para turnos",
+    kind: "CAROUSEL",
+    date: "2026-12-18",
+    time: "23:15",
+    caption: `¿Trabajás con turnos? Uñas, pelo, barbería, pestañas, masajes: Temppo es para vos 💅\n\nTus clientes reservan desde tu link, eligen con quién y pagan la seña. Les llega la confirmación y el recordatorio por WhatsApp, y cada profesional ve su día.\n\nAl crear tu cuenta elegí «Turnos uno a uno».\n\n${CTA}\n\n${TAGS_TURNOS}`,
+    notes: brief([
+      "PARA: turnos · 5 placas, frambuesa · presentación, para fijar en el perfil junto con las de clases y canchas",
+      "1. «Cada turno con su seña y en tu agenda.»",
+      "2. La pantalla real de horarios de Lu Nails Studio",
+      "3. Seña · agenda por profesional · adicionales · ficha · «Te toca volver»",
+      "4. WhatsApp automático: confirmación y recordatorio",
+      "5. «Vos atendés. La agenda se llena sola.» + elegí Turnos uno a uno",
+    ]),
+  },
+  {
     title: "Carrusel · Lo que te cuestan los que no vienen",
     kind: "CAROUSEL",
     date: "2026-12-20",
