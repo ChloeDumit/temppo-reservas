@@ -124,12 +124,7 @@ export function BookingFlow({
     professional, and the services and times are then hers. The chips above
     the times still let her switch, or pick «Cualquiera», in one tap.
   */
-  /*
-    What she wants comes first when there is a choice of services; then who
-    (with today's free times on top), then when. One service: straight to who.
-  */
-  const firstStep = (at: string | null): Step =>
-    services.length > 1 ? "service" : prosAt(at).length > 1 ? "staff" : "service";
+  const firstStep = (at: string | null): Step => (prosAt(at).length > 1 ? "staff" : "service");
   const [step, setStep] = useState<Step>(multi ? "location" : firstStep(null));
   // Past the first screen she is booking: the page around the flow steps aside.
   const booking = step !== (multi ? "location" : firstStep(null));
@@ -153,6 +148,8 @@ export function BookingFlow({
   const [todaySlots, setTodaySlots] = useState<DayOption["slots"] | null>(null);
   const [addOnIds, setAddOnIds] = useState<string[]>([]);
   const [staffId, setStaffId] = useState<string | null>(null);
+  // She already said «Cualquiera» up front: not asked «¿Con quién?» again.
+  const [choseAnyone, setChoseAnyone] = useState(false);
   const [fromDate, setFromDate] = useState(today);
   const [days, setDays] = useState<DayOption[] | null>(null);
   const [date, setDate] = useState<string | null>(null);
@@ -263,6 +260,7 @@ export function BookingFlow({
       setDays(null);
       setFromDate(today);
       setStaffId(eligible.length === 1 ? eligible[0].id : null);
+      setChoseAnyone(false);
       pendingStart.current = params.get("t");
       if (pendingStart.current) return setStep("time");
       // A service tapped higher up: the same steps as picking it here.
@@ -290,11 +288,12 @@ export function BookingFlow({
     const eligible = staff.filter((x) => s.staffIds.includes(x.id) && worksHere(x.id));
     const keeps = staffId && s.staffIds.includes(staffId);
     if (!keeps) setStaffId(eligible.length === 1 ? eligible[0].id : null);
-    setStep(s.addOns.length ? "extras" : !keeps && eligible.length > 1 ? "staff" : "time");
+    setStep(s.addOns.length ? "extras" : !keeps && !choseAnyone && eligible.length > 1 ? "staff" : "time");
   };
 
   const pickStaff = (id: string | null) => {
     setStaffId(id);
+    setChoseAnyone(id === null);
     setStart(null);
     setDays(null);
     // A service she does not do is let go; one she does is kept.
@@ -304,10 +303,10 @@ export function BookingFlow({
       setCoupon(null);
       setCouponError(null);
     }
-    setStep(id && service?.staffIds.includes(id) ? "time" : "service");
+    setStep(service && (!id || service.staffIds.includes(id)) ? "time" : "service");
   };
 
-  const afterExtras = () => setStep(!staffId && offeredStaff.length > 1 ? "staff" : "time");
+  const afterExtras = () => setStep(!staffId && !choseAnyone && offeredStaff.length > 1 ? "staff" : "time");
 
   // Only what the chosen professional, or someone at the chosen sucursal, does.
   const servicesHere = services.filter((s) =>
@@ -393,6 +392,7 @@ export function BookingFlow({
                     // A new place can mean other professionals and other times.
                     setServiceId(null);
                     setStaffId(null);
+                    setChoseAnyone(false);
                     setStart(null);
                     setDays(null);
                     setStep(firstStep(l.id));
@@ -447,8 +447,8 @@ export function BookingFlow({
 
       {step === "service" && (
         <div className="space-y-5">
-          {multi && back("location")}
-          {staffFirst && chosenPro && (
+          {staffFirst ? back("staff") : multi && back("location")}
+          {staffFirst && (chosenPro || choseAnyone) && (
             <button type="button" onClick={() => setStep("staff")} className={cn(card, "flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-sm")}>
               <span className="flex min-w-0 items-center gap-2.5">
                 {chosenPro && <Avatar person={chosenPro} size="sm" />}
@@ -643,7 +643,8 @@ export function BookingFlow({
 
       {step === "time" && service && (
         <div className="space-y-3">
-          {back(offeredStaff.length > 1 ? "staff" : service.addOns.length ? "extras" : "service")}
+          {/* Who was picked up front: the chips below switch, so back goes to the service. */}
+          {back(!staffFirst && offeredStaff.length > 1 ? "staff" : service.addOns.length ? "extras" : "service")}
           <div className="flex items-center justify-between px-1">
             <h2 className="text-lg">{t("when")}</h2>
             <div className="flex gap-1">
