@@ -13,7 +13,7 @@ const STEPS = [5, 10, 15, 20, 30, 60];
  * both fields as before — `slotStepMinutes` and `fixedStartTimes` — with the
  * list sent empty in the first mode.
  */
-export function StartTimesField({ step, fixed }: { step: number; fixed: string }) {
+export function StartTimesField({ step, fixed, steps = STEPS }: { step: number; fixed: string; steps?: number[] }) {
   const t = useTranslations("hours");
   const [mode, setMode] = useState<"step" | "fixed">(fixed ? "fixed" : "step");
   const [times, setTimes] = useState<number[]>(() => parseStartTimes(fixed) ?? []);
@@ -25,6 +25,9 @@ export function StartTimesField({ step, fixed }: { step: number; fixed: string }
     setTimes((now) => [...new Set([...now, ...parsed])].sort((a, b) => a - b));
     setDraft("");
   };
+
+  // A time picked but not added yet is still meant: saving takes it along.
+  const withDraft = [...new Set([...times, ...(parseStartTimes(draft) ?? [])])].sort((a, b) => a - b);
 
   const option = (value: "step" | "fixed", label: string) => (
     <button
@@ -48,7 +51,7 @@ export function StartTimesField({ step, fixed }: { step: number; fixed: string }
         {option("fixed", t("modeFixed"))}
       </div>
 
-      <input type="hidden" name="fixedStartTimes" value={mode === "fixed" ? formatStartTimes(times) : ""} />
+      <input type="hidden" name="fixedStartTimes" value={mode === "fixed" ? formatStartTimes(withDraft) : ""} />
 
       {mode === "step" ? (
         <div className="space-y-1.5">
@@ -56,7 +59,7 @@ export function StartTimesField({ step, fixed }: { step: number; fixed: string }
             <span className="whitespace-nowrap">{t("everyPrefix")}</span>
             <div className="w-32">
               <Select name="slotStepMinutes" defaultValue={String(step)}>
-                {STEPS.map((m) => (
+                {steps.map((m) => (
                   <option key={m} value={m}>
                     {m} min
                   </option>

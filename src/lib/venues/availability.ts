@@ -12,6 +12,8 @@ export type VenueStudio = {
   bookingOpensDaysAhead: number;
   minNoticeMinutes: number;
   slotStepMinutes: number;
+  /** The only start times offered, in minutes from midnight. Empty: every step. */
+  fixedStartTimes: number[];
 };
 
 /** Rental states that occupy a space. */
@@ -19,6 +21,23 @@ export function liveRentalFilter(now: Date): Prisma.RentalWhereInput {
   return {
     OR: [{ status: "CONFIRMED" }, { status: "PENDING_PAYMENT", holdExpiresAt: { gt: now } }],
   };
+}
+
+/** Whether another live booking, turnaround included, is on this court then. */
+export async function courtTaken(
+  opts: { spaceId: string; startsAt: Date; endsAt: Date; now: Date },
+  client: Client = db,
+) {
+  const clash = await client.rental.findFirst({
+    where: {
+      spaceId: opts.spaceId,
+      startsAt: { lt: opts.endsAt },
+      blockedUntil: { gt: opts.startsAt },
+      ...liveRentalFilter(opts.now),
+    },
+    select: { id: true },
+  });
+  return clash !== null;
 }
 
 /**
@@ -113,6 +132,7 @@ export async function venueAvailabilityQuery(
       minNoticeMin: studio.minNoticeMinutes,
       opensDaysAhead: studio.bookingOpensDaysAhead,
       stepMin: studio.slotStepMinutes,
+      fixedStartsMin: studio.fixedStartTimes,
       /*
         Turnaround is per space, but the engine takes one pair for the query.
         Zero here, and each space's own buffer is folded into the busy time it

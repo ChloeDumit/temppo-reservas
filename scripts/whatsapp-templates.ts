@@ -35,6 +35,10 @@ const EXAMPLES: Record<string, string> = {
   deposit: "$ 300",
   professional: "Lucía",
   "studio contact": "wa.me/59899123456",
+  // Canchas: without these Meta gets an empty sample and rejects the template.
+  space: "Cancha 1",
+  club: "Club del Este",
+  "club contact": "wa.me/59899123456",
 };
 
 function graph(path: string, init?: RequestInit) {
@@ -86,7 +90,21 @@ function print() {
   }
 }
 
+/** Every variable a template uses needs a sample, or Meta rejects it on review. */
+function missingExamples() {
+  const missing = new Set<string>();
+  for (const key of WHATSAPP_TEMPLATE_KEYS) {
+    for (const p of WHATSAPP_TEMPLATES[key].params) if (!EXAMPLES[p]) missing.add(`${key}: ${p}`);
+  }
+  return [...missing];
+}
+
 async function create() {
+  const missing = missingExamples();
+  if (missing.length) {
+    console.error(`Faltan ejemplos en EXAMPLES para: ${missing.join(", ")}`);
+    process.exit(1);
+  }
   const have = await existing();
   for (const key of WHATSAPP_TEMPLATE_KEYS) {
     const tpl = WHATSAPP_TEMPLATES[key];

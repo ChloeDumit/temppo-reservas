@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "@/lib/db";
-import { wallTimeToUtc } from "@/lib/dates";
+import { minutesIntoDayInZone, wallTimeToUtc } from "@/lib/dates";
 import { liveRentalFilter } from "./availability";
 
 export type AgendaRental = {
@@ -19,6 +19,8 @@ export type AgendaRental = {
   seriesId: string | null;
   depositCents: number;
   depositStatus: string;
+  /** What was collected at the club, oldest first. The seña is not here. */
+  charges: { id: string; amountCents: number; method: string | null }[];
   /** An open match: how many play in all, and who joined. Null otherwise. */
   match: { total: number; booked: number; players: { name: string; phone: string }[] } | null;
 };
@@ -47,7 +49,7 @@ export type DayAgenda = {
   spaces: AgendaSpace[];
   rentals: AgendaRental[];
   blocks: AgendaBlock[];
-  /** The hours the grid has to draw: the earliest open to the latest close. */
+  /** The hours the grid has to draw: earliest open to latest close, and any booking outside them. */
   fromMin: number;
   toMin: number;
   takenCents: number;
@@ -85,7 +87,10 @@ export async function dayAgenda(
         endsAt: { gt: dayStart },
         status: { in: ["CONFIRMED", "PENDING_PAYMENT", "NO_SHOW"] },
       },
-      include: { players: { where: { leftAt: null }, orderBy: { createdAt: "asc" }, select: { name: true, phone: true } } },
+      include: {
+        players: { where: { leftAt: null }, orderBy: { createdAt: "asc" }, select: { name: true, phone: true } },
+        charges: { orderBy: { createdAt: "asc" }, select: { id: true, amountCents: true, method: true } },
+      },
       orderBy: { startsAt: "asc" },
     }),
     db.timeOff.findMany({
@@ -113,6 +118,12 @@ export async function dayAgenda(
   const open = agendaSpaces.map((s) => s.openMin).filter((v): v is number => v !== null);
   const close = agendaSpaces.map((s) => s.closeMin).filter((v): v is number => v !== null);
 
+  // Hours cut back on a day that already had bookings: those still have to show.
+  for (const r of rentals) {
+    open.push(r.startsAt < dayStart ? 0 : minutesIntoDayInZone(r.startsAt, studio.timezone));
+    close.push(r.endsAt >= dayEnd ? 24 * 60 : minutesIntoDayInZone(r.endsAt, studio.timezone));
+  }
+
   return {
     date: dateKey,
     spaces: agendaSpaces,
@@ -131,6 +142,7 @@ export async function dayAgenda(
       seriesId: r.seriesId,
       depositCents: r.depositCents,
       depositStatus: r.depositStatus,
+      charges: r.charges,
       match: r.playersTotal ? { total: r.playersTotal, booked: r.playersBooked, players: r.players } : null,
     })),
     blocks,

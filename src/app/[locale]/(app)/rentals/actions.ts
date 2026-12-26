@@ -6,13 +6,24 @@ import { db } from "@/lib/db";
 import { wallTimeToUtc } from "@/lib/dates";
 import { recordAudit } from "@/lib/audit";
 import { requireVenueStaff } from "@/lib/venues/guards";
-import { rentSpace, cancelRental } from "@/lib/venues/book";
+import { rentSpace, cancelRental, undoNoShow } from "@/lib/venues/book";
+import { chargeRental, undoCharge } from "@/lib/venues/charges";
+import { parseMoneyToCents } from "@/lib/money";
+import { waiveRentalDeposit } from "@/lib/venues/payments";
+import { notifyRentalAcceptedWithoutDeposit } from "@/lib/venues/notify";
 import { createSeries, endSeriesFrom } from "@/lib/venues/series";
 
 export type ActionState = { error?: string; ok?: boolean; booked?: number; skipped?: string[] } | null;
 
 function revalidate() {
   revalidatePath("/[locale]/(app)/rentals", "page");
+}
+
+/** For what moves money or changes who is on court today. */
+function revalidateDay() {
+  revalidate();
+  revalidatePath("/[locale]/(app)/payments", "page");
+  revalidatePath("/[locale]/(app)/dashboard", "page");
 }
 
 const newRental = z.object({
@@ -94,7 +105,9 @@ export async function createRentalAction(
   });
 
   if (!result.ok) {
-    return { error: result.code === "BAD_DURATION" ? "badDuration" : "unavailable" };
+    return {
+      error: result.code === "BAD_DURATION" ? "badDuration" : result.code === "CLOSED" ? "closed" : "unavailable",
+    };
   }
 
   await recordAudit({
@@ -128,6 +141,36 @@ export async function cancelRentalAction(formData: FormData): Promise<void> {
     });
   }
   revalidate();
+}
+
+/**
+ * Accept a held booking without its seña. The player gets an ordinary
+ * confirmation; only the club knows the seña was let go.
+ */
+export async function acceptWithoutDepositAction(id: string): Promise<ActionState> {
+  const user = await requireVenueStaff();
+  const result = await waiveRentalDeposit({ studioId: user.studioId, rentalId: String(id) });
+
+  if (result?.ok) {
+    await recordAudit({
+      studioId: user.studioId,
+      actorId: user.id,
+      actorLabel: user.name,
+      action: "rental.deposit_waived",
+      entityType: "Rental",
+      entityId: id,
+      metadata: { waivedCents: result.waivedCents },
+    });
+    // A failed send never undoes the booking.
+    await notifyRentalAcceptedWithoutDeposit(id).catch((error) => console.error("[rentals] notify failed", error));
+  }
+
+  revalidate();
+  revalidatePath("/[locale]/(app)/payments", "page");
+  revalidatePath("/[locale]/(app)/dashboard", "page");
+  // Nothing to accept means it was paid or cancelled meanwhile: the refreshed
+  // day shows which.
+  return result && !result.ok ? { error: "unavailable" } : { ok: true };
 }
 
 /** Ends a standing booking from this week on. Earlier weeks stay. */
@@ -171,6 +214,71 @@ export async function markNoShowAction(formData: FormData): Promise<void> {
   revalidate();
 }
 
+/** They did come: the booking goes back to confirmed, if the court is still theirs. */
+export async function undoNoShowAction(id: string): Promise<ActionState> {
+  const user = await requireVenueStaff();
+  const result = await undoNoShow(user.studioId, String(id));
+  if (result?.ok) {
+    await recordAudit({
+      studioId: user.studioId,
+      actorId: user.id,
+      actorLabel: user.name,
+      action: "rental.no_show_undone",
+      entityType: "Rental",
+      entityId: id,
+    });
+  }
+  revalidateDay();
+  return result && !result.ok ? { error: "unavailable" } : { ok: true };
+}
+
+const CHARGE_METHODS = ["CASH", "BANK_TRANSFER", "MERCADO_PAGO", "OTHER"] as const;
+
+/** What the player pays at the club. */
+export async function chargeRentalAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const user = await requireVenueStaff();
+  const id = String(formData.get("id") ?? "");
+  const amountCents = parseMoneyToCents(String(formData.get("amount") ?? ""));
+  if (!amountCents || amountCents <= 0) return { error: "amount" };
+  const method = CHARGE_METHODS.find((m) => m === formData.get("method")) ?? "CASH";
+
+  const result = await chargeRental({ studioId: user.studioId, rentalId: id, amountCents, method });
+  if (!result.ok) {
+    revalidateDay();
+    return { error: result.code === "TOO_MUCH" ? "tooMuch" : "generic" };
+  }
+
+  await recordAudit({
+    studioId: user.studioId,
+    actorId: user.id,
+    actorLabel: user.name,
+    action: "rental.charge",
+    entityType: "Rental",
+    entityId: id,
+    metadata: { amountCents, method },
+  });
+  revalidateDay();
+  return { ok: true };
+}
+
+export async function undoChargeAction(formData: FormData): Promise<void> {
+  const user = await requireVenueStaff();
+  const rentalId = String(formData.get("id") ?? "");
+  const chargeId = String(formData.get("chargeId") ?? "");
+  if (await undoCharge({ studioId: user.studioId, rentalId, chargeId })) {
+    await recordAudit({
+      studioId: user.studioId,
+      actorId: user.id,
+      actorLabel: user.name,
+      action: "rental.charge_undone",
+      entityType: "Rental",
+      entityId: rentalId,
+      metadata: { chargeId },
+    });
+  }
+  revalidateDay();
+}
+
 const blockSchema = z.object({
   spaceId: z.string().optional(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
@@ -190,7 +298,8 @@ export async function blockSpaceAction(
 
   const { spaceId, date, from, to, reason } = parsed.data;
   const startsAt = wallTimeToUtc(date, from, user.studio.timezone);
-  const endsAt = wallTimeToUtc(date, to, user.studio.timezone);
+  // Until 00:00 means the end of that day.
+  const endsAt = wallTimeToUtc(date, to === "00:00" ? "24:00" : to, user.studio.timezone);
   if (endsAt <= startsAt) return { error: "generic" };
 
   // A space id from another studio would close a court that is not theirs.

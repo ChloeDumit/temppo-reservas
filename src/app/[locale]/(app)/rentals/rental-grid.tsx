@@ -1,12 +1,24 @@
 "use client";
 
-import { useState } from "react";
+import { useActionState, useState, useTransition } from "react";
 import { cn } from "@/lib/cn";
 import { formatMoney } from "@/lib/money";
 import { Icon } from "@/components/app/icon";
 import { Button } from "@/components/ui/button";
+import { Field, Input, Select } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
-import { cancelRentalAction, endSeriesAction, markNoShowAction } from "./actions";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { submitKeeping } from "@/lib/submit-keeping";
+import {
+  acceptWithoutDepositAction,
+  cancelRentalAction,
+  chargeRentalAction,
+  endSeriesAction,
+  markNoShowAction,
+  removeBlockAction,
+  undoChargeAction,
+  undoNoShowAction,
+} from "./actions";
 
 export type GridSpace = {
   id: string;
@@ -28,6 +40,9 @@ export type GridRental = {
   toMin: number;
   label: string;
   priceCents: number;
+  /** Still to collect at the club. */
+  balanceCents: number;
+  charges: { id: string; label: string }[];
   status: string;
   source: string;
   notes: string | null;
@@ -74,7 +89,11 @@ export function RentalGrid({
   /** Tapping empty space opens the counter's booking form, pre-filled. */
   onPick: (spaceId: string, hhmm: string) => void;
 }) {
-  const [open, setOpen] = useState<GridRental | null>(null);
+  // By id, so the sheet shows what the day says now, not when it was opened.
+  const [openId, setOpenId] = useState<string | null>(null);
+  const open = rentals.find((r) => r.id === openId) ?? null;
+  const setOpen = (rental: GridRental | null) => setOpenId(rental?.id ?? null);
+  const [closed, setClosed] = useState<{ block: GridBlock; spaceId: string; at: number } | null>(null);
 
   const money = (cents: number) => formatMoney(cents, currency, locale);
   const top = (min: number) => ((min - fromMin) / 60) * HOUR;
@@ -104,7 +123,7 @@ export function RentalGrid({
                   className="absolute -translate-y-1/2 pr-2 text-right text-[11px] tabular-nums text-muted"
                   style={{ top: top(m), width: "100%" }}
                 >
-                  {String(Math.floor(m / 60)).padStart(2, "0")}
+                  {String(Math.floor(m / 60) % 24).padStart(2, "0")}
                 </span>
               ))}
             </div>
@@ -174,14 +193,21 @@ export function RentalGrid({
                     )}
 
                     {myBlocks.map((b) => (
-                      <span
+                      <button
                         key={b.id}
+                        type="button"
                         title={b.reason ?? copy.blocked}
-                        className="pointer-events-none absolute inset-x-1 rounded-[6px] bg-[repeating-linear-gradient(45deg,var(--color-sunken)_0_6px,var(--color-line)_6px_12px)] px-1.5 py-1 text-[10px] text-muted"
+                        onClick={(e) => {
+                          // The half hour they touched, for booking over it.
+                          const into = Math.floor(e.nativeEvent.offsetY / (HOUR / 2)) * 30;
+                          const start = Math.ceil(b.fromMin / 30) * 30;
+                          setClosed({ block: b, spaceId: space.id, at: start + Math.max(0, into) });
+                        }}
+                        className="absolute inset-x-1 flex items-start text-left rounded-[6px] bg-[repeating-linear-gradient(45deg,var(--color-sunken)_0_6px,var(--color-line)_6px_12px)] px-1.5 py-1 text-[10px] text-muted"
                         style={{ top: top(b.fromMin), height: height(b.fromMin, b.toMin) }}
                       >
                         {b.reason ?? copy.blocked}
-                      </span>
+                      </button>
                     ))}
 
                     {mine.map((r) => (
@@ -202,6 +228,9 @@ export function RentalGrid({
                         <span className="flex items-center gap-1 text-[11px] font-medium leading-tight">
                           {r.series && <Icon name="repeat" className="size-3 shrink-0" />}
                           <span className="truncate">{r.contactName}</span>
+                          {r.status === "CONFIRMED" && r.balanceCents === 0 && (
+                            <Icon name="check" className="ml-auto size-3 shrink-0" aria-label={copy.fullyPaid} />
+                          )}
                           {r.match && (
                             <span className="ml-auto shrink-0 rounded-full bg-white/25 px-1 text-[10px] tabular-nums">{r.match.label}</span>
                           )}
@@ -274,6 +303,10 @@ export function RentalGrid({
               </p>
             </div>
 
+            {(open.status === "CONFIRMED" || open.charges.length > 0) && (
+              <Balance key={`${open.id}-${open.balanceCents}`} rental={open} money={money} copy={copy} />
+            )}
+
             {open.reminderLink && open.status !== "NO_SHOW" && (
               <a
                 href={open.reminderLink}
@@ -312,14 +345,174 @@ export function RentalGrid({
               </div>
             )}
 
-            {open.status !== "CONFIRMED" && (
-              <p className="rounded-[var(--radius-md)] bg-sunken px-3 py-2 text-sm text-muted">
-                {open.status === "NO_SHOW" ? copy.wasNoShow : copy.awaitingPayment}
-              </p>
+            {open.status === "PENDING_PAYMENT" && (
+              <AwaitingDeposit key={open.id} id={open.id} copy={copy} onAccepted={() => setOpen(null)} />
+            )}
+            {open.status === "NO_SHOW" && (
+              <NoShow key={open.id} id={open.id} copy={copy} onUndone={() => setOpen(null)} />
             )}
           </div>
         )}
       </Sheet>
+
+      <Sheet
+        open={Boolean(closed)}
+        onClose={() => setClosed(null)}
+        title={closed ? (closed.block.reason ?? copy.blocked) : ""}
+      >
+        {closed && (
+          <div className="space-y-3">
+            <p className="text-base font-medium text-ink">
+              {closed.block.spaceId ? spaces.find((s) => s.id === closed.spaceId)?.name : copy.allCourts} ·{" "}
+              {clockLabel(closed.block.fromMin)}–{clockLabel(closed.block.toMin)}
+            </p>
+            {!closed.block.spaceId && spaces.length > 1 && <p className="text-sm text-muted">{copy.reopenAll}</p>}
+            <form action={removeBlockAction} onSubmit={() => setClosed(null)}>
+              <input type="hidden" name="id" value={closed.block.id} />
+              <Button type="submit" className="w-full">
+                {copy.reopen}
+              </Button>
+            </form>
+            <Button
+              type="button"
+              variant="ghost"
+              className="w-full"
+              onClick={() => {
+                const { spaceId, at } = closed;
+                setClosed(null);
+                onPick(spaceId, clockLabel(at));
+              }}
+            >
+              {copy.bookAnyway}
+            </Button>
+          </div>
+        )}
+      </Sheet>
     </>
+  );
+}
+
+/** "20:30" from minutes since midnight; the end of the day reads 00:00. */
+function clockLabel(min: number) {
+  return `${String(Math.floor(min / 60) % 24).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+}
+
+/** What was collected at the club, and what is left to. */
+function Balance({ rental, money, copy }: { rental: GridRental; money: (cents: number) => string; copy: Record<string, string> }) {
+  const [state, action, busy] = useActionState(chargeRentalAction, null);
+
+  return (
+    <div className="space-y-3 rounded-[var(--radius-md)] border border-line p-3">
+      <p className="flex items-center gap-1.5 text-sm font-medium text-ink">
+        {rental.balanceCents === 0 && <Icon name="check" className="size-4 text-positive" />}
+        {rental.balanceCents === 0 ? copy.fullyPaid : copy.remaining.replace("{amount}", money(rental.balanceCents))}
+      </p>
+
+      {rental.charges.length > 0 && (
+        <ul>
+          {rental.charges.map((c) => (
+            <li key={c.id} className="flex items-center justify-between gap-2 text-sm text-ink-soft">
+              <span className="whitespace-nowrap">{c.label}</span>
+              <form action={undoChargeAction}>
+                <input type="hidden" name="id" value={rental.id} />
+                <input type="hidden" name="chargeId" value={c.id} />
+                <Button type="submit" variant="ghost" size="sm" aria-label={copy.undoCharge} title={copy.undoCharge}>
+                  <Icon name="x" className="size-3.5" />
+                </Button>
+              </form>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {rental.status === "CONFIRMED" && rental.balanceCents > 0 && (
+        <form action={action} onSubmit={submitKeeping(action)} className="space-y-3">
+          <input type="hidden" name="id" value={rental.id} />
+          <div className="grid grid-cols-2 gap-2">
+            <Field label={copy.chargeAmount} htmlFor="charge-amount">
+              <Input
+                id="charge-amount"
+                name="amount"
+                inputMode="decimal"
+                required
+                defaultValue={String(rental.balanceCents / 100).replace(".", ",")}
+              />
+            </Field>
+            <Field label={copy.chargeMethod} htmlFor="charge-method">
+              <Select id="charge-method" name="method" defaultValue="CASH">
+                {["CASH", "BANK_TRANSFER", "MERCADO_PAGO", "OTHER"].map((m) => (
+                  <option key={m} value={m}>
+                    {copy[`method${m}`]}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          </div>
+          {state?.error && (
+            <p role="alert" className="text-sm text-critical">
+              {state.error === "tooMuch" ? copy.chargeTooMuch : state.error === "amount" ? copy.chargeBad : copy.generic}
+            </p>
+          )}
+          <SubmitButton size="sm" className="w-full" busy={busy}>
+            {copy.charge}
+          </SubmitButton>
+        </form>
+      )}
+    </div>
+  );
+}
+
+/** Marked as a no-show, with the way back for a slip or a late arrival. */
+function NoShow({ id, copy, onUndone }: { id: string; copy: Record<string, string>; onUndone: () => void }) {
+  const [pending, start] = useTransition();
+  const [taken, setTaken] = useState(false);
+
+  const undo = () =>
+    start(async () => {
+      const result = await undoNoShowAction(id);
+      if (result?.ok) onUndone();
+      else setTaken(true);
+    });
+
+  return (
+    <div className="space-y-3 rounded-[var(--radius-md)] bg-sunken p-3">
+      <p className="text-sm text-muted">{copy.wasNoShow}</p>
+      <Button type="button" variant="secondary" size="sm" className="w-full" disabled={pending} onClick={undo}>
+        {copy.undoNoShow}
+      </Button>
+      {taken && (
+        <p role="alert" className="text-sm text-critical">
+          {copy.undoTaken}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** A held court: wait for the seña, or take the booking without it. */
+function AwaitingDeposit({ id, copy, onAccepted }: { id: string; copy: Record<string, string>; onAccepted: () => void }) {
+  const [pending, start] = useTransition();
+  const [taken, setTaken] = useState(false);
+
+  const accept = () =>
+    start(async () => {
+      const result = await acceptWithoutDepositAction(id);
+      if (result?.ok) onAccepted();
+      else setTaken(true);
+    });
+
+  return (
+    <div className="space-y-3 rounded-[var(--radius-md)] bg-caution-soft p-3">
+      <p className="text-sm text-caution">{copy.awaitingPayment}</p>
+      <Button type="button" size="sm" className="w-full" disabled={pending} onClick={accept}>
+        {copy.acceptWithoutDeposit}
+      </Button>
+      <p className="text-xs text-ink-soft">{copy.acceptWithoutDepositHint}</p>
+      {taken && (
+        <p role="alert" className="text-sm text-critical">
+          {copy.taken}
+        </p>
+      )}
+    </div>
   );
 }

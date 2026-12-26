@@ -254,6 +254,8 @@ export async function registerAction(_prev: AuthState, formData: FormData): Prom
         vertical,
         accentColor: RUBRO_ACCENT[vertical],
         signupSource,
+        // Courts are let on the hour and the half: every 15 leaves gaps nobody can sell.
+        ...(vertical === "VENUES" ? { slotStepMinutes: 30 } : {}),
         // The trial includes a taste of automatic WhatsApp, once it sends.
         ...(appointments && WA_AUTO_LIVE ? { waMode: "CLOUD", waMonthlyQuota: BEAUTY_TRIAL_WA_QUOTA } : {}),
         // Every new studio gets a default location so the schedule works immediately.

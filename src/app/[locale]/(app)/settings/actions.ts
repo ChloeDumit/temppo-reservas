@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { parseStartTimes } from "@/lib/appointments/fixed-times";
 import { ensureInstances } from "@/lib/classes";
 import { assertAdmin, STAFF_ROLES } from "@/lib/auth/guards";
 import { recordAudit } from "@/lib/audit";
@@ -91,6 +92,28 @@ export async function updateStudioAction(
   return { ok: true };
 }
 
+/** Where a club's señas are transferred. An appointment business sets it in Horarios. */
+export async function updateTransferAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const user = await assertAdmin();
+  const transferInstructions = String(formData.get("transferInstructions") ?? "").trim().slice(0, 500) || null;
+  const acceptTransfer = formData.get("acceptTransfer") === "on";
+
+  await db.studio.update({ where: { id: user.studioId }, data: { transferInstructions, acceptTransfer } });
+  // The account itself stays out of the log: who changed it is what matters.
+  await recordAudit({
+    studioId: user.studioId,
+    actorId: user.id,
+    actorLabel: user.name,
+    action: "studio.update_transfer",
+    entityType: "Studio",
+    entityId: user.studioId,
+    metadata: { acceptTransfer, hasDetails: Boolean(transferInstructions) },
+  });
+
+  revalidateSettings();
+  return { ok: true };
+}
+
 const rulesSchema = z.object({
   cancellationCutoffHours: z.coerce.number().int().min(0).max(168),
   reminderHoursBefore: z.coerce.number().int().min(1).max(168),
@@ -98,6 +121,8 @@ const rulesSchema = z.object({
   noShowLimit: z.coerce.number().int().min(0).max(50),
   monthlyChangesAllowed: z.coerce.number().int().min(0).max(31),
   bookingOpensDaysAhead: z.coerce.number().int().min(1).max(365),
+  /** Only a club sends it; everyone else keeps what they have. */
+  slotStepMinutes: z.coerce.number().int().refine((n) => [15, 30, 60].includes(n)).optional(),
 });
 
 export async function updateRulesAction(
@@ -108,10 +133,13 @@ export async function updateRulesAction(
   const parsed = rulesSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: "generic" };
 
-  const studio = await db.studio.update({
-    where: { id: user.studioId },
-    data: parsed.data,
-  });
+  // Like the step, only a club sends it.
+  const fixed = formData.get("fixedStartTimes");
+  const fixedStartTimes = fixed === null ? undefined : parseStartTimes(String(fixed));
+  if (fixedStartTimes === null) return { error: "generic" };
+  const data = { ...parsed.data, fixedStartTimes };
+
+  const studio = await db.studio.update({ where: { id: user.studioId }, data });
 
   /*
     Widening how far ahead booking opens needs the extra weeks generated now,
@@ -126,7 +154,7 @@ export async function updateRulesAction(
     action: "studio.update_rules",
     entityType: "Studio",
     entityId: user.studioId,
-    metadata: parsed.data,
+    metadata: data,
   });
 
   revalidateSettings();

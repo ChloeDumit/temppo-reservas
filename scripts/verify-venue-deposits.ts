@@ -83,6 +83,7 @@ async function main() {
     bookingOpensDaysAhead: 30,
     minNoticeMinutes: 0,
     slotStepMinutes: 30,
+    fixedStartTimes: [],
     holdMinutes: 15,
   };
 
