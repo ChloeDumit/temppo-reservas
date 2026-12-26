@@ -126,8 +126,8 @@ export const WHATSAPP_TEMPLATES: Record<WhatsAppTemplateKey, WhatsAppTemplate> =
     params: ["first name", "space", "club", "day and time", "manage link"],
     label: { es: "Al reservar una cancha", en: "When a court is booked" },
     body: {
-      es: "¡Hola {{1}}! ✅ Tu reserva de {{2}} en {{3}} quedó confirmada.\n\n📅 {{4}}\n\nSi necesitás cancelarla, entrá a {{5}}.",
-      en: "Hi {{1}}! ✅ Your booking of {{2}} at {{3}} is confirmed.\n\n📅 {{4}}\n\nIf you need to cancel it, go to {{5}}.",
+      es: "¡Hola {{1}}! ✅ Tu reserva de {{2}} en {{3}} quedó confirmada.\n\n📅 {{4}}\n\nSi necesitás cancelarla, entrá a {{5}}. ¡Que lo disfrutes!",
+      en: "Hi {{1}}! ✅ Your booking of {{2}} at {{3}} is confirmed.\n\n📅 {{4}}\n\nIf you need to cancel it, go to {{5}}. Enjoy your game!",
     },
   },
   rental_held: {
