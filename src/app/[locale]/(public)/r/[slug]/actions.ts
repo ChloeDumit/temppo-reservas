@@ -2,6 +2,7 @@
 
 import { notifyMatchJoined, notifyRentalBooked } from "@/lib/venues/notify";
 import { joinMatch, MATCH_LEVELS, MAX_PLAYERS } from "@/lib/venues/matches";
+import { removeMatchAlert, saveMatchAlert, type MatchAlertInput, type SaveAlertResult } from "@/lib/venues/alerts";
 import { db } from "@/lib/db";
 import { dateKeyInZone } from "@/lib/dates";
 import { findSlots } from "@/lib/appointments/slots";
@@ -214,4 +215,16 @@ export async function joinMatchAction(input: {
     console.error("[match] notify failed", error),
   );
   return { ok: true, manageUrl: `/m/${result.token}`, spotsLeft: result.spotsLeft };
+}
+
+/** "Avisame cuando falte uno": keeps who to tell when a match needs players. */
+export async function saveMatchAlertAction(slug: string, input: MatchAlertInput): Promise<SaveAlertResult> {
+  const studio = await openStudio(slug);
+  if (!studio) return { ok: false, error: "generic" };
+  return saveMatchAlert(studio.id, input);
+}
+
+/** Stops the notices. The token is the only credential, as with a booking's link. */
+export async function removeMatchAlertAction(token: string): Promise<void> {
+  await removeMatchAlert(token);
 }

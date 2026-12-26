@@ -2,17 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
+import { urlBase64ToUint8Array } from "@/lib/device";
 import { Button } from "@/components/ui/button";
 import { Icon } from "./icon";
 import { savePushSubscriptionAction, removePushSubscriptionAction } from "@/app/[locale]/(app)/push-actions";
-
-/** VAPID keys travel as base64url; the browser wants raw bytes. */
-function urlBase64ToUint8Array(base64: string) {
-  const padding = "=".repeat((4 - (base64.length % 4)) % 4);
-  const normalized = (base64 + padding).replace(/-/g, "+").replace(/_/g, "/");
-  const raw = atob(normalized);
-  return Uint8Array.from([...raw].map((c) => c.charCodeAt(0)));
-}
 
 type State = "loading" | "unsupported" | "denied" | "off" | "on" | "working";
 

@@ -11,23 +11,26 @@ import { depositFor } from "@/lib/appointments/deposit";
 import { depositMethods } from "@/lib/appointments/methods";
 import { BrandFooter } from "@/components/brand-footer";
 import { RentalFlow, type FlowSpace } from "./rental-flow";
-import { VENUE_ICONS } from "@/lib/venues/icons";
+import { clubAppMetadata, shortClubName } from "@/lib/venues/club-app";
 import { nounFor } from "@/lib/venues/noun";
 import { defaultPlayers, openMatches, shareCents, spotsLeft } from "@/lib/venues/matches";
 import { OpenMatches, type PublicMatch } from "./open-matches";
+import { MatchAlerts } from "./match-alerts";
 
 export async function generateMetadata({
   params,
 }: {
-  params: Promise<{ slug: string }>;
+  params: Promise<{ locale: string; slug: string }>;
 }): Promise<Metadata> {
-  const { slug } = await params;
+  const { locale, slug } = await params;
   const studio = await db.studio.findUnique({ where: { slug } });
   if (!studio) return {};
+  // Saved to a phone, it is the club's own icon and page.
+  const app = clubAppMetadata(studio, locale);
   // With the Google extra: a title, description and card made to be found.
-  if (await hasSeo(studio)) return { ...(await seoMetadata(await seoProfile(studio))), ...VENUE_ICONS };
+  if (await hasSeo(studio)) return { ...(await seoMetadata(await seoProfile(studio))), ...app };
   return {
-    ...VENUE_ICONS,
+    ...app,
     title: `${studio.name} — reservá tu cancha`,
     description: `Reservá online en ${studio.name}: elegí día, horario y duración.`,
   };
@@ -139,6 +142,27 @@ export default async function RentPage({
     error_gone: t("matchGone"),
     error_already: t("matchAlready"),
     error_generic: t("generic"),
+  };
+  const ta = await getTranslations("matchAlerts");
+  const club = shortClubName(studio.name);
+  const weekdayName = new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" });
+  const alertCopy = {
+    ...Object.fromEntries(
+      ([
+        "title", "body", "open", "name", "phone", "email", "level", "any", "days", "times", "morning", "afternoon",
+        "evening", "optional", "activate", "byEmail", "byPush", "saveEmail", "saving", "close", "iosTitle", "iosStep1",
+        "iosStep2", "inApp", "blocked", "savedTitle", "savedPush", "change", "stop", "error_email", "error_generic",
+      ] as const).map((key) => [key, ta(key)]),
+    ),
+    privacy: ta("privacy", { club: studio.name }),
+    iosBody: ta("iosBody", { club }),
+    iosStep3: ta("iosStep3", { club }),
+    install: ta("install", { club }),
+    // Filled in the browser, where the address is typed.
+    savedEmail: ta.raw("savedEmail") as string,
+    level_beginner: t("level_beginner"),
+    level_intermediate: t("level_intermediate"),
+    level_advanced: t("level_advanced"),
   };
   const contact = waLink(studio.whatsappNumber, t("hello", { studio: studio.name }));
 
@@ -256,6 +280,10 @@ export default async function RentPage({
         </p>
       ) : (
         <>
+        {/* A notice or a shared link can outlive the place it was about. */}
+        {partido && !matches.some((m) => m.id === partido) && (
+          <p className="mb-4 rounded-[var(--radius-md)] bg-sunken px-4 py-3 text-sm text-ink-soft">{ta("matchTaken")}</p>
+        )}
         <OpenMatches
           slug={studio.slug}
           matches={publicMatches}
@@ -264,6 +292,18 @@ export default async function RentPage({
           locale={locale}
           copy={matchCopy}
         />
+        {noun === "court" && (
+          <MatchAlerts
+            slug={studio.slug}
+            publicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""}
+            // Monday first; 4 January 1970 was a Sunday.
+            weekdays={[1, 2, 3, 4, 5, 6, 0].map((day) => ({
+              value: day,
+              label: weekdayName.format(new Date(Date.UTC(1970, 0, 4 + day))).replace(".", ""),
+            }))}
+            copy={alertCopy}
+          />
+        )}
         <RentalFlow
           slug={studio.slug}
           spaces={bookable}
