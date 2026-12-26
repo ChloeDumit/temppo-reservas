@@ -204,7 +204,7 @@ async function main() {
     durationMin: 90,
     contactName: "Nocturno",
   });
-  check("a booking that runs past closing is refused", afterHours.ok === false && afterHours.code, "UNAVAILABLE");
+  check("a booking that runs past closing is refused", afterHours.ok === false && afterHours.code, "CLOSED");
 
   await db.timeOff.create({
     data: {

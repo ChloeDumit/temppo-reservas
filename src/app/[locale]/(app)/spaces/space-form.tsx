@@ -1,9 +1,10 @@
 "use client";
 
 import { useActionState } from "react";
-import { Field, Input, Select, Textarea } from "@/components/ui/field";
+import { Field, Input, Select } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { useSheetClose } from "@/components/app/sheet-form";
+import { submitKeeping } from "@/lib/submit-keeping";
 import { saveSpaceAction, saveBandAction, type ActionState } from "./actions";
 
 export type SpaceValues = {
@@ -35,13 +36,13 @@ export function SpaceForm({
   weekdayLabels: string[];
   copy: Record<string, string>;
 }) {
-  const [state, action] = useActionState(saveSpaceAction, null);
+  const [state, action, busy] = useActionState(saveSpaceAction, null);
   const close = useSheetClose();
 
   if (state?.ok) close();
 
   return (
-    <form action={action} className="space-y-4">
+    <form action={action} onSubmit={submitKeeping(action)} className="space-y-4">
       {values.id && <input type="hidden" name="id" value={values.id} />}
 
       <Field label={copy.name}>
@@ -81,8 +82,8 @@ export function SpaceForm({
         when nobody turns up.
       */}
       <Field label={copy.deposit} hint={copy.depositHint}>
-        <div className="flex gap-2">
-          <Select name="depositType" defaultValue={values.depositType} className="flex-1">
+        <div className="grid grid-cols-2 gap-2">
+          <Select name="depositType" defaultValue={values.depositType} aria-label={copy.deposit}>
             <option value="NONE">{copy.depositNone}</option>
             <option value="PERCENT">{copy.depositPercent}</option>
             <option value="FIXED">{copy.depositFixed}</option>
@@ -91,7 +92,6 @@ export function SpaceForm({
             name="depositValue"
             defaultValue={values.depositValue}
             inputMode="decimal"
-            className="w-28"
             aria-label={copy.depositValue}
           />
         </div>
@@ -129,7 +129,9 @@ export function SpaceForm({
 
       {state?.error && <p className="text-sm text-critical">{errorText(state, copy)}</p>}
 
-      <SubmitButton className="w-full">{copy.save}</SubmitButton>
+      <SubmitButton className="w-full" busy={busy}>
+        {copy.save}
+      </SubmitButton>
     </form>
   );
 }
@@ -144,13 +146,13 @@ export function BandForm({
   weekdayLabels: string[];
   copy: Record<string, string>;
 }) {
-  const [state, action] = useActionState(saveBandAction, null);
+  const [state, action, busy] = useActionState(saveBandAction, null);
   const close = useSheetClose();
 
   if (state?.ok) close();
 
   return (
-    <form action={action} className="space-y-4">
+    <form action={action} onSubmit={submitKeeping(action)} className="space-y-4">
       <input type="hidden" name="spaceId" value={spaceId} />
 
       <Field label={copy.bandLabel} hint={copy.bandLabelHint}>
@@ -186,7 +188,9 @@ export function BandForm({
 
       {state?.error && <p className="text-sm text-critical">{errorText(state, copy)}</p>}
 
-      <SubmitButton className="w-full">{copy.save}</SubmitButton>
+      <SubmitButton className="w-full" busy={busy}>
+        {copy.save}
+      </SubmitButton>
     </form>
   );
 }

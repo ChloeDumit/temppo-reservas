@@ -54,7 +54,8 @@ async function bookWeeks(studio: VenueBookingStudio, series: Series, dates: stri
   const skipped: string[] = [];
   for (const date of dates) {
     const startsAt = wallTimeToUtc(date, hhmm(series.startMin), studio.timezone);
-    if (startsAt <= now) continue;
+    // The first week may be the one being played right now.
+    if (startsAt.getTime() + series.durationMin * 60_000 <= now.getTime()) continue;
     const result = await rentSpace(studio, {
       spaceId: series.spaceId,
       startsAt,

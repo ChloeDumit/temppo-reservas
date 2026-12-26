@@ -21,6 +21,23 @@ export function liveRentalFilter(now: Date): Prisma.RentalWhereInput {
   };
 }
 
+/** Whether another live booking, turnaround included, is on this court then. */
+export async function courtTaken(
+  opts: { spaceId: string; startsAt: Date; endsAt: Date; now: Date },
+  client: Client = db,
+) {
+  const clash = await client.rental.findFirst({
+    where: {
+      spaceId: opts.spaceId,
+      startsAt: { lt: opts.endsAt },
+      blockedUntil: { gt: opts.startsAt },
+      ...liveRentalFilter(opts.now),
+    },
+    select: { id: true },
+  });
+  return clash !== null;
+}
+
 /**
  * Feeds the appointments slot engine with spaces instead of professionals.
  *

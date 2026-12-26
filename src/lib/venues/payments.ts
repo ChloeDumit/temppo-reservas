@@ -223,7 +223,8 @@ async function courtStillFree(
 
   const found = await venueAvailabilityQuery(
     // The notice has nothing to say here: the booking was made in good time.
-    { ...rental.studio, minNoticeMinutes: 0 },
+    // Nor has the step: the club may have changed it since.
+    { ...rental.studio, minNoticeMinutes: 0, slotStepMinutes: 5 },
     {
       spaceIds: [rental.spaceId],
       durationMin,
@@ -234,7 +235,10 @@ async function courtStillFree(
     },
   );
   if (!found) return false;
-  return isSlotOpen(found.query, rental.spaceId, rental.startsAt);
+  // A club often gets to its transfers once the court is already being played:
+  // that the hour has started does not mean someone else has it.
+  const asOf = rental.startsAt < now ? rental.startsAt : now;
+  return isSlotOpen({ ...found.query, now: asOf }, rental.spaceId, rental.startsAt);
 }
 
 /**

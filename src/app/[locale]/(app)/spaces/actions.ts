@@ -7,7 +7,7 @@ import { recordAudit } from "@/lib/audit";
 import { parseMoneyToCents } from "@/lib/money";
 import { normalizeHex } from "@/lib/color";
 import { requireVenueAdmin } from "@/lib/venues/guards";
-import { minutesFromHhmm } from "@/lib/venues/guards";
+import { closingMinutes, minutesFromHhmm } from "@/lib/venues/guards";
 
 export type ActionState = { error?: string; ok?: boolean } | null;
 
@@ -68,7 +68,7 @@ export async function saveSpaceAction(
   if (priceCents === null || priceCents <= 0) return { error: "badPrice" };
 
   const startMin = minutesFromHhmm(data.openFrom);
-  const endMin = minutesFromHhmm(data.openTo);
+  const endMin = closingMinutes(data.openTo);
   if (startMin === null || endMin === null || endMin <= startMin) return { error: "badHours" };
 
   const weekdays = formData
@@ -207,7 +207,7 @@ export async function saveBandAction(
   if (!space) return { error: "generic" };
 
   const startMin = minutesFromHhmm(from);
-  const endMin = minutesFromHhmm(to);
+  const endMin = closingMinutes(to);
   if (startMin === null || endMin === null || endMin <= startMin) return { error: "badHours" };
 
   const priceCents = parseMoneyToCents(pricePerHour);

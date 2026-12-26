@@ -3,7 +3,7 @@ import { Link } from "@/i18n/navigation";
 import type { SessionUser } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { dayAgenda, venueSummary } from "@/lib/venues/agenda-data";
-import { dateKeyInZone, minutesIntoDayInZone } from "@/lib/dates";
+import { dateKeyInZone } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import { buttonClass } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
@@ -45,8 +45,6 @@ export async function VenueDashboard({ user, locale }: { user: SessionUser; loca
     timeZone: studio.timezone,
   });
 
-  const nowMin = minutesIntoDayInZone(now, studio.timezone);
-
   /*
     How full the club is right now, counted in courts rather than bookings:
     "dos de cinco ocupadas" is the number someone behind the counter actually
@@ -57,8 +55,8 @@ export async function VenueDashboard({ user, locale }: { user: SessionUser; loca
       .filter(
         (r) =>
           r.status === "CONFIRMED" &&
-          minutesIntoDayInZone(r.startsAt, studio.timezone) <= nowMin &&
-          minutesIntoDayInZone(r.endsAt, studio.timezone) > nowMin,
+          r.startsAt <= now &&
+          r.endsAt > now,
       )
       .map((r) => r.spaceId),
   ).size;
