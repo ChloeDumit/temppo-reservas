@@ -12,6 +12,7 @@ import { toWhatsAppNumber } from "@/lib/phone";
 import { appUrlFor } from "@/lib/brand/url";
 import { localePath } from "@/i18n/routing";
 import type { RentalSettleOutcome } from "./payments";
+import { announceMatch } from "./alerts";
 
 /*
   Who hears what about a court.
@@ -122,6 +123,7 @@ export async function notifyRentalBooked(rentalId: string, manageToken: string) 
     relatedType: "Rental",
     relatedId: rental.id,
   });
+  if (!pending) await announceMatch(rental.id);
 }
 
 /** The player says a transfer is on its way: the club gets the code to match. */
@@ -187,6 +189,7 @@ export async function afterRentalSettled(rentalId: string, outcome: RentalSettle
     });
   }
   await toPlayerWhatsApp(rental, "rental_confirmed", [name, deposit, rental.spaceName, studio.name, when]);
+  await announceMatch(rental.id);
 
   await notifyOwners(studio.id, {
     url: `/rentals?date=${rental.startsAt.toISOString().slice(0, 10)}`,
@@ -227,6 +230,7 @@ export async function notifyRentalAcceptedWithoutDeposit(rentalId: string) {
     });
   }
   await toPlayerWhatsApp(rental, "rental_booked", [name, rental.spaceName, studio.name, when, contact]);
+  await announceMatch(rental.id);
 }
 
 /** The player gave the court back from their link: the club can let it again. */
@@ -367,6 +371,7 @@ export async function notifyMatchLeft(playerId: string) {
   if (!player) return;
   const rental = await load(player.rentalId);
   if (!rental) return;
+  await announceMatch(rental.id);
   const { studio } = rental;
   const en = studio.locale === "en";
   const email = playerEmail(rental);

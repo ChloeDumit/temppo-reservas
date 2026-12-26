@@ -37,6 +37,26 @@ export type PushMessage = {
   badge?: string;
 };
 
+export type PushTarget = { endpoint: string; p256dh: string; auth: string };
+
+/** Sends to one device. "gone" means the subscription is dead and should be dropped. */
+export async function pushToDevice(target: PushTarget, message: PushMessage): Promise<"sent" | "gone" | "failed"> {
+  if (!configure()) return "failed";
+  try {
+    await webpush.sendNotification(
+      { endpoint: target.endpoint, keys: { p256dh: target.p256dh, auth: target.auth } },
+      JSON.stringify(message),
+      { timeout: 10_000 },
+    );
+    return "sent";
+  } catch (error) {
+    const status = (error as { statusCode?: number }).statusCode;
+    if (status === 404 || status === 410) return "gone";
+    console.error("[push] send failed", status, error);
+    return "failed";
+  }
+}
+
 /**
  * Pushes to every device a user has registered.
  *

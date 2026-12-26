@@ -3,36 +3,12 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/cn";
+import { isInstalled, isIos, type InstallEvent } from "@/lib/device";
 import { Icon } from "./icon";
 import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
 
-/** Chrome's install event. Not in lib.dom, so it is declared here. */
-type InstallEvent = Event & {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
-};
-
 const DISMISSED_KEY = "temppo:install-dismissed";
-
-/** Once installed, the app runs outside the browser's normal display mode. */
-function isInstalled() {
-  if (typeof window === "undefined") return false;
-  return (
-    window.matchMedia("(display-mode: standalone)").matches ||
-    // iOS predates the display-mode media query for home-screen apps.
-    (window.navigator as { standalone?: boolean }).standalone === true
-  );
-}
-
-function isIos() {
-  if (typeof navigator === "undefined") return false;
-  return (
-    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-    // iPadOS reports itself as a Mac; touch points give it away.
-    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
-  );
-}
 
 /**
  * Nudges people to install the PWA, since there is no store listing to send

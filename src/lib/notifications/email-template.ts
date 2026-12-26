@@ -51,6 +51,7 @@ const CTA_LABELS: Record<string, { es: string; en: string }> = {
   team_invite: { es: "Aceptar la invitación", en: "Accept the invitation" },
   student_invite: { es: "Entrar a mi estudio", en: "Open my studio" },
   welcome: { es: "Abrir mi estudio", en: "Open my studio" },
+  match_alert: { es: "Sumarme al partido", en: "Join the match" },
   lead_new: { es: "Ver el interesado", en: "View the lead" },
 };
 

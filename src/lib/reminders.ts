@@ -7,6 +7,7 @@ import { closePastAppointments, expireHolds, sendAppointmentReminders, sendReboo
 import { expireRentalHolds } from "@/lib/venues/payments";
 import { sendRentalReminders } from "@/lib/venues/notify";
 import { extendSeries } from "@/lib/venues/series";
+import { sendDueMatchAlerts } from "@/lib/venues/alerts";
 import { expireCourseHolds } from "@/lib/courses";
 import { isBirthdayToday, startOfDayInZone, ageFrom } from "@/lib/dates";
 import { renewExpiringMercadoPagoTokens } from "@/lib/payments/mercadopago-oauth";
@@ -29,7 +30,7 @@ export async function sendDueReminders(now = new Date()) {
   let classes = 0;
   let birthdays = 0;
   const appointments = { expired: 0, reminded: 0, nudged: 0, completed: 0 };
-  const rentals = { expired: 0, reminded: 0, standing: 0 };
+  const rentals = { expired: 0, reminded: 0, standing: 0, matchAlerts: 0 };
   const courses = { expired: 0 };
 
   for (const studio of studios) {
@@ -54,6 +55,7 @@ export async function sendDueReminders(now = new Date()) {
       rentals.expired += await expireRentalHolds(studio.id, now);
       rentals.reminded += await sendRentalReminders(studio, now);
       rentals.standing += await extendSeries(studio, now);
+      rentals.matchAlerts += await sendDueMatchAlerts(studio.id, now);
       continue;
     }
 

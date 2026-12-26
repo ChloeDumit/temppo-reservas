@@ -175,6 +175,7 @@ model Studio {
   courseEnrollments CourseEnrollment[]
   rentalSeries      RentalSeries[]
   rentalPlayers     RentalPlayer[]
+  matchAlerts       MatchAlert[]
   subscription      Subscription?
   coupons           Coupon[]
   loyaltyProgram    LoyaltyProgram?
@@ -1642,6 +1643,8 @@ model Rental {
   /// Free text the organizer picks from a short list: "Principiante"…
   level         String?
   players       RentalPlayer[]
+  /// Set when a place opens, cleared once those waiting for one were told.
+  alertsDueAt   DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1680,6 +1683,41 @@ model RentalPlayer {
   createdAt       DateTime  @default(now())
 
   @@index([rentalId])
+}
+
+/**
+ * Someone who asked a club to tell them when an open match needs players.
+ * They have no account: the token in their browser and their emails is how
+ * they change it or stop it. Reached by push on one device, by email, or both.
+ */
+model MatchAlert {
+  id       String @id @default(cuid())
+  studioId String
+  studio   Studio @relation(fields: [studioId], references: [id], onDelete: Cascade)
+
+  name  String
+  phone String
+  email String?
+
+  /// Null for any level.
+  level    String?
+  /// 0 is Sunday. Empty for any day.
+  weekdays Int[]
+  /// "morning", "afternoon", "evening". Empty for any time.
+  dayparts String[]
+
+  pushEndpoint String? @unique
+  pushP256dh   String?
+  pushAuth     String?
+
+  token          String   @unique
+  /// The club's local day of the last notice: one a day at most.
+  lastNotifiedOn String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([studioId, lastNotifiedOn])
+  @@index([studioId, phone])
 }
 
 /**
