@@ -12,6 +12,8 @@ export type VenueStudio = {
   bookingOpensDaysAhead: number;
   minNoticeMinutes: number;
   slotStepMinutes: number;
+  /** The only start times offered, in minutes from midnight. Empty: every step. */
+  fixedStartTimes: number[];
 };
 
 /** Rental states that occupy a space. */
@@ -130,6 +132,7 @@ export async function venueAvailabilityQuery(
       minNoticeMin: studio.minNoticeMinutes,
       opensDaysAhead: studio.bookingOpensDaysAhead,
       stepMin: studio.slotStepMinutes,
+      fixedStartsMin: studio.fixedStartTimes,
       /*
         Turnaround is per space, but the engine takes one pair for the query.
         Zero here, and each space's own buffer is folded into the busy time it

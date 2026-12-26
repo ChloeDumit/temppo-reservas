@@ -5,6 +5,7 @@ import { Field, Input, Select } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { useSheetClose } from "@/components/app/sheet-form";
 import { submitKeeping } from "@/lib/submit-keeping";
+import { OpeningHours, type HoursGroup } from "./opening-hours";
 import { saveSpaceAction, saveBandAction, type ActionState } from "./actions";
 
 export type SpaceValues = {
@@ -17,9 +18,7 @@ export type SpaceValues = {
   bufferAfterMin: number;
   depositType: string;
   depositValue: string;
-  weekdays: number[];
-  openFrom: string;
-  openTo: string;
+  hours: HoursGroup[];
 };
 
 function errorText(state: ActionState, copy: Record<string, string>) {
@@ -97,35 +96,7 @@ export function SpaceForm({
         </div>
       </Field>
 
-      {/* Monday first, matching every other day picker in the app. */}
-      <Field label={copy.days}>
-        <div className="flex flex-wrap gap-1.5">
-          {[1, 2, 3, 4, 5, 6, 0].map((day) => (
-            <label
-              key={day}
-              className="cursor-pointer select-none rounded-[var(--radius-pill)] border border-line-strong px-3 py-1.5 text-sm text-ink-soft has-[:checked]:border-accent has-[:checked]:bg-accent has-[:checked]:text-white"
-            >
-              <input
-                type="checkbox"
-                name="weekday"
-                value={day}
-                defaultChecked={values.weekdays.includes(day)}
-                className="sr-only"
-              />
-              {weekdayLabels[day]}
-            </label>
-          ))}
-        </div>
-      </Field>
-
-      <div className="grid grid-cols-2 gap-3">
-        <Field label={copy.opensAt}>
-          <Input name="openFrom" type="time" defaultValue={values.openFrom} required />
-        </Field>
-        <Field label={copy.closesAt}>
-          <Input name="openTo" type="time" defaultValue={values.openTo} required />
-        </Field>
-      </div>
+      <OpeningHours initial={values.hours} weekdayLabels={weekdayLabels} copy={copy} />
 
       {state?.error && <p className="text-sm text-critical">{errorText(state, copy)}</p>}
 

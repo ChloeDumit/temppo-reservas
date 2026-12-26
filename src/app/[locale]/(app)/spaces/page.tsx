@@ -11,6 +11,7 @@ import { SheetForm } from "@/components/app/sheet-form";
 import { DepositNotice } from "@/components/app/deposit-notice";
 import { Icon } from "@/components/app/icon";
 import { SpaceForm, BandForm, type SpaceValues } from "./space-form";
+import type { HoursGroup } from "./opening-hours";
 import { venueNoun } from "@/lib/venues/noun";
 import { toggleSpaceAction, removeBandAction } from "./actions";
 
@@ -30,10 +31,25 @@ const BLANK: SpaceValues = {
   bufferAfterMin: 0,
   depositType: "NONE",
   depositValue: "",
-  weekdays: [1, 2, 3, 4, 5, 6, 0],
-  openFrom: "08:00",
-  openTo: "23:00",
+  hours: [{ weekdays: [1, 2, 3, 4, 5, 6, 0], from: "08:00", to: "23:00" }],
 };
+
+type DayHours = { weekday: number; startMin: number; endMin: number };
+
+/** Opening hours as the form and the card show them: the days that share a span, together, Monday first. */
+function hoursGroups(hours: DayHours[]): HoursGroup[] {
+  const groups = new Map<string, HoursGroup>();
+  for (const day of [1, 2, 3, 4, 5, 6, 0]) {
+    const shifts = hours.filter((h) => h.weekday === day);
+    if (!shifts.length) continue;
+    const from = hhmm(Math.min(...shifts.map((h) => h.startMin)));
+    const to = hhmm(Math.max(...shifts.map((h) => h.endMin)));
+    const group = groups.get(`${from}-${to}`) ?? { weekdays: [], from, to };
+    group.weekdays.push(day);
+    groups.set(`${from}-${to}`, group);
+  }
+  return [...groups.values()];
+}
 
 export default async function SpacesPage({
   params,
@@ -74,6 +90,9 @@ export default async function SpacesPage({
     days: t("days"),
     opensAt: t("opensAt"),
     closesAt: t("closesAt"),
+    addHours: t("addHours"),
+    addHoursHint: t("addHoursHint"),
+    removeHours: t("removeHours"),
     save: tc("save"),
     generic: t("generic"),
     badDurations: t("badDurations"),
@@ -94,17 +113,11 @@ export default async function SpacesPage({
     to: t("to"),
   };
 
-  /** One line of opening hours: the days, then the span they share. */
-  const hoursLine = (hours: { weekday: number; startMin: number; endMin: number }[]) => {
-    if (hours.length === 0) return t("noHours");
-    const days = [...hours]
-      .sort((a, b) => ((a.weekday + 6) % 7) - ((b.weekday + 6) % 7))
-      .map((h) => labels[h.weekday])
-      .join(" · ");
-    const from = Math.min(...hours.map((h) => h.startMin));
-    const to = Math.max(...hours.map((h) => h.endMin));
-    return `${days} · ${hhmm(from)}–${hhmm(to)}`;
-  };
+  /** One line per span: its days, then the hours they share. */
+  const hoursLines = (hours: DayHours[]) =>
+    hours.length === 0
+      ? [t("noHours")]
+      : hoursGroups(hours).map((g) => `${g.weekdays.map((d) => labels[d]).join(" · ")} · ${g.from}–${g.to}`);
 
   return (
     <>
@@ -148,7 +161,11 @@ export default async function SpacesPage({
                         {space.kind && <Badge>{space.kind}</Badge>}
                         {!space.isActive && <Badge tone="caution">{tc("inactive")}</Badge>}
                       </p>
-                      <p className="mt-0.5 text-xs text-muted">{hoursLine(space.hours)}</p>
+                      {hoursLines(space.hours).map((line) => (
+                        <p key={line} className="mt-0.5 text-xs text-muted">
+                          {line}
+                        </p>
+                      ))}
                       <p className="mt-0.5 text-xs text-muted">
                         {range.minCents === range.maxCents
                           ? perHour(range.minCents)
@@ -190,13 +207,7 @@ export default async function SpacesPage({
                                 : space.depositType === "PERCENT"
                                   ? String(space.depositValue)
                                   : String(space.depositValue / 100),
-                            weekdays: [...new Set(space.hours.map((h) => h.weekday))],
-                            openFrom: hhmm(
-                              space.hours.length ? Math.min(...space.hours.map((h) => h.startMin)) : 8 * 60,
-                            ),
-                            openTo: hhmm(
-                              space.hours.length ? Math.max(...space.hours.map((h) => h.endMin)) : 23 * 60,
-                            ),
+                            hours: space.hours.length ? hoursGroups(space.hours) : BLANK.hours,
                           }}
                           weekdayLabels={labels}
                           copy={copy}

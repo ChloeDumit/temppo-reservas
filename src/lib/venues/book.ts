@@ -162,7 +162,7 @@ export async function rentSpace(
         not held to the page's rules here: someone walks in at ten past eight
         for the eight o'clock court, and that is a booking, not a mistake.
       */
-      const counter = { ...query, stepMin: 5, now: opts.startsAt < now ? opts.startsAt : now };
+      const counter = { ...query, stepMin: 5, fixedStartsMin: [], now: opts.startsAt < now ? opts.startsAt : now };
       if (!opts.allowBlocked && !isSlotOpen(counter, spaceId, opts.startsAt)) {
         return { ok: false, code: "CLOSED" } as const;
       }

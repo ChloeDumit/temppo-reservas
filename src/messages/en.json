@@ -476,10 +476,7 @@
     "transferNeedsWhatsapp": "Add the business WhatsApp, further up: without it they have nowhere to send the receipt.",
     "transferDetails": "Account details",
     "transferDetailsHint": "The player sees them exactly as written when paying the deposit.",
-    "transferDetailsPlaceholder": "Bank, account type and number, and the account holder",
-    "slotStep": "Offer times every",
-    "slotStepHint": "Every 30 minutes: 18:00, 18:30, 19:00…",
-    "slotStepMinutes": "{min} minutes"
+    "transferDetailsPlaceholder": "Bank, account type and number, and the account holder"
   },
   "booking": {
     "title": "Book a class",
@@ -1826,6 +1823,9 @@
     "days": "Days",
     "opensAt": "Opens",
     "closesAt": "Closes",
+    "addHours": "Add other hours",
+    "addHoursHint": "For days with different hours, such as Sunday.",
+    "removeHours": "Remove these hours",
     "noHours": "No hours set",
     "fromTo": "{min} to {max} / hour",
     "deactivate": "Take out of use",

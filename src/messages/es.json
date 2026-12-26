@@ -476,10 +476,7 @@
     "transferNeedsWhatsapp": "Cargá el WhatsApp del negocio, más arriba: sin eso no tienen a dónde mandarte el comprobante.",
     "transferDetails": "Datos de la cuenta",
     "transferDetailsHint": "El jugador los ve tal cual cuando va a pagar la seña.",
-    "transferDetailsPlaceholder": "Banco, tipo y número de cuenta, y a nombre de quién está",
-    "slotStep": "Ofrecer horarios cada",
-    "slotStepHint": "Cada 30 minutos: 18:00, 18:30, 19:00…",
-    "slotStepMinutes": "{min} minutos"
+    "transferDetailsPlaceholder": "Banco, tipo y número de cuenta, y a nombre de quién está"
   },
   "booking": {
     "title": "Reservar clase",
@@ -1826,6 +1823,9 @@
     "days": "Días",
     "opensAt": "Abre",
     "closesAt": "Cierra",
+    "addHours": "Agregar otro horario",
+    "addHoursHint": "Para los días que abren distinto, como el domingo.",
+    "removeHours": "Sacar este horario",
     "noHours": "Sin horarios cargados",
     "fromTo": "{min} a {max} / hora",
     "deactivate": "Dar de baja",

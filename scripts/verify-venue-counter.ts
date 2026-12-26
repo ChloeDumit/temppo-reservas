@@ -128,6 +128,40 @@ async function main() {
     check("includes the one being played", weeks[0]?.startsAt, wallTimeToUtc("2027-03-11", "19:00", TZ));
     check("and reports as many as it booked", series.ok && series.booked, weeks.length);
 
+    console.log("\nA club that sets its own times");
+    const { venueAvailabilityQuery } = await import("../src/lib/venues/availability");
+    const { findSlots } = await import("../src/lib/appointments/slots");
+    const { dayAgenda } = await import("../src/lib/venues/agenda-data");
+    // Every day 8 to 24 but Sunday, 9 to 20; turns only at the hours it lists.
+    const second = await db.space.create({
+      data: {
+        studioId: studio.id, name: "Cancha 2", priceCentsPerHour: 100_000, durationsMin: [60, 90],
+        hours: { create: [0, 1, 2, 3, 4, 5, 6].map((weekday) => (weekday ? { weekday, startMin: 480, endMin: 1440 } : { weekday, startMin: 540, endMin: 1200 })) },
+      },
+    });
+    const own = await db.studio.update({ where: { id: studio.id }, data: { fixedStartTimes: [8 * 60, 10 * 60, 18 * 60, 19 * 60 + 30, 21 * 60] } });
+    const offered = async (date: string) => {
+      const found = await venueAvailabilityQuery(own, { spaceIds: [second.id], durationMin: 90, fromDate: date, days: 1, now });
+      return findSlots(found!.query)[0].slots.map((s) => new Intl.DateTimeFormat("es-UY", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(s.start));
+    };
+    check("Saturday offers them all", await offered("2027-03-13"), ["08:00", "10:00", "18:00", "19:30", "21:00"]);
+    check("Sunday only those that fit its hours", await offered("2027-03-14"), ["10:00", "18:00"]);
+    const book = async (date: string, time: string, source: "ONLINE" | "STAFF") => {
+      const r = await rentSpace(own, { spaceId: second.id, startsAt: wallTimeToUtc(date, time, TZ), durationMin: 90, contactName: "Eva", source, now });
+      return r.ok ? "ok" : r.code;
+    };
+    check("the page cannot book in between", await book("2027-03-13", "18:30", "ONLINE"), "UNAVAILABLE");
+    check("the counter can", await book("2027-03-13", "18:30", "STAFF"), "ok");
+    check("but not outside Sunday's hours", await book("2027-03-14", "19:30", "STAFF"), "CLOSED");
+    check("the last Sunday turn is sold", await book("2027-03-14", "18:00", "ONLINE"), "ok");
+    await db.spaceHours.updateMany({ where: { space: { studioId: studio.id }, weekday: 0 }, data: { startMin: 600, endMin: 1080 } });
+    const sunday = await dayAgenda(own, "2027-03-14");
+    check("hours cut back later still show that booking", [sunday.fromMin, sunday.toMin], [600, 1170]);
+    const heldOnce = await rentSpace({ ...own, fixedStartTimes: [] }, { spaceId: court.id, startsAt: wallTimeToUtc("2027-03-13", "15:15", TZ), durationMin: 60, contactName: "Caro", clientId: player.profile.id, source: "STAFF", collectDeposit: true, now });
+    if (!heldOnce.ok) throw new Error(heldOnce.code);
+    const latePayment = await submitRentalTransfer(heldOnce.rentalId, now);
+    check("a seña approved late survives new start times", await approveRentalTransfer(latePayment!.id, owner.id, muchLater), "confirmed_late");
+
     console.log("\nA seña nobody can pay");
     const gap = async (data: object) => depositGap(await db.studio.update({ where: { id: studio.id }, data }));
     check("no WhatsApp, no Mercado Pago", await gap({}), "noWhatsapp");

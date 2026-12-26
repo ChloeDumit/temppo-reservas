@@ -1,6 +1,7 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { inSupportVisit, requireAdmin } from "@/lib/auth/guards";
 import { db } from "@/lib/db";
+import { formatStartTimes } from "@/lib/appointments/fixed-times";
 import { formatMoney } from "@/lib/money";
 import { CardBody } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -235,6 +236,7 @@ export default async function SettingsPage({
                     monthlyChangesAllowed: studio.monthlyChangesAllowed,
                     bookingOpensDaysAhead: studio.bookingOpensDaysAhead,
                     slotStepMinutes: studio.slotStepMinutes,
+                    fixedStartTimes: formatStartTimes(studio.fixedStartTimes),
                   }}
                 />
               </CardBody>

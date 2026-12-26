@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { parseStartTimes } from "@/lib/appointments/fixed-times";
 import { ensureInstances } from "@/lib/classes";
 import { assertAdmin, STAFF_ROLES } from "@/lib/auth/guards";
 import { recordAudit } from "@/lib/audit";
@@ -132,10 +133,13 @@ export async function updateRulesAction(
   const parsed = rulesSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: "generic" };
 
-  const studio = await db.studio.update({
-    where: { id: user.studioId },
-    data: parsed.data,
-  });
+  // Like the step, only a club sends it.
+  const fixed = formData.get("fixedStartTimes");
+  const fixedStartTimes = fixed === null ? undefined : parseStartTimes(String(fixed));
+  if (fixedStartTimes === null) return { error: "generic" };
+  const data = { ...parsed.data, fixedStartTimes };
+
+  const studio = await db.studio.update({ where: { id: user.studioId }, data });
 
   /*
     Widening how far ahead booking opens needs the extra weeks generated now,
@@ -150,7 +154,7 @@ export async function updateRulesAction(
     action: "studio.update_rules",
     entityType: "Studio",
     entityId: user.studioId,
-    metadata: parsed.data,
+    metadata: data,
   });
 
   revalidateSettings();

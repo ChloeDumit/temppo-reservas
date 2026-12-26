@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "@/lib/db";
-import { wallTimeToUtc } from "@/lib/dates";
+import { minutesIntoDayInZone, wallTimeToUtc } from "@/lib/dates";
 import { liveRentalFilter } from "./availability";
 
 export type AgendaRental = {
@@ -49,7 +49,7 @@ export type DayAgenda = {
   spaces: AgendaSpace[];
   rentals: AgendaRental[];
   blocks: AgendaBlock[];
-  /** The hours the grid has to draw: the earliest open to the latest close. */
+  /** The hours the grid has to draw: earliest open to latest close, and any booking outside them. */
   fromMin: number;
   toMin: number;
   takenCents: number;
@@ -117,6 +117,12 @@ export async function dayAgenda(
 
   const open = agendaSpaces.map((s) => s.openMin).filter((v): v is number => v !== null);
   const close = agendaSpaces.map((s) => s.closeMin).filter((v): v is number => v !== null);
+
+  // Hours cut back on a day that already had bookings: those still have to show.
+  for (const r of rentals) {
+    open.push(r.startsAt < dayStart ? 0 : minutesIntoDayInZone(r.startsAt, studio.timezone));
+    close.push(r.endsAt >= dayEnd ? 24 * 60 : minutesIntoDayInZone(r.endsAt, studio.timezone));
+  }
 
   return {
     date: dateKey,

@@ -9,7 +9,7 @@ import { onlineSurchargeFor } from "@/lib/appointments/deposit";
 import { generatePaymentCode } from "@/lib/payment-code";
 import { isSlotOpen } from "@/lib/appointments/slots";
 import { dateKeyInZone } from "@/lib/dates";
-import { venueAvailabilityQuery } from "./availability";
+import { venueAvailabilityQuery, type VenueStudio } from "./availability";
 
 /**
  * Taking the seña for a court.
@@ -216,15 +216,15 @@ function depositIncome(
 
 /** Whether this court is still open at this time, ignoring the booking itself. */
 async function courtStillFree(
-  rental: { id: string; spaceId: string; startsAt: Date; endsAt: Date; studio: { id: string; timezone: string; bookingOpensDaysAhead: number; minNoticeMinutes: number; slotStepMinutes: number } },
+  rental: { id: string; spaceId: string; startsAt: Date; endsAt: Date; studio: VenueStudio },
   now: Date,
 ) {
   const durationMin = Math.round((rental.endsAt.getTime() - rental.startsAt.getTime()) / 60_000);
 
   const found = await venueAvailabilityQuery(
     // The notice has nothing to say here: the booking was made in good time.
-    // Nor has the step: the club may have changed it since.
-    { ...rental.studio, minNoticeMinutes: 0, slotStepMinutes: 5 },
+    // Nor have the start times: the club may have changed them since.
+    { ...rental.studio, minNoticeMinutes: 0, slotStepMinutes: 5, fixedStartTimes: [] },
     {
       spaceIds: [rental.spaceId],
       durationMin,
