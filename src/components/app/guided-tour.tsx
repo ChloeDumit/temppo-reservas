@@ -154,6 +154,7 @@ const VENUE_SETUP_STEPS: Step[] = [
   { key: "venueSpaces", phase: "setup", href: "/spaces", needs: "spaces" },
   { key: "venueBands", phase: "setup", href: "/spaces", needs: "bands" },
   { key: "venueDeposits", phase: "setup", href: "/spaces", needs: "deposits" },
+  { key: "venueTransfer", phase: "setup", href: "/settings#transfer", needs: "transfer" },
   { key: "venueMercadoPago", phase: "setup", href: "/settings#mercadopago", needs: "mercadoPago" },
   { key: "venueShare", phase: "setup", href: "/dashboard" },
 ];

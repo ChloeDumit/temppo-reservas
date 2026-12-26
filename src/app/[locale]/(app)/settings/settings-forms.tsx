@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
+import { StartTimesField } from "../hours/start-times-field";
 import { Field, Input, Select } from "@/components/ui/field";
 import { Button, buttonClass } from "@/components/ui/button";
 import { LOGO_ACCEPT, shrinkLogo } from "@/lib/logo/shrink";
@@ -236,6 +237,9 @@ export function RulesForm({
     noShowLimit: number;
     monthlyChangesAllowed: number;
     bookingOpensDaysAhead: number;
+    slotStepMinutes: number;
+    /** As typed: "18:00, 19:30, 21:00". */
+    fixedStartTimes: string;
   };
 }) {
   const t = useTranslations("settings");
@@ -278,6 +282,7 @@ export function RulesForm({
         </Field>
         {venues ? (
           <>
+            <StartTimesField step={values.slotStepMinutes} fixed={values.fixedStartTimes} steps={[15, 30, 60]} />
             {/* Kept as they are: the form saves every rule at once. */}
             <input type="hidden" name="waitlistClaimWindowMins" value={values.waitlistClaimWindowMins} />
             <input type="hidden" name="monthlyChangesAllowed" value={values.monthlyChangesAllowed} />

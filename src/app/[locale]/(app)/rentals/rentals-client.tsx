@@ -8,7 +8,8 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { Sheet } from "@/components/ui/sheet";
 import { Icon } from "@/components/app/icon";
 import { RentalGrid, type GridBlock, type GridRental, type GridSpace } from "./rental-grid";
-import { blockSpaceAction, createRentalAction } from "./actions";
+import { submitKeeping } from "@/lib/submit-keeping";
+import { blockSpaceAction, createRentalAction, type ActionState } from "./actions";
 
 /**
  * The day, and the two things a counter does with it: take a booking and
@@ -40,22 +41,10 @@ export function RentalsClient({
   const router = useRouter();
   const [picked, setPicked] = useState<{ spaceId: string; time: string } | null>(null);
   const [blocking, setBlocking] = useState(false);
-  const [repeat, setRepeat] = useState(false);
+  /** The last booking taken, for what a standing one has to report. */
+  const [booked, setBooked] = useState<ActionState>(null);
 
-  const [bookState, bookAction] = useActionState(createRentalAction, null);
   const [blockState, blockFormAction] = useActionState(blockSpaceAction, null);
-
-  /*
-    A successful action revalidates on the server; close the sheet and let the
-    page repaint. In an effect rather than straight in the body — setting state
-    while rendering is how a component ends up re-rendering itself forever.
-  */
-  useEffect(() => {
-    if (bookState?.ok) {
-      setPicked(null);
-      setRepeat(false);
-    }
-  }, [bookState]);
 
   const shortDay = (key: string) =>
     new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(
@@ -71,12 +60,12 @@ export function RentalsClient({
 
   return (
     <>
-      {bookState?.ok && bookState.booked !== undefined && (
+      {booked?.ok && booked.booked !== undefined && (
         <div className="mb-4 rounded-[var(--radius-md)] bg-accent-soft px-4 py-3 text-sm text-ink" role="status">
-          <p className="font-medium">{copy.seriesBooked.replace("{count}", String(bookState.booked))}</p>
-          {bookState.skipped && bookState.skipped.length > 0 && (
+          <p className="font-medium">{copy.seriesBooked.replace("{count}", String(booked.booked))}</p>
+          {booked.skipped && booked.skipped.length > 0 && (
             <p className="mt-1 text-ink-soft">
-              {copy.seriesSkipped} {bookState.skipped.map(shortDay).join(", ")}
+              {copy.seriesSkipped} {booked.skipped.map(shortDay).join(", ")}
             </p>
           )}
         </div>
@@ -106,71 +95,20 @@ export function RentalsClient({
         onClose={() => setPicked(null)}
         title={space ? `${space.name} · ${picked?.time}` : copy.newRental}
       >
-        <form action={bookAction} className="space-y-4">
-          <input type="hidden" name="spaceId" value={picked?.spaceId ?? ""} />
-          <input type="hidden" name="date" value={date} />
-          <input type="hidden" name="time" value={picked?.time ?? ""} />
-
-          <Field label={copy.duration}>
-            <Select name="durationMin" defaultValue={String(durations[0])}>
-              {durations.map((d) => (
-                <option key={d} value={d}>
-                  {d} min
-                </option>
-              ))}
-            </Select>
-          </Field>
-
-          <Field label={copy.name}>
-            <Input name="contactName" required autoComplete="off" />
-          </Field>
-
-          <Field label={copy.phone}>
-            <Input name="contactPhone" inputMode="tel" autoComplete="off" />
-          </Field>
-
-          <Field label={copy.notes}>
-            <Textarea name="notes" rows={2} />
-          </Field>
-
-          <div className="rounded-[var(--radius-md)] border border-line px-3 py-2.5">
-            <label className="flex items-center gap-2 text-sm font-medium text-ink">
-              <input
-                type="checkbox"
-                name="repeat"
-                className="size-4"
-                checked={repeat}
-                onChange={(e) => setRepeat(e.target.checked)}
-              />
-              {copy.repeat}
-            </label>
-            <p className="mt-1 pl-6 text-xs text-muted">{copy.repeatHint}</p>
-            {repeat && (
-              <div className="mt-3 pl-6">
-                <Field label={copy.until}>
-                  <Input name="until" type="date" min={date} />
-                </Field>
-              </div>
-            )}
-          </div>
-
-          <label className="flex items-center gap-2 text-sm text-ink-soft">
-            <input type="checkbox" name="force" className="size-4" />
-            {copy.force}
-          </label>
-
-          {bookState?.error && (
-            <p className="text-sm text-critical">
-              {bookState.error === "unavailable"
-                ? copy.taken
-                : bookState.error === "badDuration"
-                  ? copy.badDuration
-                  : copy.generic}
-            </p>
-          )}
-
-          <SubmitButton className="w-full">{copy.confirm}</SubmitButton>
-        </form>
+        {picked && (
+          <BookForm
+            key={`${picked.spaceId}-${picked.time}`}
+            spaceId={picked.spaceId}
+            time={picked.time}
+            date={date}
+            durations={durations}
+            copy={copy}
+            onBooked={(result) => {
+              setBooked(result);
+              setPicked(null);
+            }}
+          />
+        )}
       </Sheet>
 
       <Sheet open={blocking} onClose={() => setBlocking(false)} title={copy.blockTitle}>
@@ -191,10 +129,10 @@ export function RentalsClient({
 
           <div className="grid grid-cols-2 gap-3">
             <Field label={copy.from}>
-              <Input name="from" type="time" defaultValue="08:00" required />
+              <Input name="from" type="time" defaultValue={clock(fromMin)} required />
             </Field>
             <Field label={copy.to}>
-              <Input name="to" type="time" defaultValue="23:00" required />
+              <Input name="to" type="time" defaultValue={clock(toMin)} required />
             </Field>
           </div>
 
@@ -208,5 +146,109 @@ export function RentalsClient({
         </form>
       </Sheet>
     </>
+  );
+}
+
+/** For a time input, where the end of the day is written 00:00. */
+function clock(min: number) {
+  return `${String(Math.floor(min / 60) % 24).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+}
+
+/** A booking taken at the counter. Its own component, so each one starts clean. */
+function BookForm({
+  spaceId,
+  time,
+  date,
+  durations,
+  copy,
+  onBooked,
+}: {
+  spaceId: string;
+  time: string;
+  date: string;
+  durations: number[];
+  copy: Record<string, string>;
+  onBooked: (result: ActionState) => void;
+}) {
+  const [repeat, setRepeat] = useState(false);
+  const [state, action, busy] = useActionState(async (prev: ActionState, formData: FormData) => {
+    const result = await createRentalAction(prev, formData);
+    if (result?.ok) onBooked(result);
+    return result;
+  }, null);
+
+  return (
+    <form action={action} onSubmit={submitKeeping(action)} className="space-y-4">
+      <input type="hidden" name="spaceId" value={spaceId} />
+      <input type="hidden" name="date" value={date} />
+      <input type="hidden" name="time" value={time} />
+
+      <Field label={copy.duration}>
+        <Select name="durationMin" defaultValue={String(durations[0])}>
+          {durations.map((d) => (
+            <option key={d} value={d}>
+              {d} min
+            </option>
+          ))}
+        </Select>
+      </Field>
+
+      <Field label={copy.name}>
+        <Input name="contactName" required autoComplete="off" />
+      </Field>
+
+      <Field label={copy.phone}>
+        <Input name="contactPhone" inputMode="tel" autoComplete="off" />
+      </Field>
+
+      <Field label={copy.notes}>
+        <Textarea name="notes" rows={2} />
+      </Field>
+
+      <div className="rounded-[var(--radius-md)] border border-line px-3 py-2.5">
+        <label className="flex items-center gap-2 text-sm font-medium text-ink">
+          <input
+            type="checkbox"
+            name="repeat"
+            className="size-4"
+            checked={repeat}
+            onChange={(e) => setRepeat(e.target.checked)}
+          />
+          {copy.repeat}
+        </label>
+        <p className="mt-1 pl-6 text-xs text-muted">{copy.repeatHint}</p>
+        {repeat && (
+          <div className="mt-3 pl-6">
+            <Field label={copy.until}>
+              <Input name="until" type="date" min={date} />
+            </Field>
+          </div>
+        )}
+      </div>
+
+      {state?.error && (
+        <p className="text-sm text-critical">
+          {state.error === "unavailable"
+            ? copy.taken
+            : state.error === "closed"
+              ? copy.closed
+              : state.error === "badDuration"
+                ? copy.badDuration
+                : copy.generic}
+        </p>
+      )}
+
+      {/* Offered only once it is known to be closed: nobody needs it before. */}
+      {state?.error === "closed" && (
+        <label className="flex items-center gap-2 text-sm text-ink">
+          <input type="checkbox" name="force" className="size-4" />
+          {copy.force}
+        </label>
+      )}
+
+      <SubmitButton className="w-full" busy={busy}>
+        {copy.confirm}
+      </SubmitButton>
+    </form>
   );
 }

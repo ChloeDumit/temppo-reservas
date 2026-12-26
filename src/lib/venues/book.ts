@@ -4,7 +4,7 @@ import { dateKeyInZone, minutesIntoDayInZone, weekdayInZone } from "@/lib/dates"
 import { generateToken, hashToken } from "@/lib/auth/tokens";
 import { isSlotOpen, pickStaff } from "@/lib/appointments/slots";
 import { depositFor } from "@/lib/appointments/deposit";
-import { venueAvailabilityQuery, liveRentalFilter, type VenueStudio } from "./availability";
+import { courtTaken, venueAvailabilityQuery, liveRentalFilter, type VenueStudio } from "./availability";
 import { rentalPriceCents } from "./pricing";
 
 const MINUTE = 60_000;
@@ -27,7 +27,10 @@ export type RentOptions = {
   contactEmail?: string | null;
   notes?: string | null;
   source?: "STAFF" | "ONLINE";
-  /** Staff may place a booking on a closed court; the public page may not. */
+  /**
+   * Staff may place a booking on a closed court; the public page may not.
+   * Never on top of another booking, whoever asks.
+   */
   allowBlocked?: boolean;
   /**
    * Hold the court while the client pays the seña, instead of confirming it
@@ -56,7 +59,7 @@ export type RentResult =
       /** The plaintext half of the manage link. Shown once, never stored. */
       manageToken: string;
     }
-  | { ok: false; code: "NOT_FOUND" | "UNAVAILABLE" | "BAD_DURATION" };
+  | { ok: false; code: "NOT_FOUND" | "UNAVAILABLE" | "BAD_DURATION" | "CLOSED" };
 
 /**
  * Lets one space for one slot.
@@ -149,8 +152,20 @@ export async function rentSpace(
       spaceId = pickStaff(free.filter((id) => quote(id) === cheapest), byLoad);
     } else if (online && !free.includes(spaceId)) {
       return { ok: false, code: "UNAVAILABLE" } as const;
-    } else if (!online && !opts.allowBlocked && !free.includes(spaceId)) {
-      return { ok: false, code: "UNAVAILABLE" } as const;
+    } else if (!online) {
+      const endsAt = new Date(opts.startsAt.getTime() + opts.durationMin * MINUTE);
+      if (await courtTaken({ spaceId, startsAt: opts.startsAt, endsAt, now }, tx)) {
+        return { ok: false, code: "UNAVAILABLE" } as const;
+      }
+      /*
+        Nobody has it, so what is left is whether it is open. The counter is
+        not held to the page's rules here: someone walks in at ten past eight
+        for the eight o'clock court, and that is a booking, not a mistake.
+      */
+      const counter = { ...query, stepMin: 5, fixedStartsMin: [], now: opts.startsAt < now ? opts.startsAt : now };
+      if (!opts.allowBlocked && !isSlotOpen(counter, spaceId, opts.startsAt)) {
+        return { ok: false, code: "CLOSED" } as const;
+      }
     }
 
     const space = spaces.find((s) => s.id === spaceId);
@@ -213,6 +228,28 @@ export async function rentSpace(
       pending,
       manageToken,
     } as const;
+  });
+}
+
+/**
+ * "No vino" pressed by mistake, or they turned up late after all. The court
+ * was free meanwhile, so it only comes back if nobody took it. Null when
+ * there was nothing to undo.
+ */
+export async function undoNoShow(studioId: string, rentalId: string, now = new Date()) {
+  return db.$transaction(async (tx) => {
+    const rental = await tx.rental.findFirst({ where: { id: rentalId, studioId, status: "NO_SHOW" } });
+    if (!rental) return null;
+    const taken = await courtTaken(
+      { spaceId: rental.spaceId, startsAt: rental.startsAt, endsAt: rental.endsAt, now },
+      tx,
+    );
+    if (taken) return { ok: false as const };
+    const { count } = await tx.rental.updateMany({
+      where: { id: rental.id, status: "NO_SHOW" },
+      data: { status: "CONFIRMED" },
+    });
+    return count ? { ok: true as const } : null;
   });
 }
 

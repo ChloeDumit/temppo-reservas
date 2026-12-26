@@ -3,13 +3,14 @@ import { Link } from "@/i18n/navigation";
 import type { SessionUser } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { dayAgenda, venueSummary } from "@/lib/venues/agenda-data";
-import { dateKeyInZone, minutesIntoDayInZone } from "@/lib/dates";
+import { dateKeyInZone } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import { buttonClass } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
 import { EmptyState, PageHeader, SectionLabel } from "@/components/ui/page-header";
 import { Stat } from "@/components/ui/stat";
 import { DayCard, dayCardButton } from "@/components/app/day-card";
+import { DepositNotice } from "@/components/app/deposit-notice";
 import { CopyButton } from "@/components/app/copy-button";
 import { Icon } from "@/components/app/icon";
 import { appUrlFor } from "@/lib/brand/url";
@@ -44,8 +45,6 @@ export async function VenueDashboard({ user, locale }: { user: SessionUser; loca
     timeZone: studio.timezone,
   });
 
-  const nowMin = minutesIntoDayInZone(now, studio.timezone);
-
   /*
     How full the club is right now, counted in courts rather than bookings:
     "dos de cinco ocupadas" is the number someone behind the counter actually
@@ -56,8 +55,8 @@ export async function VenueDashboard({ user, locale }: { user: SessionUser; loca
       .filter(
         (r) =>
           r.status === "CONFIRMED" &&
-          minutesIntoDayInZone(r.startsAt, studio.timezone) <= nowMin &&
-          minutesIntoDayInZone(r.endsAt, studio.timezone) > nowMin,
+          r.startsAt <= now &&
+          r.endsAt > now,
       )
       .map((r) => r.spaceId),
   ).size;
@@ -97,6 +96,8 @@ export async function VenueDashboard({ user, locale }: { user: SessionUser; loca
           {t("welcome", { name: user.name.split(" ")[0] })}
         </h1>
       </div>
+
+      <DepositNotice user={user} />
 
       <DayCard
         eyebrow={th("dayEyebrow")}

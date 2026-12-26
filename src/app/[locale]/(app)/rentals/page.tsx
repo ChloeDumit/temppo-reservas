@@ -3,6 +3,7 @@ import { Link } from "@/i18n/navigation";
 import { requireVenueStaff } from "@/lib/venues/guards";
 import { dayAgenda } from "@/lib/venues/agenda-data";
 import { dateKeyInZone, minutesIntoDayInZone } from "@/lib/dates";
+import { balanceOf } from "@/lib/venues/charges";
 import { formatMoney } from "@/lib/money";
 import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -41,7 +42,15 @@ export default async function RentalsPage({
   const [agenda, noun] = await Promise.all([dayAgenda(studio, day), venueNoun(studio.id)]);
 
   const money = (cents: number) => formatMoney(cents, studio.currency, locale);
-  const timeOf = (at: Date) => minutesIntoDayInZone(at, studio.timezone);
+  /*
+    Midnight is the end of this day, not its beginning: a booking that runs to
+    00:00 would otherwise finish before it started. Anything reaching into the
+    day before or after is cut to the grid.
+  */
+  const timeOf = (at: Date) => {
+    const key = dateKeyInZone(at, studio.timezone);
+    return key < day ? 0 : key > day ? 24 * 60 : minutesIntoDayInZone(at, studio.timezone);
+  };
   const clock = new Intl.DateTimeFormat(locale, {
     hour: "2-digit",
     minute: "2-digit",
@@ -56,6 +65,11 @@ export default async function RentalsPage({
   */
   const rentals: GridRental[] = agenda.rentals.map((r) => ({
     id: r.id,
+    balanceCents: balanceOf(r),
+    charges: r.charges.map((c) => ({
+      id: c.id,
+      label: `${money(c.amountCents)} · ${t(`method${c.method ?? "OTHER"}`)}`,
+    })),
     spaceId: r.spaceId,
     contactName: r.contactName,
     contactPhone: r.contactPhone,
@@ -111,6 +125,25 @@ export default async function RentalsPage({
     phone: t("phone"),
     notes: t("notes"),
     force: t("force"),
+    closed: t("closed"),
+    reopen: t("reopen"),
+    reopenAll: t("reopenAll"),
+    bookAnyway: t("bookAnyway"),
+    undoNoShow: t("undoNoShow"),
+    undoTaken: t("undoTaken"),
+    chargeTitle: t("chargeTitle"),
+    chargeAmount: t("chargeAmount"),
+    chargeMethod: t("chargeMethod"),
+    charge: t("charge"),
+    fullyPaid: t("fullyPaid"),
+    remaining: t.raw("remaining") as string,
+    undoCharge: t("undoCharge"),
+    chargeBad: t("chargeBad"),
+    chargeTooMuch: t("chargeTooMuch"),
+    methodCASH: t("methodCASH"),
+    methodBANK_TRANSFER: t("methodBANK_TRANSFER"),
+    methodMERCADO_PAGO: t("methodMERCADO_PAGO"),
+    methodOTHER: t("methodOTHER"),
     confirm: t("confirm"),
     taken: t("taken"),
     badDuration: t("badDuration", { noun }),

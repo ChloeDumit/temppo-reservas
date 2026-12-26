@@ -368,7 +368,7 @@
     "locationsHint": "{count, plural, =0 {No locations yet} one {# location} other {# locations}}",
     "teamHint": "{count, plural, one {# person} other {# people}} · invite and remove",
     "rulesHint": "Cancellations, waitlist and no-shows",
-    "rulesHintVenues": "Cancellations, reminders and how far ahead people can book",
+    "rulesHintVenues": "Times, cancellations, reminder and how far ahead",
     "pushHint": "Notifications on this device",
     "pageHint": "Style, photos and sections of your page",
     "loyaltyHint": "Stamps per visit and a reward",
@@ -467,7 +467,16 @@
     "memberHasAppointments": "They have appointments ahead: move them to someone else or cancel them from the Agenda, then you can remove them.",
     "memberHasClasses": "They have classes ahead: assign them to someone else, then you can remove them.",
     "useVenueColor": "Use the courts green",
-    "cancellationCutoffHintVenues": "After this, the booking can no longer be cancelled from its link."
+    "cancellationCutoffHintVenues": "After this, the booking can no longer be cancelled from its link.",
+    "transferPanel": "Deposits by transfer",
+    "transferPanelHint": "The account deposits are transferred to",
+    "transferMissing": "Missing",
+    "transferAccept": "Accept deposits by transfer",
+    "transferAcceptHint": "The player transfers, sends you the receipt on WhatsApp and you approve it in Payments.",
+    "transferNeedsWhatsapp": "Add the business WhatsApp, further up: without it they have nowhere to send the receipt.",
+    "transferDetails": "Account details",
+    "transferDetailsHint": "The player sees them exactly as written when paying the deposit.",
+    "transferDetailsPlaceholder": "Bank, account type and number, and the account holder"
   },
   "booking": {
     "title": "Book a class",
@@ -1065,6 +1074,11 @@
     "venueWelcomeStaff": {
       "title": "Welcome!",
       "body": "Here's what you'll use every day: Home and the court agenda. It only takes a few seconds."
+    },
+    "venueTransfer": {
+      "title": "Where they transfer",
+      "body": "Add your account details: players see them when paying the deposit and send you the receipt on WhatsApp.",
+      "action": "Add my account"
     }
   },
   "password": {
@@ -1732,7 +1746,7 @@
     "name": "Name",
     "phone": "Phone",
     "notes": "Note",
-    "force": "Book anyway, even though it is closed",
+    "force": "Book anyway, even though it's closed",
     "confirm": "Confirm booking",
     "taken": "That time is already taken.",
     "badDuration": "{noun, select, space {That length is not offered on this space.} other {That length is not offered on this court.}}",
@@ -1767,7 +1781,26 @@
     "depositPaid": "{amount} deposit paid",
     "depositPending": "{amount} deposit pending",
     "openMatch": "Open match",
-    "openMatchEmpty": "Nobody has joined yet."
+    "openMatchEmpty": "Nobody has joined yet.",
+    "closed": "The court is closed at that time. Tick the box to book it anyway.",
+    "reopen": "Reopen this time",
+    "reopenAll": "This closes every court: they all reopen together.",
+    "bookAnyway": "Add a booking anyway",
+    "undoNoShow": "Undo: they did show up",
+    "undoTaken": "Another booking has taken that time.",
+    "chargeTitle": "Collect the rest",
+    "chargeAmount": "Amount",
+    "chargeMethod": "Paid with",
+    "charge": "Record payment",
+    "fullyPaid": "Fully paid",
+    "remaining": "{amount} left to collect",
+    "undoCharge": "Delete this payment",
+    "chargeBad": "Check the amount.",
+    "chargeTooMuch": "That's more than what is left.",
+    "methodCASH": "Cash",
+    "methodBANK_TRANSFER": "Transfer",
+    "methodMERCADO_PAGO": "Mercado Pago",
+    "methodOTHER": "Other"
   },
   "spaces": {
     "title": "{noun, select, space {Spaces} other {Courts}}",
@@ -1790,6 +1823,9 @@
     "days": "Days",
     "opensAt": "Opens",
     "closesAt": "Closes",
+    "addHours": "Add other hours",
+    "addHoursHint": "For days with different hours, such as Sunday.",
+    "removeHours": "Remove these hours",
     "noHours": "No hours set",
     "fromTo": "{min} to {max} / hour",
     "deactivate": "Take out of use",
@@ -1805,7 +1841,7 @@
     "generic": "We could not save the changes.",
     "badDurations": "Check the lengths: in minutes, comma separated.",
     "badPrice": "Check the price.",
-    "badHours": "Closing time has to be after opening time.",
+    "badHours": "Closing has to be after opening. The latest is 00:00.",
     "noDays": "Pick at least one day.",
     "deposit": "Deposit",
     "depositHint": "Charged when booking online.",
@@ -1855,7 +1891,7 @@
     "yourCode": "Your code",
     "copyCode": "Copy",
     "copiedCode": "Copied",
-    "sendReceipt": "Send the receipt on WhatsApp",
+    "sendReceipt": "Send the receipt",
     "cancel": "Cancel the booking",
     "confirmCancel": "Yes, cancel",
     "tooLate": "The window to cancel online has passed ({hours} h before). Message us and we will sort it.",
@@ -1867,7 +1903,15 @@
     "matchHello": "Hi {name}, I set up the match on {when}. See you there!",
     "matchInvite": "Up for a game? I set up a match at {studio}, join here:",
     "matchInviteButton": "Invite on WhatsApp",
-    "matchAfterDeposit": "It shows on the club's page once the deposit is confirmed."
+    "matchAfterDeposit": "It shows on the club's page once the deposit is confirmed.",
+    "transferTo": "Transfer {amount} to this account",
+    "copyAccount": "Copy the details",
+    "askAccount": "Ask the club on WhatsApp for the details to transfer {amount}.",
+    "askAccountHello": "Hi {studio}, which account do I transfer the {amount} deposit to? It's for {space}, {when}. My code is {code}.",
+    "askAccountButton": "Ask for the details on WhatsApp",
+    "thenReceipt": "Then send the receipt with your code:",
+    "receiptHello": "Hi {studio}, here is the receipt for the {amount} deposit for {space}, {when}. My code is {code}.",
+    "holdUntil": "We're holding the slot until {time}. Once the club approves the payment, this page says “Confirmed”."
   },
   "manageMatch": {
     "subtitle": "Your place in the match",
@@ -2409,5 +2453,14 @@
     "photoInvalid": "We couldn't read that image. Try a JPG or PNG.",
     "photoTooBig": "That image is too large.",
     "galleryFull": "You already have 9 photos."
+  },
+  "depositNotice": {
+    "noMethodTitle": "You ask for a deposit, but there is no way to pay it",
+    "noMethodBody": "Until you set it up, online bookings are confirmed without a deposit.",
+    "noMethodWhatsapp": "Add my WhatsApp",
+    "noMethodTransfer": "Choose how to get paid",
+    "noAccountTitle": "The account for your deposits is missing",
+    "noAccountBody": "Players can't see where to transfer yet and have to ask you.",
+    "noAccount": "Add my account"
   }
 }

@@ -743,10 +743,18 @@ model Transaction {
   paymentId String?
   payment   Payment? @relation(fields: [paymentId], references: [id], onDelete: SetNull)
 
+  /// What a player paid at the club for a court, beyond the seña. Most have no
+  /// account, so there is no Payment to hang it on; the seña keeps its own.
+  rentalId String?
+  rental   Rental?        @relation(fields: [rentalId], references: [id], onDelete: SetNull)
+  /// How it was paid. Only set together with rentalId.
+  method   PaymentMethod?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([studioId, occurredAt])
+  @@index([rentalId])
 }
 
 // ------------------------------------------------------- comms, audit, leads
@@ -1639,6 +1647,7 @@ model Rental {
   updatedAt DateTime @updatedAt
 
   payments Payment[]
+  charges  Transaction[]
 
   @@index([studioId, startsAt])
   @@index([spaceId, startsAt])

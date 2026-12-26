@@ -7,7 +7,7 @@ import { recordAudit } from "@/lib/audit";
 import { parseMoneyToCents } from "@/lib/money";
 import { normalizeHex } from "@/lib/color";
 import { requireVenueAdmin } from "@/lib/venues/guards";
-import { minutesFromHhmm } from "@/lib/venues/guards";
+import { closingMinutes, minutesFromHhmm } from "@/lib/venues/guards";
 
 export type ActionState = { error?: string; ok?: boolean } | null;
 
@@ -29,9 +29,6 @@ const spaceSchema = z.object({
   /** Percent for PERCENT, money for FIXED — read according to the type. */
   depositValue: z.string().optional(),
   colorHex: z.string().optional(),
-  /** "08:00" and "23:00", applied to every weekday that is ticked. */
-  openFrom: z.string().regex(/^\d{1,2}:\d{2}$/),
-  openTo: z.string().regex(/^\d{1,2}:\d{2}$/),
 });
 
 function parseDurations(raw: string): number[] | null {
@@ -67,15 +64,18 @@ export async function saveSpaceAction(
   const priceCents = parseMoneyToCents(data.pricePerHour);
   if (priceCents === null || priceCents <= 0) return { error: "badPrice" };
 
-  const startMin = minutesFromHhmm(data.openFrom);
-  const endMin = minutesFromHhmm(data.openTo);
-  if (startMin === null || endMin === null || endMin <= startMin) return { error: "badHours" };
-
-  const weekdays = formData
-    .getAll("weekday")
-    .map((v) => Number(v))
-    .filter((n) => Number.isInteger(n) && n >= 0 && n <= 6);
-  if (weekdays.length === 0) return { error: "noDays" };
+  // One "weekday|opens|closes" per open day.
+  const hours: { weekday: number; startMin: number; endMin: number }[] = [];
+  for (const entry of formData.getAll("hours")) {
+    const [day, from = "", to = ""] = String(entry).split("|");
+    const weekday = Number(day);
+    if (!/^[0-6]$/.test(day) || hours.some((h) => h.weekday === weekday)) return { error: "generic" };
+    const startMin = minutesFromHhmm(from);
+    const endMin = closingMinutes(to);
+    if (startMin === null || endMin === null || endMin <= startMin) return { error: "badHours" };
+    hours.push({ weekday, startMin, endMin });
+  }
+  if (hours.length === 0) return { error: "noDays" };
 
   const capacity = data.capacity?.trim() ? Number(data.capacity) : null;
   if (capacity !== null && (!Number.isInteger(capacity) || capacity < 1)) {
@@ -110,8 +110,6 @@ export async function saveSpaceAction(
     depositValue,
     colorHex: data.colorHex ? normalizeHex(data.colorHex) : null,
   };
-
-  const hours = weekdays.map((weekday) => ({ weekday, startMin, endMin }));
 
   if (data.id) {
     // Scoped to the studio: an id from elsewhere must not be editable.
@@ -207,7 +205,7 @@ export async function saveBandAction(
   if (!space) return { error: "generic" };
 
   const startMin = minutesFromHhmm(from);
-  const endMin = minutesFromHhmm(to);
+  const endMin = closingMinutes(to);
   if (startMin === null || endMin === null || endMin <= startMin) return { error: "badHours" };
 
   const priceCents = parseMoneyToCents(pricePerHour);

@@ -61,6 +61,7 @@ export async function tourProgressAction(): Promise<Record<string, number>> {
       spaces,
       bands,
       deposits,
+      transfer: user.studio.transferInstructions ? 1 : 0,
       whatsapp: user.studio.whatsappNumber ? 1 : 0,
       mercadoPago: user.studio.mpConnectedAt ? 1 : 0,
     };

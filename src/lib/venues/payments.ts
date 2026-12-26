@@ -9,7 +9,7 @@ import { onlineSurchargeFor } from "@/lib/appointments/deposit";
 import { generatePaymentCode } from "@/lib/payment-code";
 import { isSlotOpen } from "@/lib/appointments/slots";
 import { dateKeyInZone } from "@/lib/dates";
-import { venueAvailabilityQuery } from "./availability";
+import { venueAvailabilityQuery, type VenueStudio } from "./availability";
 
 /**
  * Taking the seña for a court.
@@ -216,14 +216,15 @@ function depositIncome(
 
 /** Whether this court is still open at this time, ignoring the booking itself. */
 async function courtStillFree(
-  rental: { id: string; spaceId: string; startsAt: Date; endsAt: Date; studio: { id: string; timezone: string; bookingOpensDaysAhead: number; minNoticeMinutes: number; slotStepMinutes: number } },
+  rental: { id: string; spaceId: string; startsAt: Date; endsAt: Date; studio: VenueStudio },
   now: Date,
 ) {
   const durationMin = Math.round((rental.endsAt.getTime() - rental.startsAt.getTime()) / 60_000);
 
   const found = await venueAvailabilityQuery(
     // The notice has nothing to say here: the booking was made in good time.
-    { ...rental.studio, minNoticeMinutes: 0 },
+    // Nor have the start times: the club may have changed them since.
+    { ...rental.studio, minNoticeMinutes: 0, slotStepMinutes: 5, fixedStartTimes: [] },
     {
       spaceIds: [rental.spaceId],
       durationMin,
@@ -234,7 +235,10 @@ async function courtStillFree(
     },
   );
   if (!found) return false;
-  return isSlotOpen(found.query, rental.spaceId, rental.startsAt);
+  // A club often gets to its transfers once the court is already being played:
+  // that the hour has started does not mean someone else has it.
+  const asOf = rental.startsAt < now ? rental.startsAt : now;
+  return isSlotOpen({ ...found.query, now: asOf }, rental.spaceId, rental.startsAt);
 }
 
 /**

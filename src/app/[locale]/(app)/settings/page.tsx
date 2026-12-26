@@ -1,6 +1,7 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { inSupportVisit, requireAdmin } from "@/lib/auth/guards";
 import { db } from "@/lib/db";
+import { formatStartTimes } from "@/lib/appointments/fixed-times";
 import { formatMoney } from "@/lib/money";
 import { CardBody } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -16,6 +17,7 @@ import {
 import { PushToggle } from "@/components/app/push-toggle";
 import { MercadoPagoCard } from "./mercadopago-card";
 import { WhatsAppCard } from "./whatsapp-card";
+import { TransferForm } from "./transfer-form";
 import { LoyaltyForm } from "./loyalty-form";
 import { SeoCard } from "./seo-card";
 import { CoursesCard } from "./courses-card";
@@ -233,6 +235,8 @@ export default async function SettingsPage({
                     noShowLimit: studio.noShowLimit,
                     monthlyChangesAllowed: studio.monthlyChangesAllowed,
                     bookingOpensDaysAhead: studio.bookingOpensDaysAhead,
+                    slotStepMinutes: studio.slotStepMinutes,
+                    fixedStartTimes: formatStartTimes(studio.fixedStartTimes),
                   }}
                 />
               </CardBody>
@@ -251,6 +255,26 @@ export default async function SettingsPage({
                 support={await inSupportVisit()}
               />
             )}
+          {venues && (
+            <SettingsPanel
+              id="transfer"
+              title={t("transferPanel")}
+              hint={t("transferPanelHint")}
+              status={
+                studio.acceptTransfer && !studio.transferInstructions ? (
+                  <Badge tone="caution">{t("transferMissing")}</Badge>
+                ) : undefined
+              }
+            >
+              <CardBody>
+                <TransferForm
+                  accept={studio.acceptTransfer}
+                  details={studio.transferInstructions ?? ""}
+                  hasWhatsapp={Boolean(studio.whatsappNumber)}
+                />
+              </CardBody>
+            </SettingsPanel>
+          )}
           {beauty && <WhatsAppCard studio={studio} />}
           <SettingsPanel id="push" title={tpush("title")} hint={t("pushHint")}>
             <CardBody className="space-y-2">
