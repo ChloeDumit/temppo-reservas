@@ -26,6 +26,7 @@
     "wa:templates": "tsx scripts/whatsapp-templates.ts",
     "emails:preview": "tsx scripts/preview-emails.ts",
     "seed:padel": "tsx prisma/seed-padel.ts",
+    "setup:club": "tsx scripts/setup-club.ts",
     "padel:video": "node scripts/padel-video.mjs",
     "temppo:cards": "node scripts/temppo-cards.mjs",
     "reel:rec": "node scripts/reel-record.mjs"
