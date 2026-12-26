@@ -10,6 +10,7 @@ import { Card, CardBody } from "@/components/ui/card";
 import { EmptyState, PageHeader, SectionLabel } from "@/components/ui/page-header";
 import { Stat } from "@/components/ui/stat";
 import { DayCard, dayCardButton } from "@/components/app/day-card";
+import { DepositNotice } from "@/components/app/deposit-notice";
 import { CopyButton } from "@/components/app/copy-button";
 import { Icon } from "@/components/app/icon";
 import { appUrlFor } from "@/lib/brand/url";
@@ -97,6 +98,8 @@ export async function VenueDashboard({ user, locale }: { user: SessionUser; loca
           {t("welcome", { name: user.name.split(" ")[0] })}
         </h1>
       </div>
+
+      <DepositNotice user={user} />
 
       <DayCard
         eyebrow={th("dayEyebrow")}

@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState, PageHeader, SectionLabel } from "@/components/ui/page-header";
 import { SheetForm } from "@/components/app/sheet-form";
+import { DepositNotice } from "@/components/app/deposit-notice";
 import { Icon } from "@/components/app/icon";
 import { SpaceForm, BandForm, type SpaceValues } from "./space-form";
 import { venueNoun } from "@/lib/venues/noun";
@@ -116,6 +117,8 @@ export default async function SpacesPage({
           </SheetForm>
         }
       />
+
+      <DepositNotice user={user} />
 
       {spaces.length === 0 ? (
         <Card>

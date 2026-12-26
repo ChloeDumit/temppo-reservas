@@ -467,7 +467,16 @@
     "memberHasAppointments": "Tiene turnos por delante: pasalos a otra profesional o cancelalos desde la Agenda, y después la podés sacar del equipo.",
     "memberHasClasses": "Tiene clases por delante: asignalas a otra persona y después la podés sacar del equipo.",
     "useVenueColor": "Usar el verde de canchas",
-    "cancellationCutoffHintVenues": "Después de este límite ya no se puede cancelar desde el link de la reserva."
+    "cancellationCutoffHintVenues": "Después de este límite ya no se puede cancelar desde el link de la reserva.",
+    "transferPanel": "Señas por transferencia",
+    "transferPanelHint": "La cuenta donde te transfieren la seña",
+    "transferMissing": "Falta",
+    "transferAccept": "Aceptar señas por transferencia",
+    "transferAcceptHint": "El jugador transfiere, te manda el comprobante por WhatsApp y vos lo aprobás en Pagos.",
+    "transferNeedsWhatsapp": "Cargá el WhatsApp del negocio, más arriba: sin eso no tienen a dónde mandarte el comprobante.",
+    "transferDetails": "Datos de la cuenta",
+    "transferDetailsHint": "El jugador los ve tal cual cuando va a pagar la seña.",
+    "transferDetailsPlaceholder": "Banco, tipo y número de cuenta, y a nombre de quién está"
   },
   "booking": {
     "title": "Reservar clase",
@@ -1065,6 +1074,11 @@
     "venueWelcomeStaff": {
       "title": "¡Hola!",
       "body": "Te muestro lo que vas a usar todos los días: el inicio y la agenda de canchas. Son unos segundos."
+    },
+    "venueTransfer": {
+      "title": "Dónde te transfieren",
+      "body": "Cargá los datos de tu cuenta: el jugador los ve al pagar la seña y te manda el comprobante por WhatsApp.",
+      "action": "Cargar mi cuenta"
     }
   },
   "password": {
@@ -1867,7 +1881,15 @@
     "matchHello": "Hola {name}, soy quien armó el partido del {when}. ¡Nos vemos!",
     "matchInvite": "¿Jugás? Armé un partido en {studio}, sumate acá:",
     "matchInviteButton": "Invitar por WhatsApp",
-    "matchAfterDeposit": "Aparece en la página del club cuando se confirme la seña."
+    "matchAfterDeposit": "Aparece en la página del club cuando se confirme la seña.",
+    "transferTo": "Transferí {amount} a esta cuenta",
+    "copyAccount": "Copiar los datos",
+    "askAccount": "Pedile al club por WhatsApp los datos para transferir {amount}.",
+    "askAccountHello": "Hola {studio}, ¿a qué cuenta transfiero la seña de {amount}? Es por {space}, {when}. Mi código es {code}.",
+    "askAccountButton": "Pedir los datos por WhatsApp",
+    "thenReceipt": "Después mandá el comprobante con tu código:",
+    "receiptHello": "Hola {studio}, te mando el comprobante de la seña de {amount} por {space}, {when}. Mi código es {code}.",
+    "holdUntil": "Te guardamos el horario hasta {time}. Cuando el club apruebe el pago, esta página dice «Confirmada»."
   },
   "manageMatch": {
     "subtitle": "Tu lugar en el partido",
@@ -2409,5 +2431,14 @@
     "photoInvalid": "No pudimos leer esa imagen. Probá con un JPG o PNG.",
     "photoTooBig": "La imagen es muy pesada.",
     "galleryFull": "Ya tenés 9 fotos."
+  },
+  "depositNotice": {
+    "noMethodTitle": "Estás pidiendo seña, pero no hay cómo pagarla",
+    "noMethodBody": "Hasta que lo cargues, las reservas online se confirman sin seña.",
+    "noMethodWhatsapp": "Cargar mi WhatsApp",
+    "noMethodTransfer": "Elegir cómo cobrar",
+    "noAccountTitle": "Falta la cuenta para recibir las señas",
+    "noAccountBody": "Los jugadores todavía no ven a dónde transferirte y te lo tienen que preguntar.",
+    "noAccount": "Cargar mi cuenta"
   }
 }

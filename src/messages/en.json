@@ -467,7 +467,16 @@
     "memberHasAppointments": "They have appointments ahead: move them to someone else or cancel them from the Agenda, then you can remove them.",
     "memberHasClasses": "They have classes ahead: assign them to someone else, then you can remove them.",
     "useVenueColor": "Use the courts green",
-    "cancellationCutoffHintVenues": "After this, the booking can no longer be cancelled from its link."
+    "cancellationCutoffHintVenues": "After this, the booking can no longer be cancelled from its link.",
+    "transferPanel": "Deposits by transfer",
+    "transferPanelHint": "The account deposits are transferred to",
+    "transferMissing": "Missing",
+    "transferAccept": "Accept deposits by transfer",
+    "transferAcceptHint": "The player transfers, sends you the receipt on WhatsApp and you approve it in Payments.",
+    "transferNeedsWhatsapp": "Add the business WhatsApp, further up: without it they have nowhere to send the receipt.",
+    "transferDetails": "Account details",
+    "transferDetailsHint": "The player sees them exactly as written when paying the deposit.",
+    "transferDetailsPlaceholder": "Bank, account type and number, and the account holder"
   },
   "booking": {
     "title": "Book a class",
@@ -1065,6 +1074,11 @@
     "venueWelcomeStaff": {
       "title": "Welcome!",
       "body": "Here's what you'll use every day: Home and the court agenda. It only takes a few seconds."
+    },
+    "venueTransfer": {
+      "title": "Where they transfer",
+      "body": "Add your account details: players see them when paying the deposit and send you the receipt on WhatsApp.",
+      "action": "Add my account"
     }
   },
   "password": {
@@ -1867,7 +1881,15 @@
     "matchHello": "Hi {name}, I set up the match on {when}. See you there!",
     "matchInvite": "Up for a game? I set up a match at {studio}, join here:",
     "matchInviteButton": "Invite on WhatsApp",
-    "matchAfterDeposit": "It shows on the club's page once the deposit is confirmed."
+    "matchAfterDeposit": "It shows on the club's page once the deposit is confirmed.",
+    "transferTo": "Transfer {amount} to this account",
+    "copyAccount": "Copy the details",
+    "askAccount": "Ask the club on WhatsApp for the details to transfer {amount}.",
+    "askAccountHello": "Hi {studio}, which account do I transfer the {amount} deposit to? It's for {space}, {when}. My code is {code}.",
+    "askAccountButton": "Ask for the details on WhatsApp",
+    "thenReceipt": "Then send the receipt with your code:",
+    "receiptHello": "Hi {studio}, here is the receipt for the {amount} deposit for {space}, {when}. My code is {code}.",
+    "holdUntil": "We're holding the slot until {time}. Once the club approves the payment, this page says “Confirmed”."
   },
   "manageMatch": {
     "subtitle": "Your place in the match",
@@ -2409,5 +2431,14 @@
     "photoInvalid": "We couldn't read that image. Try a JPG or PNG.",
     "photoTooBig": "That image is too large.",
     "galleryFull": "You already have 9 photos."
+  },
+  "depositNotice": {
+    "noMethodTitle": "You ask for a deposit, but there is no way to pay it",
+    "noMethodBody": "Until you set it up, online bookings are confirmed without a deposit.",
+    "noMethodWhatsapp": "Add my WhatsApp",
+    "noMethodTransfer": "Choose how to get paid",
+    "noAccountTitle": "The account for your deposits is missing",
+    "noAccountBody": "Players can't see where to transfer yet and have to ask you.",
+    "noAccount": "Add my account"
   }
 }

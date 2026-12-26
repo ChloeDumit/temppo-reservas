@@ -112,6 +112,7 @@ async function main() {
       plan: "TRIAL",
       trialEndsAt: new Date(Date.now() + 30 * 86_400_000),
       whatsappNumber: "+59899123456",
+      transferInstructions: "Banco de prueba\nCaja de ahorro 000123456\nA nombre de Club del Este",
       accentColor: "#3F7D5C",
       timezone: "America/Montevideo",
       // A court is booked the same day far more often than a class is.

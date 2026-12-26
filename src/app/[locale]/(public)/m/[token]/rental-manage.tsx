@@ -5,9 +5,11 @@ import { mascotVars } from "@/components/brand";
 import { formatMoney } from "@/lib/money";
 import { depositMethods } from "@/lib/appointments/methods";
 import { onlineSurchargeFor } from "@/lib/appointments/deposit";
-import { waLink } from "@/lib/appointments/whatsapp-text";
+import { waLink, whenText } from "@/lib/appointments/whatsapp-text";
+import { dateKeyInZone, formatTime } from "@/lib/dates";
 import { Badge } from "@/components/ui/badge";
 import { BrandFooter } from "@/components/brand-footer";
+import { buttonClass } from "@/components/ui/button";
 import { CopyButton } from "@/components/app/copy-button";
 import type { findRentalByManageToken } from "@/lib/venues/book";
 import { CancelRentalForm, PayRentalForm } from "./rental-forms";
@@ -73,6 +75,23 @@ export async function RentalManage({
     studio.whatsappNumber,
     t("hello", { studio: studio.name, when, space: rental.spaceName }),
   );
+
+  // The code travels in the message, so the club can match it without asking.
+  const receiptParams = {
+    studio: studio.name,
+    amount: money(rental.depositCents),
+    space: rental.spaceName,
+    when,
+    code: transfer?.shortCode ?? "",
+  };
+  const account = studio.transferInstructions;
+  const receiptLink = waLink(studio.whatsappNumber, t("receiptHello", receiptParams));
+  const askAccountLink = waLink(studio.whatsappNumber, t("askAccountHello", receiptParams));
+  const holdUntil =
+    rental.holdExpiresAt &&
+    (dateKeyInZone(rental.holdExpiresAt, studio.timezone) === dateKeyInZone(now, studio.timezone)
+      ? formatTime(rental.holdExpiresAt, studio.timezone, locale)
+      : whenText(rental.holdExpiresAt, studio));
 
   return (
     <div className="accent-scope flex min-h-dvh flex-col" style={{ ...accentVars(studio.accentColor), ...mascotVars("VENUES") }}>
@@ -171,17 +190,45 @@ export async function RentalManage({
         {owesDeposit && (
           <section className="mt-4 rounded-[var(--radius-lg)] bg-surface p-5 shadow-[var(--shadow-soft)]">
             <h2 className="text-base font-medium text-ink">{t("payTitle")}</h2>
-            <p className="mt-1 text-sm text-ink-soft">
-              {t("payBody", { amount: money(rental.depositCents) })}
-            </p>
+            {!transfer && (
+              <p className="mt-1 text-sm text-ink-soft">
+                {t("payBody", { amount: money(rental.depositCents) })}
+              </p>
+            )}
 
             {transfer?.shortCode ? (
               /*
-                The code is how a club matches a screenshot to a court without
-                asking who sent it, so it is shown large and copyable rather
-                than buried in the confirmation email.
+                In the order it is done: where the money goes, then the code the
+                receipt is sent with, which is how the club matches a screenshot
+                to a court without asking who sent it.
               */
-              <div className="mt-4 rounded-[var(--radius-md)] bg-sunken p-4 text-center">
+              <>
+              {account ? (
+                <>
+                  <p className="mt-1 text-sm text-ink-soft">
+                    {t("transferTo", { amount: money(rental.depositCents) })}
+                  </p>
+                  <div className="mt-3 rounded-[var(--radius-md)] border border-line px-3 py-3">
+                    <p className="whitespace-pre-line text-[15px] text-ink [overflow-wrap:anywhere]">{account}</p>
+                    <div className="mt-2">
+                      <CopyButton value={account} label={t("copyAccount")} copiedLabel={t("copiedCode")} />
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className="mt-1 text-sm text-ink-soft">
+                    {t("askAccount", { amount: money(rental.depositCents) })}
+                  </p>
+                  {askAccountLink && (
+                    <a href={askAccountLink} className={`${buttonClass("primary", "md")} mt-3 w-full`}>
+                      {t("askAccountButton")}
+                    </a>
+                  )}
+                </>
+              )}
+              <p className="mt-4 text-sm text-ink-soft">{t("thenReceipt")}</p>
+              <div className="mt-2 rounded-[var(--radius-md)] bg-sunken p-4 text-center">
                 <p className="text-xs uppercase tracking-widest text-muted">{t("yourCode")}</p>
                 <p className="mt-1 font-display text-2xl tracking-widest text-ink">
                   {transfer.shortCode}
@@ -189,15 +236,14 @@ export async function RentalManage({
                 <div className="mt-2 flex justify-center">
                   <CopyButton value={transfer.shortCode} label={t("copyCode")} copiedLabel={t("copiedCode")} />
                 </div>
-                {contact && (
-                  <a
-                    href={contact}
-                    className="mt-3 inline-block text-sm font-medium text-accent underline-offset-4 hover:underline"
-                  >
-                    {t("sendReceipt")}
-                  </a>
-                )}
               </div>
+              {receiptLink && (
+                <a href={receiptLink} className={`${buttonClass(account ? "primary" : "secondary", "md")} mt-3 w-full`}>
+                  {t("sendReceipt")}
+                </a>
+              )}
+              {holdUntil && <p className="mt-3 text-xs text-muted">{t("holdUntil", { time: holdUntil })}</p>}
+              </>
             ) : (
               <PayRentalForm
                 token={token}

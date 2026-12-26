@@ -91,6 +91,28 @@ export async function updateStudioAction(
   return { ok: true };
 }
 
+/** Where a club's señas are transferred. An appointment business sets it in Horarios. */
+export async function updateTransferAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const user = await assertAdmin();
+  const transferInstructions = String(formData.get("transferInstructions") ?? "").trim().slice(0, 500) || null;
+  const acceptTransfer = formData.get("acceptTransfer") === "on";
+
+  await db.studio.update({ where: { id: user.studioId }, data: { transferInstructions, acceptTransfer } });
+  // The account itself stays out of the log: who changed it is what matters.
+  await recordAudit({
+    studioId: user.studioId,
+    actorId: user.id,
+    actorLabel: user.name,
+    action: "studio.update_transfer",
+    entityType: "Studio",
+    entityId: user.studioId,
+    metadata: { acceptTransfer, hasDetails: Boolean(transferInstructions) },
+  });
+
+  revalidateSettings();
+  return { ok: true };
+}
+
 const rulesSchema = z.object({
   cancellationCutoffHours: z.coerce.number().int().min(0).max(168),
   reminderHoursBefore: z.coerce.number().int().min(1).max(168),
