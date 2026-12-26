@@ -234,6 +234,7 @@ export default async function SettingsPage({
                     noShowLimit: studio.noShowLimit,
                     monthlyChangesAllowed: studio.monthlyChangesAllowed,
                     bookingOpensDaysAhead: studio.bookingOpensDaysAhead,
+                    slotStepMinutes: studio.slotStepMinutes,
                   }}
                 />
               </CardBody>

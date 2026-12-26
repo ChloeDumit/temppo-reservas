@@ -120,6 +120,8 @@ const rulesSchema = z.object({
   noShowLimit: z.coerce.number().int().min(0).max(50),
   monthlyChangesAllowed: z.coerce.number().int().min(0).max(31),
   bookingOpensDaysAhead: z.coerce.number().int().min(1).max(365),
+  /** Only a club sends it; everyone else keeps what they have. */
+  slotStepMinutes: z.coerce.number().int().refine((n) => [15, 30, 60].includes(n)).optional(),
 });
 
 export async function updateRulesAction(

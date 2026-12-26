@@ -236,6 +236,7 @@ export function RulesForm({
     noShowLimit: number;
     monthlyChangesAllowed: number;
     bookingOpensDaysAhead: number;
+    slotStepMinutes: number;
   };
 }) {
   const t = useTranslations("settings");
@@ -278,6 +279,15 @@ export function RulesForm({
         </Field>
         {venues ? (
           <>
+            <Field label={t("slotStep")} hint={t("slotStepHint")}>
+              <Select name="slotStepMinutes" defaultValue={String(values.slotStepMinutes)}>
+                {[15, 30, 60].map((min) => (
+                  <option key={min} value={min}>
+                    {t("slotStepMinutes", { min })}
+                  </option>
+                ))}
+              </Select>
+            </Field>
             {/* Kept as they are: the form saves every rule at once. */}
             <input type="hidden" name="waitlistClaimWindowMins" value={values.waitlistClaimWindowMins} />
             <input type="hidden" name="monthlyChangesAllowed" value={values.monthlyChangesAllowed} />
