@@ -516,7 +516,8 @@ export default async function AdminStudioPage({
             ))}
           </div>
 
-          {studio.vertical === "APPOINTMENTS" && (
+          {/* Belleza and canchas send automatic WhatsApp; classes do not yet. */}
+          {(studio.vertical === "APPOINTMENTS" || studio.vertical === "VENUES") && (
             <div className="grid gap-3 border-t border-white/10 pt-4 sm:grid-cols-3">
               <label className="text-xs text-white/40">
                 WhatsApp
