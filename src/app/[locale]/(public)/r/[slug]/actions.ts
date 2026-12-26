@@ -8,6 +8,7 @@ import { findSlots } from "@/lib/appointments/slots";
 import { venueAvailabilityQuery } from "@/lib/venues/availability";
 import { rentalPriceCents } from "@/lib/venues/pricing";
 import { rentSpace } from "@/lib/venues/book";
+import { depositMethods } from "@/lib/appointments/methods";
 import { findOrCreateClient } from "@/lib/appointments/clients";
 import { weekdayInZone, minutesIntoDayInZone } from "@/lib/dates";
 
@@ -152,11 +153,15 @@ export async function rentAction(input: {
 
   const client = await findOrCreateClient(studio.id, { name, phone, email: input.email });
 
+  // With no way to pay a seña, holding the court for one would only lose the
+  // booking: it is confirmed straight away, as an appointment is.
+  const methods = depositMethods(studio);
+
   const result = await rentSpace(studio, {
     spaceId: input.spaceId || null,
     kind: input.kind || null,
     clientId: client.profile.id,
-    collectDeposit: true,
+    collectDeposit: methods.mp || methods.transfer,
     startsAt,
     durationMin: input.durationMin,
     contactName: name,

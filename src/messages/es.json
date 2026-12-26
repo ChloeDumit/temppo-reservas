@@ -1752,6 +1752,8 @@
     "noShow": "No vino",
     "wasNoShow": "Marcada como que no vino.",
     "awaitingPayment": "Esperando el pago de la seña.",
+    "acceptWithoutDeposit": "Aceptar sin seña",
+    "acceptWithoutDepositHint": "Queda confirmada y no se libera sola. Le avisamos si dejó mail o si tenés WhatsApp automático.",
     "sourceOnline": "Reservó online",
     "sourceCounter": "Cargada en el mostrador",
     "standing": "Turno fijo",

@@ -113,19 +113,36 @@ export async function settleRentalDeposit(opts: {
 
   const rental = await db.rental.findUnique({
     where: { id: opts.rentalId },
-    include: { studio: true },
+    include: {
+      studio: true,
+      payments: { where: { method: "MERCADO_PAGO" }, orderBy: { createdAt: "desc" } },
+    },
   });
   if (!rental) return "ignored";
 
   // A refund is reconciled by the club, not by flipping the court back.
   if (opts.status === "PENDING" || opts.status === "REFUNDED") return "ignored";
 
+  /*
+    The payment this event is about. The row is created with the checkout's id
+    and the event carries the payment's, so the first event for a checkout
+    matches by elimination: the newest one not yet approved, waiting ones first
+    (a declined card can be retried in the same checkout).
+  */
+  const payment =
+    rental.payments.find((p) => p.providerPaymentId === opts.providerPaymentId) ??
+    rental.payments.find((p) => p.status === "PENDING") ??
+    rental.payments.find((p) => p.status === "REJECTED") ??
+    null;
+
   if (opts.status === "REJECTED") {
     // The hold stands until it lapses: a declined card is often retried.
-    await db.payment.updateMany({
-      where: { rentalId: rental.id, providerPaymentId: opts.providerPaymentId },
-      data: { status: "REJECTED" },
-    });
+    if (payment && payment.status === "PENDING") {
+      await db.payment.update({
+        where: { id: payment.id },
+        data: { status: "REJECTED", providerPaymentId: opts.providerPaymentId },
+      });
+    }
     return "rejected";
   }
 
@@ -133,9 +150,17 @@ export async function settleRentalDeposit(opts: {
   if (rental.depositStatus === "PAID") return "ignored";
 
   // Short payment: treat as unpaid rather than confirming a court for less.
-  if (opts.amountCents < rental.depositCents) return "ignored";
+  // A booking accepted without its seña owes nothing any more; if the player
+  // had the checkout open and paid anyway, the seña is what that checkout asked.
+  const depositCents = rental.depositCents || payment?.amountCents || 0;
+  if (depositCents <= 0 || opts.amountCents < depositCents) return "ignored";
 
-  const lapsed = Boolean(rental.holdExpiresAt && rental.holdExpiresAt < now);
+  const approvePayment = db.payment.updateMany({
+    where: { id: payment?.id ?? "" },
+    data: { status: "APPROVED", approvedAt: now, providerPaymentId: opts.providerPaymentId },
+  });
+
+  const lapsed = rental.status === "CANCELLED" || Boolean(rental.holdExpiresAt && rental.holdExpiresAt < now);
 
   if (lapsed) {
     /*
@@ -146,35 +171,24 @@ export async function settleRentalDeposit(opts: {
     const stillFree = await courtStillFree(rental, now);
     if (!stillFree) {
       await db.$transaction([
-        db.payment.updateMany({
-          where: { rentalId: rental.id, providerPaymentId: opts.providerPaymentId },
-          data: { status: "APPROVED", approvedAt: now },
-        }),
+        approvePayment,
         db.rental.update({
           where: { id: rental.id },
-          data: { depositStatus: "PAID", status: "CANCELLED", cancelledAt: now, cancelReason: "hold_expired" },
+          data: { depositCents, depositStatus: "PAID", status: "CANCELLED", cancelledAt: now, cancelReason: "hold_expired" },
         }),
       ]);
       return "paid_too_late";
     }
   }
 
-  const payment = await db.payment.findFirst({
-    where: { rentalId: rental.id, providerPaymentId: opts.providerPaymentId },
-    select: { id: true },
-  });
-
   await db.$transaction([
-    db.payment.updateMany({
-      where: { rentalId: rental.id, providerPaymentId: opts.providerPaymentId },
-      data: { status: "APPROVED", approvedAt: now },
-    }),
+    approvePayment,
     db.rental.update({
       where: { id: rental.id },
-      data: { status: "CONFIRMED", depositStatus: "PAID", holdExpiresAt: null, cancelledAt: null, cancelReason: null },
+      data: { status: "CONFIRMED", depositCents, depositStatus: "PAID", holdExpiresAt: null, cancelledAt: null, cancelReason: null },
     }),
     // The seña is money in: Pagos and Reportes count it like any other.
-    depositIncome(rental, rental.depositCents, payment?.id ?? null, now),
+    depositIncome(rental, depositCents, payment?.id ?? null, now),
   ]);
 
   return lapsed ? "confirmed_late" : "confirmed";
@@ -313,6 +327,54 @@ export async function approveRentalTransfer(
     depositIncome(rental, payment.amountCents, payment.id, now),
   ]);
   return lapsed ? "confirmed_late" : "confirmed";
+}
+
+/**
+ * The club accepts a booking without waiting for its seña: a regular, a
+ * favour, money it would rather take at the desk. The court is confirmed with
+ * nothing owed, so it is no longer released on its own, and a transfer the
+ * player announced is set aside. The appointments twin is waiveDeposit.
+ *
+ * A hold that ran out can still be accepted while nobody else took the court.
+ * Returns null when there was nothing to accept.
+ */
+export async function waiveRentalDeposit(opts: { studioId: string; rentalId: string; now?: Date }) {
+  const now = opts.now ?? new Date();
+  const rental = await db.rental.findFirst({
+    where: { id: opts.rentalId, studioId: opts.studioId },
+    include: { studio: true },
+  });
+  if (!rental || rental.depositCents <= 0 || rental.depositStatus === "PAID") return null;
+
+  const released = rental.status === "CANCELLED" && rental.cancelReason === "hold_expired";
+  if (rental.status !== "PENDING_PAYMENT" && !released) return null;
+
+  const lapsed = released || Boolean(rental.holdExpiresAt && rental.holdExpiresAt <= now);
+  if (lapsed && !(await courtStillFree(rental, now))) return { ok: false as const };
+
+  const accepted = await db.$transaction(async (tx) => {
+    // Matched on what was just read: a seña landing meanwhile wins.
+    const { count } = await tx.rental.updateMany({
+      where: { id: rental.id, status: rental.status, depositStatus: rental.depositStatus },
+      data: {
+        status: "CONFIRMED",
+        depositCents: 0,
+        depositStatus: "NONE",
+        holdExpiresAt: null,
+        cancelledAt: null,
+        cancelReason: null,
+      },
+    });
+    if (count === 0) return false;
+    // An open Mercado Pago checkout stays: if it is paid anyway, the money is
+    // matched to it (see settleRentalDeposit).
+    await tx.payment.updateMany({
+      where: { rentalId: rental.id, status: "PENDING", method: { not: "MERCADO_PAGO" } },
+      data: { status: "REJECTED", rejectedReason: "Aceptado sin seña" },
+    });
+    return true;
+  });
+  return accepted ? { ok: true as const, waivedCents: rental.depositCents } : null;
 }
 
 /**
