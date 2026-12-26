@@ -67,6 +67,12 @@ function line(rental: Loaded) {
   return `${rental.spaceName} · ${whenText(rental.startsAt, rental.studio)}`;
 }
 
+/** Where a player reaches the club: its WhatsApp, or its page when it has none. */
+function clubContact(studio: Loaded["studio"]) {
+  const wa = toWhatsAppNumber(studio.whatsappNumber);
+  return wa ? `wa.me/${wa}` : `${appUrlFor(studio)}${localePath(studio.locale, `/r/${studio.slug}`)}`;
+}
+
 function phoneLine(rental: Loaded, en: boolean) {
   return rental.contactPhone ? `\n${en ? "Phone" : "Tel"}: ${rental.contactPhone}` : "";
 }
@@ -192,6 +198,37 @@ export async function afterRentalSettled(rentalId: string, outcome: RentalSettle
   });
 }
 
+/**
+ * The club accepted a booking without its seña. To the player it reads like
+ * any confirmed booking, with no mention of the seña. Their own link still
+ * works, but its raw token is gone, so the message gives the club's contact.
+ */
+export async function notifyRentalAcceptedWithoutDeposit(rentalId: string) {
+  const rental = await load(rentalId);
+  if (!rental) return;
+  const { studio } = rental;
+  const en = studio.locale === "en";
+  const name = firstName(rental.contactName);
+  const when = whenText(rental.startsAt, studio);
+  const contact = clubContact(studio);
+
+  const email = playerEmail(rental);
+  if (email) {
+    await notify({
+      studioId: studio.id,
+      to: email,
+      template: "rental_confirmed",
+      subject: `${studio.name} — ${rental.spaceName}`,
+      body: en
+        ? `Hi ${name}! Your booking of ${rental.spaceName} at ${studio.name} is confirmed for ${when}.\n\nIf you need to cancel it, get in touch with the club: ${contact}`
+        : `¡Hola ${name}! Tu reserva de ${rental.spaceName} en ${studio.name} quedó confirmada para el ${when}.\n\nSi necesitás cancelarla, escribile al club: ${contact}`,
+      relatedType: "Rental",
+      relatedId: rental.id,
+    });
+  }
+  await toPlayerWhatsApp(rental, "rental_booked", [name, rental.spaceName, studio.name, when, contact]);
+}
+
 /** The player gave the court back from their link: the club can let it again. */
 export async function notifyRentalCancelledByClient(rentalId: string) {
   const rental = await load(rentalId);
@@ -246,10 +283,7 @@ export async function sendRentalReminders(
     const en = rental.studio.locale === "en";
     const name = firstName(rental.contactName);
     const when = whenText(rental.startsAt, rental.studio);
-    const wa = toWhatsAppNumber(rental.studio.whatsappNumber);
-    const contact = wa
-      ? `wa.me/${wa}`
-      : `${appUrlFor(rental.studio)}${localePath(rental.studio.locale, `/r/${rental.studio.slug}`)}`;
+    const contact = clubContact(rental.studio);
 
     let reached = false;
     const email = playerEmail(rental);

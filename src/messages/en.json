@@ -1752,6 +1752,8 @@
     "noShow": "No show",
     "wasNoShow": "Marked as a no show.",
     "awaitingPayment": "Waiting on the deposit.",
+    "acceptWithoutDeposit": "Accept without deposit",
+    "acceptWithoutDepositHint": "It's confirmed and won't be released. We let them know if they left an email or you have automatic WhatsApp.",
     "sourceOnline": "Booked online",
     "sourceCounter": "Taken at the counter",
     "standing": "Standing booking",

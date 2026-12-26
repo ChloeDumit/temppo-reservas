@@ -130,6 +130,8 @@ export default async function RentalsPage({
     noShow: t("noShow"),
     wasNoShow: t("wasNoShow"),
     awaitingPayment: t("awaitingPayment"),
+    acceptWithoutDeposit: t("acceptWithoutDeposit"),
+    acceptWithoutDepositHint: t("acceptWithoutDepositHint"),
     sourceOnline: t("sourceOnline"),
     sourceCounter: t("sourceCounter"),
     standing: t("standing"),

@@ -7,6 +7,8 @@ import { wallTimeToUtc } from "@/lib/dates";
 import { recordAudit } from "@/lib/audit";
 import { requireVenueStaff } from "@/lib/venues/guards";
 import { rentSpace, cancelRental } from "@/lib/venues/book";
+import { waiveRentalDeposit } from "@/lib/venues/payments";
+import { notifyRentalAcceptedWithoutDeposit } from "@/lib/venues/notify";
 import { createSeries, endSeriesFrom } from "@/lib/venues/series";
 
 export type ActionState = { error?: string; ok?: boolean; booked?: number; skipped?: string[] } | null;
@@ -128,6 +130,36 @@ export async function cancelRentalAction(formData: FormData): Promise<void> {
     });
   }
   revalidate();
+}
+
+/**
+ * Accept a held booking without its seña. The player gets an ordinary
+ * confirmation; only the club knows the seña was let go.
+ */
+export async function acceptWithoutDepositAction(id: string): Promise<ActionState> {
+  const user = await requireVenueStaff();
+  const result = await waiveRentalDeposit({ studioId: user.studioId, rentalId: String(id) });
+
+  if (result?.ok) {
+    await recordAudit({
+      studioId: user.studioId,
+      actorId: user.id,
+      actorLabel: user.name,
+      action: "rental.deposit_waived",
+      entityType: "Rental",
+      entityId: id,
+      metadata: { waivedCents: result.waivedCents },
+    });
+    // A failed send never undoes the booking.
+    await notifyRentalAcceptedWithoutDeposit(id).catch((error) => console.error("[rentals] notify failed", error));
+  }
+
+  revalidate();
+  revalidatePath("/[locale]/(app)/payments", "page");
+  revalidatePath("/[locale]/(app)/dashboard", "page");
+  // Nothing to accept means it was paid or cancelled meanwhile: the refreshed
+  // day shows which.
+  return result && !result.ok ? { error: "unavailable" } : { ok: true };
 }
 
 /** Ends a standing booking from this week on. Earlier weeks stay. */

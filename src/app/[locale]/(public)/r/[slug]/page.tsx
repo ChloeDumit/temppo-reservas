@@ -8,6 +8,7 @@ import { formatMoney } from "@/lib/money";
 import { waLink } from "@/lib/appointments/whatsapp-text";
 import { priceRange } from "@/lib/venues/pricing";
 import { depositFor } from "@/lib/appointments/deposit";
+import { depositMethods } from "@/lib/appointments/methods";
 import { BrandFooter } from "@/components/brand-footer";
 import { RentalFlow, type FlowSpace } from "./rental-flow";
 import { VENUE_ICONS } from "@/lib/venues/icons";
@@ -64,6 +65,10 @@ export default async function RentPage({
   // Where to go, when there is one place: players need it more than anyone.
   const address = locations.length === 1 ? locations[0].address : null;
 
+  // Nothing is asked up front when there is no way to pay it.
+  const methods = depositMethods(studio);
+  const canPayDeposit = methods.mp || methods.transfer;
+
   /*
     A space with no opening hours can never return a time, so listing it would
     only lead someone to an empty grid and a shrug.
@@ -82,11 +87,7 @@ export default async function RentPage({
         flow says that one is coming rather than quoting a number it might
         have to take back.
       */
-      depositHintCents: depositFor(
-        s.depositType,
-        s.depositValue,
-        priceRange(s).minCents,
-      ),
+      depositHintCents: canPayDeposit ? depositFor(s.depositType, s.depositValue, priceRange(s).minCents) : 0,
       players: defaultPlayers(s.kind || s.name, s.capacity),
     }));
 

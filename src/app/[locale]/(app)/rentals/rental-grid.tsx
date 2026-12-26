@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { cn } from "@/lib/cn";
 import { formatMoney } from "@/lib/money";
 import { Icon } from "@/components/app/icon";
 import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
-import { cancelRentalAction, endSeriesAction, markNoShowAction } from "./actions";
+import { acceptWithoutDepositAction, cancelRentalAction, endSeriesAction, markNoShowAction } from "./actions";
 
 export type GridSpace = {
   id: string;
@@ -312,14 +312,43 @@ export function RentalGrid({
               </div>
             )}
 
-            {open.status !== "CONFIRMED" && (
-              <p className="rounded-[var(--radius-md)] bg-sunken px-3 py-2 text-sm text-muted">
-                {open.status === "NO_SHOW" ? copy.wasNoShow : copy.awaitingPayment}
-              </p>
+            {open.status === "PENDING_PAYMENT" && (
+              <AwaitingDeposit key={open.id} id={open.id} copy={copy} onAccepted={() => setOpen(null)} />
+            )}
+            {open.status === "NO_SHOW" && (
+              <p className="rounded-[var(--radius-md)] bg-sunken px-3 py-2 text-sm text-muted">{copy.wasNoShow}</p>
             )}
           </div>
         )}
       </Sheet>
     </>
+  );
+}
+
+/** A held court: wait for the seña, or take the booking without it. */
+function AwaitingDeposit({ id, copy, onAccepted }: { id: string; copy: Record<string, string>; onAccepted: () => void }) {
+  const [pending, start] = useTransition();
+  const [taken, setTaken] = useState(false);
+
+  const accept = () =>
+    start(async () => {
+      const result = await acceptWithoutDepositAction(id);
+      if (result?.ok) onAccepted();
+      else setTaken(true);
+    });
+
+  return (
+    <div className="space-y-3 rounded-[var(--radius-md)] bg-caution-soft p-3">
+      <p className="text-sm text-caution">{copy.awaitingPayment}</p>
+      <Button type="button" size="sm" className="w-full" disabled={pending} onClick={accept}>
+        {copy.acceptWithoutDeposit}
+      </Button>
+      <p className="text-xs text-ink-soft">{copy.acceptWithoutDepositHint}</p>
+      {taken && (
+        <p role="alert" className="text-sm text-critical">
+          {copy.taken}
+        </p>
+      )}
+    </div>
   );
 }
