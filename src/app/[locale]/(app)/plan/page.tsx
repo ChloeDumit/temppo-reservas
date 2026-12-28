@@ -98,6 +98,17 @@ export default async function MyPlanPage({
                   )}
                 </p>
               )}
+              {s.autoDebitUnconfirmed && (
+                <p className="rounded-[var(--radius-md)] bg-caution-soft px-3 py-2 text-caution">
+                  Tu débito automático no quedó activo: Mercado Pago no llegó a confirmar tu tarjeta, así que no se te está cobrando solo. Podés
+                  pagar abajo o volver a activarlo.
+                </p>
+              )}
+              {s.autoDebitLate && (
+                <p className="rounded-[var(--radius-md)] bg-caution-soft px-3 py-2 text-caution">
+                  El débito automático no se pudo cobrar este mes. Revisá tu tarjeta en Mercado Pago o pagá abajo.
+                </p>
+              )}
               {s.studio.nextPlan && s.studio.nextPlan !== "TRIAL" && (
                 <p className="text-muted">
                   {trial ? "Elegiste el" : "Pasás al"} plan {beautyPlan(s.studio.nextPlan).name} {trial ? "para cuando termine la prueba" : "desde tu próximo pago"}.

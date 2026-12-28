@@ -143,6 +143,8 @@ export async function createPreapproval(params: {
   amountCents: number;
   currency: string;
   backUrl: string;
+  /** First charge on this date; without it Mercado Pago charges when she authorises. */
+  startAt?: Date | null;
 }): Promise<Preapproval | null> {
   const raw = await call<RawPreapproval>("/preapproval", {
     method: "POST",
@@ -157,6 +159,7 @@ export async function createPreapproval(params: {
         frequency_type: "months",
         transaction_amount: params.amountCents / 100,
         currency_id: params.currency,
+        ...(params.startAt ? { start_date: params.startAt.toISOString() } : {}),
       },
     }),
   });

@@ -9,7 +9,7 @@ import { appUrlFor } from "@/lib/brand/url";
 import { brandByKey } from "@/lib/brand/registry";
 import { startAutoDebit, type PaidPlan } from "@/lib/billing";
 import { billingSummary, choosePlan, startPlatformCheckout } from "@/lib/billing/beauty-server";
-import { withMpFee } from "@/lib/billing/beauty";
+import { autoDebitStart, withMpFee } from "@/lib/billing/beauty";
 
 const PAGE = "/[locale]/(app)/plan";
 
@@ -73,6 +73,8 @@ export async function autoDebitAction(_prev: PlanState): Promise<PlanState> {
     backUrl: `${appUrlFor(user.studio)}${localePath(user.studio.locale, "/plan")}`,
     // A card on Mercado Pago pays its fee every month, as a one-off payment does.
     amountCents: withMpFee(summary.amountCents),
+    // The first charge when she is due: right away if that has passed, never twice for a month paid.
+    startAt: autoDebitStart(summary.dueAt),
     productName: brandByKey(user.studio.brand).name,
   });
   if ("error" in result) return back("No pudimos abrir Mercado Pago. Probá de nuevo en un rato o pagá mes a mes.");

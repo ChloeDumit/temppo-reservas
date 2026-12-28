@@ -17,7 +17,7 @@ export async function PlanBanner({ studioId, timezone, locale }: { studioId: str
   const trial = studio.plan === "TRIAL";
   const dueAt = dueDate(studio, studio.subscription);
   const left = dueAt ? daysLeft(dueAt, new Date()) : null;
-  const auto = onAutoDebit(studio.subscription);
+  const auto = onAutoDebit(studio.subscription, new Date());
   const urgent = !auto && left !== null && left <= 3;
 
   const name = trial ? "Prueba gratis" : `Plan ${beautyPlan(studio.plan as Exclude<typeof studio.plan, "TRIAL">).name}`;

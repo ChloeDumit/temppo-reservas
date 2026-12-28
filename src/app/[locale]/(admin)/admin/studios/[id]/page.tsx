@@ -255,7 +255,11 @@ export default async function AdminStudioPage({
         {subscription ? (
           <p className="mt-2 text-sm text-white/50">
             {formatMoney(subscription.amountCents, subscription.currency, locale)}/mes ·{" "}
-            {subscription.providerRef ? "débito automático" : "cobro manual"}
+            {subscription.autoDebitAuthorizedAt
+              ? "débito automático"
+              : subscription.providerRef
+                ? "débito sin autorizar (no se cobra solo)"
+                : "cobro manual"}
             {subscription.currentPeriodEnd && ` · paga hasta ${date(subscription.currentPeriodEnd)}`}
           </p>
         ) : (

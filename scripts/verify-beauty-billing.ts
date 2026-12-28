@@ -93,11 +93,25 @@ async function main() {
   check(
     "nothing on auto-debit, nothing suspended",
     [
-      rules.reminderDue({ plan: "STUDIO", nextPlan: null, trialEndsAt: null, suspendedAt: null, billingRemindedFor: null, billingReminderStage: 0 }, { status: "ACTIVE", provider: "mercadopago", currentPeriodEnd: at(1) }, now),
+      rules.reminderDue({ plan: "STUDIO", nextPlan: null, trialEndsAt: null, suspendedAt: null, billingRemindedFor: null, billingReminderStage: 0 }, { status: "ACTIVE", provider: "mercadopago", currentPeriodEnd: at(1), autoDebitAuthorizedAt: at(-20) }, now),
       rules.reminderDue({ plan: "TRIAL", nextPlan: null, trialEndsAt: at(1), suspendedAt: now, billingRemindedFor: null, billingReminderStage: 0 }, null, now),
     ],
     [null, null],
   );
+
+  console.log("\nDébito automático");
+  const paidByHand = { status: "ACTIVE", provider: "mercadopago", currentPeriodEnd: at(1), autoDebitAuthorizedAt: null };
+  check("started but never authorised: not on auto-debit, even paid by hand", rules.onAutoDebit(paidByHand, now), false);
+  check(
+    "so she still gets her reminder",
+    rules.reminderDue({ plan: "STUDIO", nextPlan: null, trialEndsAt: null, suspendedAt: null, billingRemindedFor: null, billingReminderStage: 0 }, paidByHand, now, new Date(0))?.stage,
+    1,
+  );
+  check("and is told it never went through", rules.autoDebitUnconfirmed({ ...paidByHand, providerRef: "pre-1" }), true);
+  const authorised = { status: "ACTIVE", provider: "mercadopago", autoDebitAuthorizedAt: at(-40) };
+  check("authorised: on auto-debit until the due date", rules.onAutoDebit({ ...authorised, currentPeriodEnd: at(-1) }, now), true);
+  check("a charge two days late: no longer trusted to arrive", rules.onAutoDebit({ ...authorised, currentPeriodEnd: at(-3) }, now), false);
+  check("first charge on her due date, or right away once it is past", [rules.autoDebitStart(at(5), now)?.getTime(), rules.autoDebitStart(at(-2), now)], [at(5).getTime(), null]);
 
   await db.studio.deleteMany({ where: { slug: { startsWith: SLUG } } });
   const studio = await db.studio.create({
@@ -174,6 +188,15 @@ async function main() {
     const after = await db.studio.findUniqueOrThrow({ where: { id: studio.id }, include: { subscription: true } });
     check("two months at the plan's price", charged, rules.beautyPriceCents("STUDIO", launch) * 2);
     check("paid through two more months, on the plan paid for", [after.subscription?.currentPeriodEnd?.toISOString(), after.plan], [addMonths(before, 2).toISOString(), "STUDIO"]);
+
+    console.log("\nUn débito que nunca se autorizó");
+    await db.subscription.update({ where: { studioId: studio.id }, data: { provider: "mercadopago", providerRef: `pre-verify-${Date.now()}`, autoDebitAuthorizedAt: null } });
+    await server.recordManualBeautyCharge({ studioId: studio.id, plan: "STUDIO", months: 1, amountCents: null, note: "transferencia", recordedById: owner.id });
+    const afterHand = await server.billingSummary(studio.id, now);
+    check("a transfer on top of an unauthorised debit: not shown as auto-debit", [afterHand.autoDebit, afterHand.autoDebitUnconfirmed], [false, true]);
+
+    const late = await server.billingMessage(studio.id, 2, new Date((afterHand.dueAt ?? now).getTime() + 2 * DAY));
+    check("a day-of reminder sent two days late says it was due, not today", [late.text.includes("venció el"), late.text.includes("hoy,")], [true, false]);
 
     console.log("\nDatos para transferir");
     const previous = await db.platformSetting.findUnique({ where: { key: "billing.transfer" } });

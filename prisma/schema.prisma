@@ -958,6 +958,10 @@ model Subscription {
   provider    String?
   /// Mercado Pago preapproval id. Unique so a webhook can find its row.
   providerRef String? @unique
+  /// When Mercado Pago confirmed the card for the auto-debit. A preapproval
+  /// that was created but never authorised leaves this null, so starting the
+  /// flow is never mistaken for paying by itself.
+  autoDebitAuthorizedAt DateTime?
 
   /// Paid up to. Auto-debit takes this from the provider's next charge date; a
   /// manually recorded payment pushes it out a month at a time.

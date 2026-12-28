@@ -91,6 +91,7 @@ export type BillingSubscription = {
   status: string;
   provider: string | null;
   currentPeriodEnd: Date | null;
+  autoDebitAuthorizedAt?: Date | null;
 } | null;
 
 /**
@@ -110,9 +111,29 @@ export function planToBill(studio: Pick<BillingStudio, "plan" | "nextPlan">, pro
   return defaultPlanAfterTrial(professionals);
 }
 
-/** True while a Mercado Pago auto-debit is charging her by itself. */
-export function onAutoDebit(subscription: BillingSubscription) {
-  return Boolean(subscription?.provider && subscription.status === "ACTIVE");
+/** How long after the due date a missing auto-debit charge stops being "on its way". */
+export const AUTO_DEBIT_GRACE_MS = 2 * DAY;
+
+/**
+ * True while a Mercado Pago auto-debit is charging her by itself: Mercado Pago
+ * confirmed her card, and no due date has gone by without a charge. Starting
+ * the flow, or a payment recorded by hand, is not enough; and once a charge is
+ * late she is reminded and offered other ways to pay, like anyone else.
+ */
+export function onAutoDebit(subscription: BillingSubscription, now: Date = new Date()) {
+  if (!subscription?.provider || !subscription.autoDebitAuthorizedAt || subscription.status === "CANCELLED") return false;
+  const end = subscription.currentPeriodEnd;
+  return !end || end.getTime() + AUTO_DEBIT_GRACE_MS > now.getTime();
+}
+
+/** She started an auto-debit that Mercado Pago never confirmed. */
+export function autoDebitUnconfirmed(subscription: (BillingSubscription & { providerRef?: string | null }) | null) {
+  return Boolean(subscription?.providerRef && !subscription.autoDebitAuthorizedAt && subscription.status !== "CANCELLED");
+}
+
+/** When her first automatic charge should run: her due date, or now if it is already past. */
+export function autoDebitStart(dueAt: Date | null, now: Date = new Date()) {
+  return dueAt && dueAt.getTime() > now.getTime() + 60 * 60 * 1000 ? dueAt : null;
 }
 
 /** When the next payment is due: the end of the trial, or of the month paid. */
@@ -142,7 +163,7 @@ export function reminderDue(
   now: Date,
   from: Date = REMINDERS_FROM,
 ): { stage: ReminderStage; dueAt: Date } | null {
-  if (studio.suspendedAt || onAutoDebit(subscription)) return null;
+  if (studio.suspendedAt || onAutoDebit(subscription, now)) return null;
   const dueAt = dueDate(studio, subscription);
   if (!dueAt || dueAt < from) return null;
 

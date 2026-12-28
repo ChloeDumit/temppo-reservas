@@ -11,6 +11,7 @@ import { notifyPlatformAdmins, notifyPreferred } from "@/lib/notifications";
 import { pushToUser } from "@/lib/notifications/push";
 import { recordAudit } from "@/lib/audit";
 import { extendedPeriodEnd, PLATFORM_CURRENCY, type PaidPlan } from "./plans";
+import { syncPreapproval } from "./index";
 import {
   beautyPlan,
   beautyMonthlyCents,
@@ -20,6 +21,7 @@ import {
   dueDate,
   isUpgrade,
   onAutoDebit,
+  autoDebitUnconfirmed,
   planLimitProblem,
   planToBill,
   fitPlan,
@@ -137,7 +139,11 @@ export async function billingSummary(studioId: string, now = new Date()) {
     amountCents: beautyMonthlyCents(billPlan, launch, studio.extras),
     dueAt,
     daysLeft: dueAt ? daysLeft(dueAt, now) : null,
-    autoDebit: onAutoDebit(studio.subscription),
+    autoDebit: onAutoDebit(studio.subscription, now),
+    /** She started the auto-debit and Mercado Pago never confirmed her card. */
+    autoDebitUnconfirmed: autoDebitUnconfirmed(studio.subscription),
+    /** Authorised, but the charge for this due date has not come in. */
+    autoDebitLate: Boolean(studio.subscription?.autoDebitAuthorizedAt) && !onAutoDebit(studio.subscription, now) && studio.subscription?.status !== "CANCELLED",
     wa: {
       quota: studio.waMonthlyQuota,
       sent: studio.waSentThisPeriod,
@@ -436,9 +442,12 @@ export async function billingMessage(studioId: string, stage: ReminderStage | nu
   const when = s.dueAt ? dayText(s.dueAt) : "";
   const amount = `$${(s.amountCents / 100).toLocaleString("es-UY")}`;
 
+  // The day-of reminder can go out a day or two late (a sweep missed, a debit
+  // that never charged): then it says when it was due, not "today".
+  const pastDue = s.dueAt ? dayText(s.dueAt) !== dayText(now) && s.dueAt < now : false;
   const opening =
-    stage === 3
-      ? `tu pago de ${brandByKey(s.studio.brand).name} venció el ${when} y todavía no lo registramos.`
+    stage === 3 || (stage === 2 && pastDue)
+      ? `${trial ? "tu prueba gratis" : "tu pago"} de ${brandByKey(s.studio.brand).name} ${trial ? "terminó" : "venció"} el ${when} y todavía no ${trial ? "elegiste cómo seguir" : "lo registramos"}.`
       : stage === 2
         ? `hoy, ${when}, ${trial ? "termina tu prueba gratis" : "vence tu pago"} de ${brandByKey(s.studio.brand).name}.`
         : `${trial ? "tu prueba gratis" : "tu mes"} de ${brandByKey(s.studio.brand).name} ${trial ? "termina" : "vence"} el ${when}.`;
@@ -484,6 +493,12 @@ export async function sendBillingReminders(now = new Date()) {
 
   let sent = 0;
   for (const studio of studios) {
+    // Ask Mercado Pago before trusting our copy: an authorisation finished or
+    // dropped since the last webhook decides whether she gets a reminder.
+    if (studio.subscription?.providerRef) {
+      await syncPreapproval(studio.subscription.providerRef).catch((error) => console.error("[billing] preapproval sync failed", error));
+      studio.subscription = await db.subscription.findUnique({ where: { id: studio.subscription.id } });
+    }
     const due = reminderDue(studio, studio.subscription, now);
     if (!due) continue;
     const claimed = await db.studio.updateMany({
@@ -562,7 +577,7 @@ export async function upcomingBeautyDues(now = new Date()) {
         nextPlan: s.nextPlan,
         dueAt,
         daysLeft: daysLeft(dueAt, now),
-        autoDebit: onAutoDebit(s.subscription),
+        autoDebit: onAutoDebit(s.subscription, now),
         reminded: s.billingRemindedFor?.getTime() === dueAt.getTime() ? s.billingReminderStage : 0,
       };
     })

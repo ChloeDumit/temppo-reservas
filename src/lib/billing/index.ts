@@ -54,6 +54,8 @@ export async function startAutoDebit(params: {
   /** Temppo Beauty prices its plans itself (launch pricing included). */
   amountCents?: number;
   productName?: string;
+  /** Her first automatic charge: when she is due, so nothing is paid twice. Null charges at once. */
+  startAt?: Date | null;
 }): Promise<{ redirectUrl: string } | { error: "notConfigured" | "providerFailed" }> {
   if (!isSubscriptionBillingConfigured()) return { error: "notConfigured" };
 
@@ -78,11 +80,13 @@ export async function startAutoDebit(params: {
     },
     update: {
       plan: params.plan as Plan,
-      status: "PENDING",
+      // A studio already paid up stays so while she authorises the card.
+      ...(existing?.status === "CANCELLED" ? { status: "PENDING" as const } : {}),
       amountCents,
       currency: PLATFORM_CURRENCY,
       provider: PROVIDER,
       providerRef: null,
+      autoDebitAuthorizedAt: null,
       cancelledAt: null,
     },
   });
@@ -94,6 +98,7 @@ export async function startAutoDebit(params: {
     amountCents,
     currency: PLATFORM_CURRENCY,
     backUrl: params.backUrl,
+    startAt: params.startAt,
   });
 
   if (!preapproval?.initPoint) return { error: "providerFailed" };
@@ -130,14 +135,23 @@ export async function syncPreapproval(preapprovalId: string): Promise<boolean> {
   if (!subscription) return false;
 
   const status = mapStatus(preapproval.status);
+  const authorized = status === "ACTIVE";
 
   await db.subscription.update({
     where: { id: subscription.id },
     data: {
-      status,
+      // A preapproval still pending authorisation says nothing about being paid
+      // up: what was paid by other means stays. Authorised, paused or cancelled
+      // are copied down as before.
+      ...(status === "PENDING"
+        ? {}
+        : {
+            status,
+            currentPeriodEnd: preapproval.nextPaymentAt ?? subscription.currentPeriodEnd,
+            cancelledAt: status === "CANCELLED" ? (subscription.cancelledAt ?? new Date()) : null,
+          }),
       providerRef: preapproval.id,
-      currentPeriodEnd: preapproval.nextPaymentAt ?? subscription.currentPeriodEnd,
-      cancelledAt: status === "CANCELLED" ? (subscription.cancelledAt ?? new Date()) : null,
+      autoDebitAuthorizedAt: authorized ? (subscription.autoDebitAuthorizedAt ?? new Date()) : null,
     },
   });
 
@@ -202,6 +216,8 @@ export async function recordAuthorizedPayment(authorizedPaymentId: string): Prom
         status: "ACTIVE",
         lastPaymentAt: charge.paidAt ?? now,
         currentPeriodEnd: extendedPeriodEnd(subscription.currentPeriodEnd, 1, now),
+        // Money arrived: the card is certainly authorised.
+        autoDebitAuthorizedAt: subscription.autoDebitAuthorizedAt ?? charge.paidAt ?? now,
       },
     });
 
@@ -229,7 +245,7 @@ export async function cancelAutoDebit(studioId: string): Promise<boolean> {
 
   await db.subscription.update({
     where: { id: subscription.id },
-    data: { status: "CANCELLED", cancelledAt: new Date() },
+    data: { status: "CANCELLED", cancelledAt: new Date(), autoDebitAuthorizedAt: null },
   });
 
   return true;
