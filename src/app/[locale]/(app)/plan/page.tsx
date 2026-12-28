@@ -161,6 +161,20 @@ export default async function MyPlanPage({
                   {canPayOnline && isSubscriptionBillingConfigured() && (
                     <ActionForm action={autoDebitAction} className="border-t border-line pt-3">
                       <p className="mb-2 text-xs text-muted">¿No querés acordarte cada mes? Con el débito automático se cobra solo con tu tarjeta.</p>
+                      <label htmlFor="mp-email" className="mb-1 block text-xs font-medium text-ink-soft">
+                        Email de tu cuenta de Mercado Pago
+                      </label>
+                      <input
+                        id="mp-email"
+                        name="mpEmail"
+                        type="email"
+                        inputMode="email"
+                        autoComplete="email"
+                        required
+                        defaultValue={user.email ?? ""}
+                        className="mb-1 w-full min-w-0 rounded-[var(--radius-md)] border border-line-strong bg-surface px-3 py-2 text-sm text-ink"
+                      />
+                      <p className="mb-3 text-xs text-muted">Tiene que ser el mismo con el que entrás a Mercado Pago, si no te va a dar error.</p>
                       <SubmitButton variant="secondary" size="sm" pendingLabel="Abriendo Mercado Pago…">
                         Activar débito automático
                       </SubmitButton>

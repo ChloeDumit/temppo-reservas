@@ -60,15 +60,21 @@ export async function payAction(_prev: PlanState, formData: FormData): Promise<P
   redirect(result.redirectUrl);
 }
 
-export async function autoDebitAction(_prev: PlanState): Promise<PlanState> {
+export async function autoDebitAction(_prev: PlanState, formData: FormData): Promise<PlanState> {
   const user = await assertBeautyOwner({ money: true });
   if (!user) return back("Solo quien administra el negocio puede activar el débito automático.");
-  if (!user.email) return back("Tu cuenta no tiene email: Mercado Pago lo necesita.");
+  // Mercado Pago only lets the account with this exact email authorise the
+  // debit, and hers there is often not the one she uses for Temppo.
+  const typed = String(formData.get("mpEmail") ?? "").trim().toLowerCase();
+  const payerEmail = typed || user.email;
+  if (!payerEmail || !z.string().email().safeParse(payerEmail).success) {
+    return back("Escribí el email con el que entrás a Mercado Pago.");
+  }
   const summary = await billingSummary(user.studioId);
   const result = await startAutoDebit({
     studioId: user.studioId,
     plan: summary.billPlan.plan,
-    payerEmail: user.email,
+    payerEmail,
     studioName: user.studio.name,
     backUrl: `${appUrlFor(user.studio)}${localePath(user.studio.locale, "/plan")}`,
     // A card on Mercado Pago pays its fee every month, as a one-off payment does.
