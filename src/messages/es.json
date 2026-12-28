@@ -1286,7 +1286,9 @@
     "errCoupon": "Ese cupón ya no es válido. Quitalo o probá con otro.",
     "pickServiceFirst": "Elegí un servicio",
     "freeToday": "Libre hoy",
-    "freeTodayHint": "Tocá un horario y reservás con quien esté libre."
+    "freeTodayHint": "Tocá un horario y reservás con quien esté libre.",
+    "bookingAs": "Reservás como {name}",
+    "forgetMe": "No soy yo: borrar estos datos de este celular"
   },
   "manage": {
     "title": "Tu turno",

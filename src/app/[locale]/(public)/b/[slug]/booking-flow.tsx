@@ -13,6 +13,36 @@ import { bookPublicAction, checkCouponAction, getSlotsAction, type BookState, ty
 import { discountFor } from "@/lib/coupon-math";
 import { initials } from "@/lib/initials";
 
+/*
+  Her details, remembered on this phone after she books, so next time she
+  only confirms them. Per device and per browser: no account, nothing on our
+  side. Storage can be missing or blocked (private mode), so every access is
+  guarded and the form simply asks again.
+*/
+type SavedClient = { name: string; phone: string; email: string };
+const CLIENT_KEY = "temppo.client";
+
+function loadClient(): SavedClient | null {
+  try {
+    const raw = window.localStorage.getItem(CLIENT_KEY);
+    const v = raw ? (JSON.parse(raw) as Partial<SavedClient>) : null;
+    return v && typeof v.name === "string" && typeof v.phone === "string" && v.name.trim().length >= 2 && v.phone.trim()
+      ? { name: v.name, phone: v.phone, email: typeof v.email === "string" ? v.email : "" }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveClient(v: SavedClient | null) {
+  try {
+    if (v) window.localStorage.setItem(CLIENT_KEY, JSON.stringify(v));
+    else window.localStorage.removeItem(CLIENT_KEY);
+  } catch {
+    // Nowhere to keep it: she types them next time.
+  }
+}
+
 export type FlowService = {
   id: string;
   name: string;
@@ -157,6 +187,10 @@ export function BookingFlow({
   const [loading, startLoading] = useTransition();
   const [pay, setPay] = useState<"mp" | "transfer">(methods.mp ? "mp" : "transfer");
   const [state, submit] = useActionState<BookState, FormData>(bookPublicAction, null);
+  // Read after mount: the server render cannot see this phone's storage.
+  const [savedClient, setSavedClient] = useState<SavedClient | null>(null);
+  const [editingClient, setEditingClient] = useState(false);
+  useEffect(() => setSavedClient(loadClient()), []);
 
   const service = services.find((s) => s.id === serviceId) ?? null;
   const priced = service ? forStaff(service, staffId) : null;
@@ -772,7 +806,16 @@ export function BookingFlow({
       )}
 
       {step === "details" && service && chosenSlot && (
-        <form action={submit} className="space-y-4">
+        <form
+          action={submit}
+          // Kept for next time on this phone; a failed booking leaves them to correct.
+          onSubmit={(e) => {
+            const f = new FormData(e.currentTarget);
+            const next = { name: String(f.get("name") ?? "").trim(), phone: String(f.get("phone") ?? "").trim(), email: String(f.get("email") ?? "").trim() };
+            if (next.name.length >= 2 && next.phone) saveClient(next);
+          }}
+          className="space-y-4"
+        >
           {back("time")}
           <input type="hidden" name="slug" value={slug} />
           <input type="hidden" name="serviceId" value={service.id} />
@@ -788,15 +831,47 @@ export function BookingFlow({
 
           <h2 className="px-1 text-lg">{t("yourDetails")}</h2>
           <div className={cn(card, "space-y-4 p-4")}>
-            <Field label={t("name")}>
-              <Input name="name" required minLength={2} maxLength={80} autoComplete="name" />
-            </Field>
-            <Field label={t("phone")} hint={t(whatsappAuto ? "phoneHintWhatsApp" : "phoneHint")}>
-              <Input name="phone" required type="tel" inputMode="tel" autoComplete="tel" placeholder="099 123 456" />
-            </Field>
-            <Field label={deposit > 0 && pay === "mp" ? t("email") : t("emailOptional")} hint={t("emailHint")}>
-              <Input name="email" type="email" autoComplete="email" required={deposit > 0 && pay === "mp"} />
-            </Field>
+            {savedClient && !editingClient && !(deposit > 0 && pay === "mp" && !savedClient.email) ? (
+              <div className="flex items-start justify-between gap-3">
+                <input type="hidden" name="name" value={savedClient.name} />
+                <input type="hidden" name="phone" value={savedClient.phone} />
+                <input type="hidden" name="email" value={savedClient.email} />
+                <span className="min-w-0 text-sm">
+                  <span className="block font-medium text-ink">{t("bookingAs", { name: savedClient.name })}</span>
+                  <span className="block break-words text-muted">
+                    {[savedClient.phone, savedClient.email].filter(Boolean).join(" · ")}
+                  </span>
+                </span>
+                <button type="button" onClick={() => setEditingClient(true)} className="shrink-0 text-sm font-medium text-accent">
+                  {t("change")}
+                </button>
+              </div>
+            ) : (
+              <>
+                <Field label={t("name")}>
+                  <Input name="name" required minLength={2} maxLength={80} autoComplete="name" defaultValue={savedClient?.name} />
+                </Field>
+                <Field label={t("phone")} hint={t(whatsappAuto ? "phoneHintWhatsApp" : "phoneHint")}>
+                  <Input name="phone" required type="tel" inputMode="tel" autoComplete="tel" placeholder="099 123 456" defaultValue={savedClient?.phone} />
+                </Field>
+                <Field label={deposit > 0 && pay === "mp" ? t("email") : t("emailOptional")} hint={t("emailHint")}>
+                  <Input name="email" type="email" autoComplete="email" required={deposit > 0 && pay === "mp"} defaultValue={savedClient?.email} />
+                </Field>
+                {savedClient && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      saveClient(null);
+                      setSavedClient(null);
+                      setEditingClient(false);
+                    }}
+                    className="text-xs font-medium text-muted underline-offset-4 hover:underline"
+                  >
+                    {t("forgetMe")}
+                  </button>
+                )}
+              </>
+            )}
             <Field label={t("notes")}>
               <Textarea name="notes" maxLength={300} placeholder={t("notesPlaceholder")} />
             </Field>

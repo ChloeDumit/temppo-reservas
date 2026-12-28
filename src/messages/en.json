@@ -1286,7 +1286,9 @@
     "errCoupon": "That coupon is no longer valid. Remove it or try another.",
     "pickServiceFirst": "Pick a service",
     "freeToday": "Free today",
-    "freeTodayHint": "Tap a time to book with whoever is free."
+    "freeTodayHint": "Tap a time to book with whoever is free.",
+    "bookingAs": "Booking as {name}",
+    "forgetMe": "Not me: forget these details on this phone"
   },
   "manage": {
     "title": "Your appointment",
