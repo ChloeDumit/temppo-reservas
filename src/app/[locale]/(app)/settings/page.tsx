@@ -23,7 +23,7 @@ import { SeoCard } from "./seo-card";
 import { CoursesCard } from "./courses-card";
 import { SettingsPanel } from "@/components/app/settings-panel";
 import { SectionLabel } from "@/components/ui/page-header";
-import { PAID_EXTRAS } from "@/lib/brand/pricing";
+import { coursesIncluded, PAID_EXTRAS } from "@/lib/brand/pricing";
 import { PageCard } from "./page-card";
 import { elegant } from "@/components/business-page/fonts";
 import { pageImageUrl } from "@/lib/logo/store";
@@ -415,8 +415,9 @@ export default async function SettingsPage({
                       locale,
                     )}
                     canBuy={
-                      studio.brand === "beauty" && modes.courses === "SOME"
+                      studio.brand === "beauty" && modes.courses === "SOME" && coursesIncluded(studio.plan) === 0
                     }
+                    included={studio.brand === "beauty" ? coursesIncluded(studio.plan) : 0}
                   />
                 </CardBody>
               </SettingsPanel>

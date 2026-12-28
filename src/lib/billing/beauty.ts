@@ -1,5 +1,5 @@
 import type { Plan } from "@/generated/prisma/enums";
-import { BEAUTY_PLANS, PAID_EXTRAS, PLATFORM_MP_FEE_BPS, WA_PACK, type BeautyPlan, type PaidExtraKey } from "@/lib/brand/pricing";
+import { BEAUTY_PLANS, coursesIncluded, PAID_EXTRAS, PLATFORM_MP_FEE_BPS, WA_PACK, type BeautyPlan, type PaidExtraKey } from "@/lib/brand/pricing";
 import type { PaidPlan } from "./plans";
 
 /*
@@ -38,16 +38,21 @@ export function beautyPriceCents(plan: PaidPlan, launch: boolean) {
 
 export const WA_PACK_CENTS = WA_PACK.priceUyu * 100;
 
-/** The paid extras a business has on, each with its monthly price in cents. */
-export function paidExtras(extras: readonly string[]) {
+/** Whether her plan already includes this extra, so it is never charged on top. */
+export function extraIncluded(key: PaidExtraKey, plan: string) {
+  return key === "courses" && coursesIncluded(plan) !== 0;
+}
+
+/** The paid extras a business pays for, each with its monthly price in cents: on, and not in her plan. */
+export function paidExtras(extras: readonly string[], plan: string) {
   return (Object.keys(PAID_EXTRAS) as PaidExtraKey[])
-    .filter((key) => extras.includes(key))
+    .filter((key) => extras.includes(key) && !extraIncluded(key, plan))
     .map((key) => ({ key, name: PAID_EXTRAS[key].label, cents: PAID_EXTRAS[key].priceUyu * 100 }));
 }
 
-/** A month for her: the plan plus every paid extra she has on. */
+/** A month for her: the plan plus every paid extra it does not include. */
 export function beautyMonthlyCents(plan: PaidPlan, launch: boolean, extras: readonly string[]) {
-  return beautyPriceCents(plan, launch) + paidExtras(extras).reduce((sum, e) => sum + e.cents, 0);
+  return beautyPriceCents(plan, launch) + paidExtras(extras, plan).reduce((sum, e) => sum + e.cents, 0);
 }
 
 /**

@@ -64,6 +64,18 @@ export const PAID_EXTRAS = {
 export type PaidExtraKey = keyof typeof PAID_EXTRAS;
 
 /**
+ * Courses at a time each plan includes: Equipo one, Salón as many as she
+ * wants, Independiente none (it buys the extra, which has no limit). The trial
+ * runs on Equipo. Keyed by the stored Plan so the flag check needs no billing.
+ */
+const COURSES_INCLUDED: Record<string, number | null> = { TRIAL: 1, STUDIO: 1, NETWORK: null, ESSENTIAL: 0 };
+
+/** Courses her plan includes at once: 0 none, null without limit. */
+export function coursesIncluded(plan: string | null | undefined): number | null {
+  return plan && plan in COURSES_INCLUDED ? COURSES_INCLUDED[plan] : 0;
+}
+
+/**
  * The trial runs on the middle plan, so a studio tries automatic WhatsApp
  * before choosing — with a small quota, since each message costs us. No
  * client cap: loading their real client list is what makes them stay.

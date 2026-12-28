@@ -5,6 +5,7 @@ import { generateToken, hashToken } from "@/lib/auth/tokens";
 import { depositMethods } from "@/lib/appointments/methods";
 import { findOrCreateClient } from "@/lib/appointments/clients";
 import { liveAppointmentFilter } from "@/lib/appointments/availability";
+import { coursesIncluded } from "@/lib/brand/pricing";
 
 /*
   Courses: a turnos business teaching a few sessions on fixed dates, with a
@@ -34,6 +35,21 @@ export async function placesTaken(courseId: string, now = new Date(), client: Cl
 }
 
 /** Courses still to come or under way, open for sign-ups, for the booking page. */
+/** Courses with dates still ahead: what Equipo's one-at-a-time counts. */
+export async function activeCourses(studioId: string, now = new Date(), exceptId?: string) {
+  return db.course.count({
+    where: { studioId, sessions: { some: { startsAt: { gt: now } } }, ...(exceptId ? { id: { not: exceptId } } : {}) },
+  });
+}
+
+/** How many courses she may have running at once: her plan's, or no limit when she pays the extra. */
+export function courseLimit(studio: { plan: string; extras: readonly string[] }) {
+  if (studio.extras.includes("courses")) return null;
+  const included = coursesIncluded(studio.plan);
+  // 0 means her plan does not include them; if she still has courses, nothing counts them.
+  return included === 0 ? null : included;
+}
+
 export async function openCourses(studioId: string, now = new Date()) {
   const courses = await db.course.findMany({
     where: { studioId, isOpen: true, sessions: { some: { startsAt: { gt: now } } } },

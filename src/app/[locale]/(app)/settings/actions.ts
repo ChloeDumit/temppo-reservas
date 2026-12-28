@@ -22,6 +22,7 @@ import { appUrlFor } from "@/lib/brand/url";
 import { deleteLogo, readLogo, storeLogo, storePageImage } from "@/lib/logo/store";
 import { CHIPS_MAX, GALLERY_MAX, PAGE_FONTS, PAGE_STYLES, sectionsAvailable } from "@/lib/page-style";
 import { beautyPlan } from "@/lib/billing/beauty";
+import { coursesIncluded } from "@/lib/brand/pricing";
 
 export type ActionState = {
   error?: string;
@@ -723,6 +724,8 @@ export async function setPaidExtraAction(_prev: ActionState, formData: FormData)
   const on = formData.get("on") === "1";
   if (extra !== "courses" || user.studio.vertical !== "APPOINTMENTS" || user.studio.brand !== "beauty") return { error: "generic" };
   if ((await flagModes())[extra] !== "SOME") return { error: "generic" };
+  // Equipo and Salón already include courses: there is nothing to buy.
+  if (on && coursesIncluded(user.studio.plan) !== 0) return { ok: true };
 
   const studio = await db.studio.findUniqueOrThrow({ where: { id: user.studioId }, select: { extras: true } });
   const has = studio.extras.includes(extra);

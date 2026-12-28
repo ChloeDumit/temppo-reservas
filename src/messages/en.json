@@ -2035,7 +2035,7 @@
     "footerFor": "For"
   },
   "turnos": {
-    "extrasTitle": "Extras, on top of your plan",
+    "extrasTitle": "Extras",
     "coursesExtraTitle": "Courses and workshops",
     "coursesExtraBody": "Run courses on fixed dates with limited places. They show on your page, people sign up on their own and pay a deposit when they do. Those hours are blocked in your agenda.",
     "cta": "Try it free for a month",
@@ -2156,7 +2156,10 @@
     "boardDeposits": "Deposits in",
     "boardPaid": "{amount} deposit received",
     "calcShare": "Deposit you ask for",
-    "calcRecovered": "With a {share}% deposit you get back"
+    "calcRecovered": "With a {share}% deposit you get back",
+    "coursesLineOne": "Courses and workshops: 1 at a time",
+    "coursesLineUnlimited": "Unlimited courses and workshops",
+    "coursesExtraIncluded": "Included in Equipo (1 course at a time) and Salón (no limit). The price is for the Independiente plan."
   },
   "clases": {
     "eyebrow": "For pilates, yoga, functional and dance studios",
@@ -2398,7 +2401,12 @@
     "ask": "I want it",
     "asked": "Done, we'll get in touch to turn it on.",
     "on": "On",
-    "open": "Go to Courses"
+    "open": "Go to Courses",
+    "includedBadge": "Included in your plan",
+    "includedOne": "{count, plural, one {Your plan includes 1 active course at a time. When it ends, you set up the next.} other {Your plan includes # active courses at a time.}}",
+    "includedUnlimited": "Your plan includes unlimited courses.",
+    "includedUpsell": "Want several courses at once? Move to the Salón plan from My plan.",
+    "alsoIncluded": "Included in the Equipo plan (1 course at a time) and in Salón (no limit)."
   },
   "seoPage": {
     "about": "About {name}",

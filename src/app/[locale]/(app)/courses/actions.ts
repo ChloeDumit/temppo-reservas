@@ -10,7 +10,7 @@ import { recordAudit } from "@/lib/audit";
 import { formatDateTime, wallTimeToUtc } from "@/lib/dates";
 import { parseMoneyToCents } from "@/lib/money";
 import { isOn } from "@/lib/flags";
-import { placesTaken, sessionClash } from "@/lib/courses";
+import { activeCourses, courseLimit, placesTaken, sessionClash } from "@/lib/courses";
 import { approveCourseTransfer } from "@/lib/courses/payments";
 
 const LIST = "/[locale]/(app)/courses";
@@ -125,6 +125,14 @@ export async function saveCourseAction(_prev: CourseState, formData: FormData): 
     }
   } else if (existing) {
     slots = existing.sessions.map((s) => ({ start: s.startsAt, end: s.endsAt }));
+  }
+
+  // Equipo runs one course at a time: another can start once this one is over.
+  const limit = courseLimit(studio);
+  if (limit !== null && slots.some((s) => s.start > new Date()) && (await activeCourses(studio.id, new Date(), existing?.id)) >= limit) {
+    return fail(
+      `Tu plan incluye ${limit === 1 ? "1 curso" : `${limit} cursos`} a la vez: cuando termine el que tenés, podés armar el siguiente. Para tener varios a la vez, pasate al plan Salón desde Mi plan.`,
+    );
   }
 
   const data = {

@@ -6,7 +6,7 @@ import { formatDate } from "@/lib/dates";
 import { isSubscriptionBillingConfigured } from "@/lib/billing";
 import { BEAUTY_PLAN_ORDER, beautyPlan, beautyPriceCents, planLimitProblem, WA_PACK_CENTS, withMpFee } from "@/lib/billing/beauty";
 import { billingSummary, keepTeamText, receiptLink, transferDetails, trialRecap } from "@/lib/billing/beauty-server";
-import { WA_PACK } from "@/lib/brand/pricing";
+import { coursesIncluded, PAID_EXTRAS, WA_PACK } from "@/lib/brand/pricing";
 import { paymentProvider } from "@/lib/payments";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -251,6 +251,13 @@ export default async function MyPlanPage({
                       <li>{p.professionals === null ? "Profesionales ilimitadas" : p.professionals === 1 ? "1 profesional" : `Hasta ${p.professionals} profesionales`}</li>
                       <li>{p.locations === null ? "Sucursales ilimitadas" : `${p.locations} sucursal`}</li>
                       <li>{p.waQuota ? `${p.waQuota} mensajes de WhatsApp por mes` : "WhatsApp automático: lo sumás aparte"}</li>
+                      <li>
+                        {coursesIncluded(plan) === null
+                          ? "Cursos sin límite"
+                          : coursesIncluded(plan)
+                            ? "Cursos: 1 a la vez"
+                            : `Cursos: aparte, ${pesos(PAID_EXTRAS.courses.priceUyu * 100)}/mes`}
+                      </li>
                       <li>Agenda, señas y recordatorios por email</li>
                     </ul>
                     {problem ? (

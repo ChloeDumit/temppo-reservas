@@ -3,7 +3,7 @@ import { Link } from "@/i18n/navigation";
 import { Icon } from "@/components/app/icon";
 import { buttonClass } from "@/components/ui/button";
 import { whatsappLink } from "@/lib/payment-code";
-import { BEAUTY_PLANS, LAUNCH_LOCK_MONTHS, LAUNCH_SPOTS, PAID_EXTRAS, WA_AUTO_LIVE, WA_PACK } from "@/lib/brand/pricing";
+import { BEAUTY_PLANS, coursesIncluded, LAUNCH_LOCK_MONTHS, LAUNCH_SPOTS, PAID_EXTRAS, WA_AUTO_LIVE, WA_PACK } from "@/lib/brand/pricing";
 import { cn } from "@/lib/cn";
 import { DayBoard } from "./day-board";
 import { BookingDemo } from "./booking-demo";
@@ -11,6 +11,9 @@ import { NoShowCalculator } from "./no-show-calculator";
 import { LandingFooter, LandingHeader, Section, Eyebrow, H2, bigCta } from "./parts";
 import { TESTIMONIALS } from "./testimonials";
 import { money } from "./rubros";
+
+/** The stored plan behind each landing card, for what it includes. */
+const PLAN_ENUM = { solo: "ESSENTIAL", team: "STUDIO", salon: "NETWORK" } as const;
 
 const REGISTER = "/register?tipo=turnos";
 
@@ -202,6 +205,11 @@ export async function TurnosLanding() {
                       </PlanLine>
                     )}
                     {plan.professionals !== 1 && <PlanLine featured={featured}>{t("earningsLine")}</PlanLine>}
+                    {coursesIncluded(PLAN_ENUM[plan.key]) !== 0 && (
+                      <PlanLine featured={featured}>
+                        {coursesIncluded(PLAN_ENUM[plan.key]) === null ? t("coursesLineUnlimited") : t("coursesLineOne")}
+                      </PlanLine>
+                    )}
                   </ul>
                   <Link href={REGISTER} className={buttonClass("primary", "md", "mt-7 w-full font-bold")}>
                     {t("cta")}
@@ -236,6 +244,7 @@ export async function TurnosLanding() {
               </p>
             </div>
             <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-ink-soft">{t("coursesExtraBody")}</p>
+            <p className="mt-2 text-sm font-medium text-ink">{t("coursesExtraIncluded")}</p>
           </div>
         </Section>
 

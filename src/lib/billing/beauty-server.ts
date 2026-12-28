@@ -135,7 +135,7 @@ export async function billingSummary(studioId: string, now = new Date()) {
     billPlan: beautyPlan(billPlan),
     /** The plan alone, and the paid extras on top of it. */
     planCents: beautyPriceCents(billPlan, launch),
-    extras: paidExtras(studio.extras),
+    extras: paidExtras(studio.extras, billPlan),
     amountCents: beautyMonthlyCents(billPlan, launch, studio.extras),
     dueAt,
     daysLeft: dueAt ? daysLeft(dueAt, now) : null,

@@ -32,7 +32,8 @@ const TZ = "America/Montevideo";
 const MINUTE = 60_000;
 
 async function main() {
-  const { enroll, sessionClash, expireCourseHolds, placesTaken, openCourses } = await import("../src/lib/courses");
+  const { enroll, sessionClash, expireCourseHolds, placesTaken, openCourses, courseLimit, activeCourses } = await import("../src/lib/courses");
+  const { coursesIncluded } = await import("../src/lib/brand/pricing");
   const { settleCourseDeposit, submitCourseTransfer, approveCourseTransfer } = await import("../src/lib/courses/payments");
   const { bookAppointment } = await import("../src/lib/appointments/book");
   const { availabilityQuery } = await import("../src/lib/appointments/availability");
@@ -44,11 +45,19 @@ async function main() {
 
   console.log("\nWhat the extra costs");
   const { paidExtras, beautyMonthlyCents, beautyPriceCents } = await import("../src/lib/billing/beauty");
-  check("Cursos is UYU 250 a month", paidExtras(["courses"]), [{ key: "courses", name: "Cursos", cents: 25000 }]);
-  check("other extras are not charged", paidExtras(["seo", "page_styles"]), []);
-  check("it adds to any plan", beautyMonthlyCents("ESSENTIAL", false, ["courses"]) - beautyPriceCents("ESSENTIAL", false), 25000);
-  check("and to the biggest one too: no plan includes it", beautyMonthlyCents("NETWORK", true, ["courses"]) - beautyPriceCents("NETWORK", true), 25000);
+  check("on Independiente, Cursos is UYU 250 a month", paidExtras(["courses"], "ESSENTIAL"), [{ key: "courses", name: "Cursos", cents: 25000 }]);
+  check("other extras are not charged", paidExtras(["seo", "page_styles"], "ESSENTIAL"), []);
+  check("it adds to Independiente", beautyMonthlyCents("ESSENTIAL", false, ["courses"]) - beautyPriceCents("ESSENTIAL", false), 25000);
+  check("Equipo and Salón include it: never charged on top", [
+    beautyMonthlyCents("STUDIO", true, ["courses"]) - beautyPriceCents("STUDIO", true),
+    beautyMonthlyCents("NETWORK", true, ["courses"]) - beautyPriceCents("NETWORK", true),
+  ], [0, 0]);
   check("without it, the plan alone", beautyMonthlyCents("STUDIO", false, []), beautyPriceCents("STUDIO", false));
+
+  console.log("\nWhat each plan includes");
+  check("Equipo (and its trial) one at a time, Salón no limit, Independiente none", ["STUDIO", "TRIAL", "NETWORK", "ESSENTIAL"].map(coursesIncluded), [1, 1, null, 0]);
+  check("Equipo counts courses; paying the extra lifts the limit", [courseLimit({ plan: "STUDIO", extras: [] }), courseLimit({ plan: "STUDIO", extras: ["courses"] })], [1, null]);
+  check("Salón and a paid Independiente have no limit", [courseLimit({ plan: "NETWORK", extras: [] }), courseLimit({ plan: "ESSENTIAL", extras: ["courses"] })], [null, null]);
 
   console.log("\nPayment references");
   check("a course seña round-trips", parsePaymentRef(paymentRef("course", "e1")), { kind: "course", id: "e1" });
@@ -279,6 +288,13 @@ async function main() {
     await enroll({ studio, courseId: course.id, name: "Gabi", phone: "091 000 007", now: new Date(at(day1, "10:30").getTime()) }),
     { ok: false, code: "CLOSED" },
   );
+
+  console.log("\nOne at a time");
+  const ahead = await activeCourses(studio.id);
+  check("courses with dates ahead are counted", ahead > 0, true);
+  check("editing the only one does not count it against itself", await activeCourses(studio.id, new Date(), course.id), ahead - 1);
+  const past = new Date(Date.now() + 400 * 86_400_000);
+  check("once they are all over, none is running", await activeCourses(studio.id, past), 0);
 
   await db.studio.deleteMany({ where: { id: studio.id } });
   console.log(`\n${passed} passed, ${failed} failed\n`);

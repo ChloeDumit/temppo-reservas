@@ -13,12 +13,39 @@ import { requestExtraAction, setPaidExtraAction, type ActionState } from "./acti
  * Where the app bills the business (Temppo Beauty) she turns it on or off
  * herself and it goes on her monthly payment; elsewhere she asks for it.
  */
-export function CoursesCard({ on, price, canBuy }: { on: boolean; price: string; canBuy: boolean }) {
+export function CoursesCard({
+  on,
+  price,
+  canBuy,
+  included = 0,
+}: {
+  on: boolean;
+  price: string;
+  canBuy: boolean;
+  /** Courses at a time her plan includes: 0 none (the paid extra), null without limit. */
+  included?: number | null;
+}) {
   const t = useTranslations("coursesExtra");
   const tc = useTranslations("common");
   const [asked, ask] = useActionState<ActionState, FormData>(requestExtraAction, null);
   const [state, set] = useActionState<ActionState, FormData>(setPaidExtraAction, null);
   const [confirmOff, setConfirmOff] = useState(false);
+
+  // Equipo and Salón: part of the plan, nothing to buy or cancel.
+  if (included !== 0) {
+    return (
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <Badge tone="positive">{t("includedBadge")}</Badge>
+        </div>
+        <p className="text-sm text-ink-soft">{included === null ? t("includedUnlimited") : t("includedOne", { count: included })}</p>
+        <Link href="/courses" className="inline-block text-sm font-medium text-accent underline-offset-4 hover:underline">
+          {t("open")}
+        </Link>
+        {included !== null && <p className="text-xs text-muted">{t("includedUpsell")}</p>}
+      </div>
+    );
+  }
 
   if (on) {
     return (
@@ -62,6 +89,7 @@ export function CoursesCard({ on, price, canBuy }: { on: boolean; price: string;
         <span className="whitespace-nowrap text-sm font-medium text-ink">{t("price", { price })}</span>
       </div>
       <p className="text-sm text-ink-soft">{t("pitch")}</p>
+      <p className="text-xs text-muted">{t("alsoIncluded")}</p>
       <ul className="list-disc space-y-1 pl-5 text-sm text-ink-soft">
         <li>{t("pitch1")}</li>
         <li>{t("pitch2")}</li>

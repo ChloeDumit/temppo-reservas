@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import type { FlagMode, Studio } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
+import { coursesIncluded } from "@/lib/brand/pricing";
 
 /*
   Feature flags. Each feature is either off for everyone, on only for the
@@ -54,12 +55,18 @@ export const flagModes = cache(async (): Promise<Record<FlagKey, FlagMode>> => {
   return modes;
 });
 
-export function onWithMode(mode: FlagMode, studio: Pick<Studio, "extras">, key: FlagKey) {
-  return mode === "ALL" || (mode === "SOME" && studio.extras.includes(key));
+type FlagStudio = Pick<Studio, "extras"> & Partial<Pick<Studio, "plan" | "brand">>;
+
+export function onWithMode(mode: FlagMode, studio: FlagStudio, key: FlagKey) {
+  if (mode === "ALL") return true;
+  if (mode !== "SOME") return false;
+  if (studio.extras.includes(key)) return true;
+  // Equipo and Salón include courses: no need to choose or buy them.
+  return key === "courses" && studio.brand === "beauty" && coursesIncluded(studio.plan) !== 0;
 }
 
 /** Whether a business has this feature right now. */
-export async function isOn(studio: Pick<Studio, "extras">, key: FlagKey) {
+export async function isOn(studio: FlagStudio, key: FlagKey) {
   return onWithMode((await flagModes())[key], studio, key);
 }
 

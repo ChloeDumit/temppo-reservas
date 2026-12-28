@@ -2035,7 +2035,7 @@
     "footerFor": "Para"
   },
   "turnos": {
-    "extrasTitle": "Extras, aparte del plan",
+    "extrasTitle": "Extras",
     "coursesExtraTitle": "Cursos y talleres",
     "coursesExtraBody": "Armá cursos con fechas fijas y cupo. Aparecen en tu página, la gente se anota sola y paga la seña al anotarse. Esas horas se bloquean en tu agenda.",
     "cta": "Probá gratis un mes",
@@ -2156,7 +2156,10 @@
     "boardDeposits": "Señas cobradas",
     "boardPaid": "Seña de {amount} recibida",
     "calcShare": "Seña que pedís",
-    "calcRecovered": "Con seña del {share}% recuperás"
+    "calcRecovered": "Con seña del {share}% recuperás",
+    "coursesLineOne": "Cursos y talleres: 1 a la vez",
+    "coursesLineUnlimited": "Cursos y talleres sin límite",
+    "coursesExtraIncluded": "Incluido en Equipo (1 curso a la vez) y en Salón (sin límite). El precio es para el plan Independiente."
   },
   "clases": {
     "eyebrow": "Para estudios de pilates, yoga, funcional y danza",
@@ -2398,7 +2401,12 @@
     "ask": "Quiero activarlo",
     "asked": "Listo, te escribimos para activarlo.",
     "on": "Activo",
-    "open": "Ir a Cursos"
+    "open": "Ir a Cursos",
+    "includedBadge": "Incluido en tu plan",
+    "includedOne": "{count, plural, one {Tu plan incluye 1 curso activo a la vez. Cuando termina, armás el siguiente.} other {Tu plan incluye # cursos activos a la vez.}}",
+    "includedUnlimited": "Tu plan incluye cursos sin límite.",
+    "includedUpsell": "¿Querés tener varios cursos a la vez? Pasate al plan Salón desde Mi plan.",
+    "alsoIncluded": "Incluido en el plan Equipo (1 curso a la vez) y en Salón (sin límite)."
   },
   "seoPage": {
     "about": "Sobre {name}",
