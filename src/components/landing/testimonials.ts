@@ -15,7 +15,5 @@ export type Testimonial = {
   slug: string | null;
 };
 
-export const TESTIMONIALS: Testimonial[] = [
-  { business: "Fiorella", rubro: null, quote: null, person: null, slug: null },
-  { business: "Queen Nails", rubro: null, quote: null, person: null, slug: null },
-];
+// Empty for now: the section shows nowhere until a business gives its OK.
+export const TESTIMONIALS: Testimonial[] = [];
