@@ -36,22 +36,23 @@ async function main() {
   await db.studio.deleteMany({ where: { slug: { in: [CHOSEN, OTHER] } } });
 
   try {
-    const chosen = await db.studio.create({ data: { name: "Elegido", slug: CHOSEN, brand: "beauty", vertical: "APPOINTMENTS", extras: ["seo"] } });
-    const other = await db.studio.create({ data: { name: "Otro", slug: OTHER, brand: "beauty", vertical: "APPOINTMENTS" } });
+    // Outside Temppo Beauty no plan includes courses, so only choosing turns them on.
+    const chosen = await db.studio.create({ data: { name: "Elegido", slug: CHOSEN, brand: "temppo", vertical: "APPOINTMENTS", extras: ["courses"] } });
+    const other = await db.studio.create({ data: { name: "Otro", slug: OTHER, brand: "temppo", vertical: "APPOINTMENTS" } });
     const ids = async () =>
-      (await db.studio.findMany({ where: { ...(await studiosWith("seo")), slug: { in: [CHOSEN, OTHER] } }, orderBy: { slug: "asc" } })).map((s) => s.slug);
+      (await db.studio.findMany({ where: { ...(await studiosWith("courses")), slug: { in: [CHOSEN, OTHER] } }, orderBy: { slug: "asc" } })).map((s) => s.slug);
 
-    check("seo, no row: only the chosen business", [await isOn(chosen, "seo"), await isOn(other, "seo")], [true, false]);
-    check("seo, no row: the sitemap lists only it", await ids(), [CHOSEN]);
+    check("courses, no row: only the chosen business", [await isOn(chosen, "courses"), await isOn(other, "courses")], [true, false]);
+    check("courses, no row: the list has only it", await ids(), [CHOSEN]);
     check("loyalty, no row: everyone", [await isOn(chosen, "loyalty"), await isOn(other, "loyalty")], [true, true]);
 
-    await db.featureFlag.create({ data: { key: "seo", mode: "OFF" } });
-    check("seo OFF: nobody, chosen or not", [await isOn(chosen, "seo"), await isOn(other, "seo")], [false, false]);
-    check("seo OFF: the sitemap lists none", await ids(), []);
+    await db.featureFlag.create({ data: { key: "courses", mode: "OFF" } });
+    check("courses OFF: nobody, chosen or not", [await isOn(chosen, "courses"), await isOn(other, "courses")], [false, false]);
+    check("courses OFF: the list is empty", await ids(), []);
 
-    await db.featureFlag.update({ where: { key: "seo" }, data: { mode: "ALL" } });
-    check("seo ALL: everyone", [await isOn(chosen, "seo"), await isOn(other, "seo")], [true, true]);
-    check("seo ALL: the sitemap lists both", await ids(), [CHOSEN, OTHER]);
+    await db.featureFlag.update({ where: { key: "courses" }, data: { mode: "ALL" } });
+    check("courses ALL: everyone", [await isOn(chosen, "courses"), await isOn(other, "courses")], [true, true]);
+    check("courses ALL: the list has both", await ids(), [CHOSEN, OTHER]);
 
     // A client with a card switched on, then the loyalty flag switched off.
     const user = await db.user.create({ data: { studioId: other.id, email: "clienta@verify-flags.test", name: "Clienta", role: "STUDENT" } });

@@ -22,9 +22,14 @@ import { localePath } from "@/i18n/routing";
   Without the extra the page stays exactly as it was.
 */
 
-/** Behind the "seo" feature flag: off, for chosen businesses, or for all. */
-export function hasSeo(studio: Pick<Studio, "extras">) {
-  return isOn(studio, "seo");
+/**
+ * "Tu página en Google" was withdrawn (December 2026): every public page
+ * renders as it did without the extra. Kept as a function so the pages that
+ * ask need no change; the profile fields stay in the database untouched.
+ */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export async function hasSeo(_studio: Pick<Studio, "extras">) {
+  return false;
 }
 
 /** The public page that represents the business: booking for turnos and canchas, the trial class for clases. */

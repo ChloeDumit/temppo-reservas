@@ -19,7 +19,6 @@ import { MercadoPagoCard } from "./mercadopago-card";
 import { WhatsAppCard } from "./whatsapp-card";
 import { TransferForm } from "./transfer-form";
 import { LoyaltyForm } from "./loyalty-form";
-import { SeoCard } from "./seo-card";
 import { CoursesCard } from "./courses-card";
 import { SettingsPanel } from "@/components/app/settings-panel";
 import { SectionLabel } from "@/components/ui/page-header";
@@ -102,7 +101,6 @@ export default async function SettingsPage({
   };
 
   const modes = await flagModes();
-  const seoOn = await hasSeo(studio);
   const coursesOn = await isOn(studio, "courses");
 
   const [locations, team] = await Promise.all([
@@ -364,64 +362,36 @@ export default async function SettingsPage({
         )}
 
         {/* Extras: paid apart from the plan. Each hides while off for everyone. */}
-        {(modes.seo !== "OFF" || (beauty && modes.courses !== "OFF")) && (
+        {beauty && modes.courses !== "OFF" && (
           <section className="space-y-3">
             <SectionLabel>{t("groupExtras")}</SectionLabel>
-            {modes.seo !== "OFF" && (
-              <SettingsPanel
-                id="google"
-                title={(await getTranslations("seoPage"))("title")}
-                hint={t("googleHint")}
-                status={
-                  seoOn ? (
-                    <Badge tone="positive">{t("statusOn")}</Badge>
-                  ) : (
-                    <Badge tone="accent">{t("statusExtra")}</Badge>
-                  )
-                }
-              >
-                <CardBody>
-                  <SeoCard
-                    on={seoOn}
-                    url={publicUrl(studio)}
-                    values={{
-                      about: studio.about ?? "",
-                      seoArea: studio.seoArea ?? "",
-                      instagram: studio.instagram ? `@${studio.instagram}` : "",
-                    }}
-                  />
-                </CardBody>
-              </SettingsPanel>
-            )}
-            {beauty && modes.courses !== "OFF" && (
-              <SettingsPanel
-                id="cursos"
-                title={(await getTranslations("coursesExtra"))("title")}
-                hint={t("coursesHint")}
-                status={
-                  coursesOn ? (
-                    <Badge tone="positive">{t("statusOn")}</Badge>
-                  ) : (
-                    <Badge tone="accent">{t("statusExtra")}</Badge>
-                  )
-                }
-              >
-                <CardBody>
-                  <CoursesCard
-                    on={coursesOn}
-                    price={formatMoney(
-                      PAID_EXTRAS.courses.priceUyu * 100,
-                      "UYU",
-                      locale,
-                    )}
-                    canBuy={
-                      studio.brand === "beauty" && modes.courses === "SOME" && coursesIncluded(studio.plan) === 0
-                    }
-                    included={studio.brand === "beauty" ? coursesIncluded(studio.plan) : 0}
-                  />
-                </CardBody>
-              </SettingsPanel>
-            )}
+            <SettingsPanel
+              id="cursos"
+              title={(await getTranslations("coursesExtra"))("title")}
+              hint={t("coursesHint")}
+              status={
+                coursesOn ? (
+                  <Badge tone="positive">{t("statusOn")}</Badge>
+                ) : (
+                  <Badge tone="accent">{t("statusExtra")}</Badge>
+                )
+              }
+            >
+              <CardBody>
+                <CoursesCard
+                  on={coursesOn}
+                  price={formatMoney(
+                    PAID_EXTRAS.courses.priceUyu * 100,
+                    "UYU",
+                    locale,
+                  )}
+                  canBuy={
+                    studio.brand === "beauty" && modes.courses === "SOME" && coursesIncluded(studio.plan) === 0
+                  }
+                  included={studio.brand === "beauty" ? coursesIncluded(studio.plan) : 0}
+                />
+              </CardBody>
+          </SettingsPanel>
           </section>
         )}
       </div>

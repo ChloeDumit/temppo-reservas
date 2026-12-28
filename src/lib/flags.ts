@@ -13,13 +13,6 @@ import { coursesIncluded } from "@/lib/brand/pricing";
   To add one: an entry here, then `await isOn(studio, "key")` where it shows.
 */
 export const FLAGS = {
-  seo: {
-    label: "Tu página en Google",
-    description: "Página pública lista para Google: zona, horarios, precios, datos estructurados y sitemap. Extra pago.",
-    default: "SOME",
-    /** Owners can ask for it from Ajustes. */
-    requestable: true,
-  },
   courses: {
     label: "Cursos",
     description: "Un negocio de turnos arma cursos con fechas fijas, cupo y precio; la gente se anota con seña desde su link. Extra pago.",
