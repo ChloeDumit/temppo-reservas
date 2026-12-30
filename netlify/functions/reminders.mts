@@ -37,7 +37,8 @@ export default async () => {
   }
 };
 
-// Every 15 minutes, matching the reminder sweep window.
+// Every 15 minutes; the endpoint itself decides whether there is anything to do
+// (see src/lib/sweep.ts), and most calls never reach the database.
 export const config: Config = {
   schedule: "*/15 * * * *",
 };

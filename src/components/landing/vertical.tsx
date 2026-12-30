@@ -5,7 +5,7 @@ import { buttonClass } from "@/components/ui/button";
 import { whatsappLink } from "@/lib/payment-code";
 import { PAID_PLANS, PLAN_LAUNCH_PRICE_CENTS, PLATFORM_CURRENCY } from "@/lib/billing/plans";
 import { LAUNCH_LOCK_MONTHS, LAUNCH_SPOTS } from "@/lib/brand/pricing";
-import { planPrices } from "@/lib/billing";
+import { listedPlanPrices } from "@/lib/billing";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/cn";
 import { LandingFooter, LandingHeader, Section, Eyebrow, H2, bigCta } from "./parts";
@@ -38,7 +38,7 @@ export async function VerticalLanding({ kind }: { kind: Kind }) {
 
   /* The price list is the one in the PlanPrice table; each plan says what it
      covers in this audience's unit (students, or courts and halls). */
-  const prices = await planPrices();
+  const prices = await listedPlanPrices();
   const limitKey = kind === "clases" ? "Classes" : "Venues";
   const tiers = PAID_PLANS.map((plan) => {
     const key = plan === "ESSENTIAL" ? "essential" : plan === "STUDIO" ? "studio" : "network";

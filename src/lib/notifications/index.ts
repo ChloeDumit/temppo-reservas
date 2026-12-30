@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { brandByKey } from "@/lib/brand/registry";
 import { emailTransport } from "./email";
 import { pushToUser, isPushConfigured } from "./push";
+import { inboxChanged } from "./inbox-mark";
 import type { NotificationPayload } from "./types";
 
 export type { NotificationPayload } from "./types";
@@ -71,6 +72,7 @@ export async function notifyPreferred(
         },
       })
       .catch((error) => console.error("[notify] inbox failed", error));
+    await inboxChanged(payload.userId);
   }
 
   if (payload.userId && isPushConfigured()) {

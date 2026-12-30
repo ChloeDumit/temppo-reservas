@@ -26,7 +26,9 @@ type StudioLike = {
  * created in another tab takes this long to appear on a screen nobody
  * refreshed. Anything that needs it sooner passes force.
  */
-const GENERATION_TTL_MS = 15 * 60_000;
+/* Longer than the hour between full rounds of the job, so a screen opened
+   during the day finds the work done. */
+const GENERATION_TTL_MS = 75 * 60_000;
 
 export async function ensureInstances(
   studio: StudioLike,

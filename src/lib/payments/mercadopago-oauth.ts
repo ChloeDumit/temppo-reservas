@@ -125,7 +125,7 @@ export async function studioAccessToken(studioId: string, now = new Date()): Pro
 }
 
 /**
- * Renews every token inside its last 30 days, from the 15-minute sweep, so a
+ * Renews every token inside its last 30 days, from the hourly sweep, so a
  * studio that takes no online deposits for months does not quietly lose its
  * connection. Returns how many were renewed.
  */
