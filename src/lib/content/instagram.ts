@@ -2,6 +2,7 @@ import "server-only";
 import { db } from "@/lib/db";
 import type { ContentMedia, ContentPost } from "@/generated/prisma/client";
 import { notifyContentFailed, notifyContentPublished } from "./notify";
+import { wakeSweepAt } from "@/lib/sweep";
 
 /*
   Publishing the platform's own posts through Instagram's Content Publishing
@@ -193,6 +194,8 @@ export async function publishToInstagram(postId: string, { now = new Date(), wai
     data: { status: "PUBLISHING", attempts: { increment: 1 } },
   });
   if (!claimed.count) return "skipped";
+  // If this is cut off, or the video takes long, a later pass finishes it.
+  await wakeSweepAt(new Date(now.getTime() + 11 * 60_000));
 
   const fail = async (message: string) => {
     await db.contentPost.update({ where: { id: post.id }, data: { status: "FAILED", error: message.slice(0, 500) } });

@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { isFlagKey } from "@/lib/flags";
 import { redirect } from "next/navigation";
 import { getLocale } from "next-intl/server";
@@ -11,6 +11,7 @@ import { recordAudit } from "@/lib/audit";
 import { localePath } from "@/i18n/routing";
 import {
   PAID_PLANS,
+  PLAN_PRICES_TAG,
   planPriceCents,
   recordManualCharge,
   setPlanPrice,
@@ -324,6 +325,8 @@ export async function setPlanPricesAction(formData: FormData) {
     if (cents === null || cents <= 0) continue;
     await setPlanPrice(plan, cents, admin.id);
   }
+  // The landings show the new price on the next visit.
+  updateTag(PLAN_PRICES_TAG);
 
   /*
     Not written to AuditLog: every row there belongs to a studio, and a price

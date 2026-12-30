@@ -14,6 +14,7 @@ import { renewExpiringMercadoPagoTokens } from "@/lib/payments/mercadopago-oauth
 import { publishDueContent } from "@/lib/content/instagram";
 import { remindManualContent, watchInstagramToken } from "@/lib/content/reminders";
 import { sendBillingReminders } from "@/lib/billing/beauty-server";
+import { nextFullSweep, reminderWindowEnd, wakeSweepAt } from "@/lib/sweep";
 
 /**
  * Sends the pre-class reminder for every studio whose window has arrived.
@@ -61,7 +62,7 @@ export async function sendDueReminders(now = new Date()) {
 
     /*
       Keep every studio calendar current here rather than on page views. This
-      runs on the same 15-minute schedule as the generation TTL, so by the time
+      runs hourly, a little more often than the generation TTL, so by the time
       anyone opens the app the work is already done and the screen just reads.
     */
     await ensureInstances(studio, now, { force: true });
@@ -71,7 +72,7 @@ export async function sendDueReminders(now = new Date()) {
 
     birthdays += await sendBirthdayNotices(studio, now);
 
-    const windowEnd = new Date(now.getTime() + studio.reminderHoursBefore * 3_600_000);
+    const windowEnd = reminderWindowEnd(now, studio.reminderHoursBefore);
 
     const due = await db.classInstance.findMany({
       where: {
@@ -167,8 +168,47 @@ export async function sendDueReminders(now = new Date()) {
     return 0;
   });
 
+  await planWakeups(now).catch((error) => console.error("[reminders] planning wakeups failed", error));
+
   return { studios: studios.length, classes, sent, birthdays, appointments, rentals, courses, mpRenewed, content, contentReminders, tokenWarnings, billingReminders };
 
+}
+
+/**
+ * What cannot wait for the next full round, asked for by its own hour. Most
+ * of it was already asked for when it was created; this catches whatever was
+ * not, so a lost mark costs an hour at most.
+ */
+async function planWakeups(now: Date) {
+  const before = nextFullSweep(now);
+  const [posts, offers] = await Promise.all([
+    db.contentPost.findMany({
+      where: { channel: "INSTAGRAM", status: "SCHEDULED", scheduledAt: { gt: now, lt: before } },
+      select: { scheduledAt: true },
+    }),
+    db.waitlistEntry.findMany({
+      where: { status: "OFFERED", offerExpiresAt: { gt: now, lt: before } },
+      select: { offerExpiresAt: true },
+    }),
+  ]);
+  const times = new Set([...posts.map((p) => p.scheduledAt!.getTime()), ...offers.map((o) => o.offerExpiresAt!.getTime())]);
+  for (const time of times) await wakeSweepAt(new Date(time));
+}
+
+/**
+ * The short round, for the quarter hours something asked for: waitlist offers
+ * that ran out pass to the next in line, and posts go up at their time.
+ * Everything else waits for the full round, reminders included, so nobody
+ * gets one at three in the morning because a post was scheduled.
+ */
+export async function runWakeup(now = new Date()) {
+  const studios = await db.studio.findMany({
+    where: { waitlistEntries: { some: { status: "OFFERED", offerExpiresAt: { lte: now } } } },
+  });
+  let offers = 0;
+  for (const studio of studios) offers += await sweepExpiredOffers(studio, now);
+  const content = await publishDueContent(now);
+  return { offers, content };
 }
 
 type BirthdayStudio = { id: string; name: string; timezone: string; locale: string };
@@ -179,7 +219,7 @@ type BirthdayStudio = { id: string; name: string; timezone: string; locale: stri
  *
  * The guard is the notification log rather than a column: one notice per
  * student per day, which is what "already told them" actually means, and it
- * survives the job running every fifteen minutes.
+ * survives the job running every hour.
  */
 async function sendBirthdayNotices(studio: BirthdayStudio, now: Date): Promise<number> {
   const students = await db.studentProfile.findMany({

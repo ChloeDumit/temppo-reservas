@@ -100,8 +100,9 @@ All studio-configurable in Settings:
   closes the spot passes down automatically. Only one live offer per class, so
   a seat can never be double-claimed.
 - **Automated reminders + no-show tracking.** `/api/cron/reminders` sends due
-  reminders and sweeps expired waitlist offers. Runs every 15 minutes on Vercel
-  Cron (see `vercel.json`); protect it with `CRON_SECRET`.
+  reminders and sweeps expired waitlist offers. Called every 15 minutes; does a
+  full round once an hour from 7:00 to 23:00 and otherwise only what asked for
+  that moment, so the database can sleep (see `src/lib/sweep.ts`); protect it with `CRON_SECRET`.
 - **QR check-in.** Every booking carries a check-in token rendered as a QR in
   the student's app. The front desk scans it from `/checkin` (camera or manual
   code). Scans are only accepted within two hours of class time.

@@ -98,7 +98,7 @@ check("Estudio", amount("STUDIO"), 199_000);
 check("Red", amount("NETWORK"), 349_000);
 check("none of them is still a placeholder", /placeholder/i.test(plans), false);
 
-check("the page reads them rather than repeating them", landing.includes("planPrices()"), true);
+check("the page reads them rather than repeating them", landing.includes("listedPlanPrices()"), true);
 check(
   "and says the limits in its audience's own unit",
   landing.includes('kind === "clases" ? "Classes" : "Venues"') && landing.includes("limit${limitKey}"),

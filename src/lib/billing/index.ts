@@ -1,4 +1,5 @@
 import "server-only";
+import { unstable_cache } from "next/cache";
 import { db } from "@/lib/db";
 import type { Plan, SubscriptionStatus } from "@/generated/prisma/enums";
 import { addMonths } from "@/lib/dates";
@@ -365,6 +366,15 @@ export async function planPrices(): Promise<Record<PaidPlan, number>> {
 
   return prices;
 }
+
+export const PLAN_PRICES_TAG = "plan-prices";
+
+/**
+ * The same prices for the public landings, kept for a day so a visit (or a
+ * bot) does not wake the database. Changing a price in the console clears it.
+ * Never charge from this one: use `planPrices`.
+ */
+export const listedPlanPrices = unstable_cache(planPrices, ["plan-prices"], { tags: [PLAN_PRICES_TAG], revalidate: 86_400 });
 
 export async function planPriceCents(plan: PaidPlan): Promise<number> {
   return (await planPrices())[plan];

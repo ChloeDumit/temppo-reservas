@@ -13,6 +13,7 @@ import { appUrlFor } from "@/lib/brand/url";
 import { localePath } from "@/i18n/routing";
 import type { RentalSettleOutcome } from "./payments";
 import { announceMatch } from "./alerts";
+import { reminderWindowEnd } from "@/lib/sweep";
 
 /*
   Who hears what about a court.
@@ -269,7 +270,7 @@ export async function sendRentalReminders(
   studio: { id: string; reminderHoursBefore: number },
   now: Date,
 ): Promise<number> {
-  const windowEnd = new Date(now.getTime() + studio.reminderHoursBefore * 3_600_000);
+  const windowEnd = reminderWindowEnd(now, studio.reminderHoursBefore);
   const due = await db.rental.findMany({
     where: {
       studioId: studio.id,
@@ -282,7 +283,7 @@ export async function sendRentalReminders(
 
   let sent = 0;
   for (const rental of due) {
-    // Marked first: a send that throws must not repeat every fifteen minutes.
+    // Marked first: a send that throws must not repeat every round.
     await db.rental.update({ where: { id: rental.id }, data: { remindersSentAt: now } });
     const en = rental.studio.locale === "en";
     const name = firstName(rental.contactName);

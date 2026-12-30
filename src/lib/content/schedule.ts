@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { publishProblem } from "./instagram";
+import { wakeSweepAt } from "@/lib/sweep";
 
 /** Puts a post on the calendar at `at`, after the same checks as the console's «Programar». */
 export async function schedulePost(postId: string, at: Date, now = new Date()): Promise<{ ok: true } | { error: string; status: number }> {
@@ -25,5 +26,6 @@ export async function schedulePost(postId: string, at: Date, now = new Date()): 
       ...(at.getTime() !== post.scheduledAt?.getTime() ? { reminderStage: 0 } : {}),
     },
   });
+  if (post.channel === "INSTAGRAM") await wakeSweepAt(at);
   return { ok: true };
 }

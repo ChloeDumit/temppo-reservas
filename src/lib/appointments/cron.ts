@@ -6,9 +6,10 @@ import { appUrlFor } from "@/lib/brand/url";
 import { localePath } from "@/i18n/routing";
 import { rebookText, reminderText, waLink, whenText } from "./whatsapp-text";
 import { voidAnnouncedTransfers } from "./book";
+import { reminderWindowEnd } from "@/lib/sweep";
 
 /*
-  The appointment side of the 15-minute sweep. Each job has its own guard
+  The appointment side of the hourly sweep. Each job has its own guard
   column, so running more often than needed is harmless.
 */
 
@@ -111,7 +112,7 @@ export async function closePastAppointments(studio: CronStudio, now: Date) {
  * automatic WhatsApp when the studio has it.
  */
 export async function sendAppointmentReminders(studio: CronStudio, now: Date) {
-  const windowEnd = new Date(now.getTime() + studio.reminderHoursBefore * 3_600_000);
+  const windowEnd = reminderWindowEnd(now, studio.reminderHoursBefore);
   const due = await db.appointment.findMany({
     where: {
       studioId: studio.id,

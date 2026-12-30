@@ -1,5 +1,5 @@
 /**
- * The appointment jobs in the 15-minute sweep.
+ * The appointment jobs in the hourly sweep.
  * Run with: npx tsx scripts/verify-appointment-cron.ts
  */
 import "dotenv/config";

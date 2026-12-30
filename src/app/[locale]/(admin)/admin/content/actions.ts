@@ -1,5 +1,6 @@
 "use server";
 
+import { wakeSweepAt } from "@/lib/sweep";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getLocale } from "next-intl/server";
@@ -105,6 +106,7 @@ export async function saveContentPostAction(formData: FormData) {
       if (problem) return back(editorPath(post.id, problem));
     }
     await db.contentPost.update({ where: { id: post.id }, data: { status: "SCHEDULED", error: null, igContainerId: null, attempts: 0 } });
+    if (updated.channel === "INSTAGRAM") await wakeSweepAt(scheduledAt);
     return back(editorPath(post.id, updated.channel === "INSTAGRAM" ? "Programado: se publica solo a esa hora (con hasta 15 minutos de margen)." : "Agendado: es un recordatorio para publicarlo a mano."));
   }
 

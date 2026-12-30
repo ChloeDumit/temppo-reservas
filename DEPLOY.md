@@ -94,7 +94,7 @@ other — intended, since an account belongs to one studio and one brand.
      connects, and never change it: it encrypts their tokens.
   4. Optional: `MERCADOPAGO_MARKETPLACE_FEE_PERCENT` takes a cut of each
      deposit into the platform's account. Unset means none.
-  Tokens last 180 days and the 15-minute cron renews them in their last month.
+  Tokens last 180 days and the hourly sweep renews them in their last month.
 - **Automatic WhatsApp (Temppo Beauty).** Every studio sends from one
   platform number through Meta's Cloud API; each message costs about US$0.011
   to Uruguay and counts against the studio's monthly quota.
@@ -124,7 +124,7 @@ other — intended, since an account belongs to one studio and one brand.
      "coming soon" and new trials start with their 50 messages.
 - **Instagram (the platform's own posts).** The console's *Contenido* tab
   publishes posts, carousels, reels and stories on the brand's Instagram at
-  their scheduled time, from the 15-minute sweep. Instagram fetches each file
+  their scheduled time, within 15 minutes. Instagram fetches each file
   from `{APP_URL}/api/content-media/…`, so `APP_URL` must be the public origin.
   Files are kept in Netlify Blobs (the store `content-media`), which comes with
   the site.

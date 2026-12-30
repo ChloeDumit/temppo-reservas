@@ -2,6 +2,7 @@ import "server-only";
 import { db } from "@/lib/db";
 import { generateToken } from "@/lib/auth/tokens";
 import { notifyPreferred } from "@/lib/notifications";
+import { wakeSweepAt } from "@/lib/sweep";
 
 type StudioLike = {
   id: string;
@@ -108,6 +109,8 @@ export async function offerNextSpot(params: {
     where: { id: next.id },
     data: { status: "OFFERED", offeredAt: now, offerExpiresAt, claimToken },
   });
+  // If nobody claims it, the job passes the spot along right after.
+  await wakeSweepAt(offerExpiresAt);
 
   const base = process.env.APP_URL || "http://localhost:3000";
   const link = `${base}/api/waitlist/claim?token=${claimToken}&locale=${studio.locale}`;

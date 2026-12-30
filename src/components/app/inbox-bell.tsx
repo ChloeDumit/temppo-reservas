@@ -19,6 +19,10 @@ const POLL_MS = 30_000;
  * the moment the tab comes back into view — a tablet on the counter all day
  * is exactly the case — and announces anything new with a toast. Push is for
  * when the panel is closed; this is for when it is not.
+ *
+ * What it asks is only whether anything changed, which the server answers
+ * without the database; the list is loaded when the answer is yes, and once
+ * an hour regardless, in case a change went unmarked.
  */
 const InboxContext = createContext<{ unread: number; open: () => void } | null>(null);
 
@@ -42,12 +46,15 @@ export function InboxProvider({
   const router = useRouter();
   // Nothing loaded before this page opened is news.
   const newestSeen = useRef<string | null>(null);
+  // What the last list came with, to ask whether it is still current.
+  const seen = useRef<{ mark: string; pass: string; hour: number } | null>(null);
 
   const load = useCallback(async () => {
     try {
       const res = await fetch("/api/inbox", { cache: "no-store" });
       if (!res.ok) return;
-      const data = (await res.json()) as { items: Item[]; unread: number };
+      const data = (await res.json()) as { items: Item[]; unread: number; mark: string; pass: string };
+      seen.current = { mark: data.mark, pass: data.pass, hour: new Date().getHours() };
       setItems(data.items);
       setUnread(data.unread);
       const newest = data.items[0]?.createdAt ?? null;
@@ -67,19 +74,37 @@ export function InboxProvider({
     }
   }, [router]);
 
+  const check = useCallback(async () => {
+    const last = seen.current;
+    const hour = new Date().getHours();
+    // On the hour, when the hourly job has the database awake anyway; not at
+    // night, when a tablet left on would be the only one waking it.
+    if (!last || (last.hour !== hour && hour >= 7)) return load();
+    try {
+      const res = await fetch("/api/inbox/news", {
+        cache: "no-store",
+        headers: { "x-inbox-pass": last.pass, "x-inbox-mark": last.mark },
+      });
+      // A pass that ran out is renewed by loading the list.
+      if (res.status === 401 || (res.ok && ((await res.json()) as { changed: boolean }).changed)) await load();
+    } catch {
+      // Offline for a moment; the next tick tries again.
+    }
+  }, [load]);
+
   useEffect(() => {
     if (!enabled) return;
     load();
     const timer = setInterval(() => {
-      if (document.visibilityState === "visible") load();
+      if (document.visibilityState === "visible") check();
     }, POLL_MS);
-    const onVisible = () => document.visibilityState === "visible" && load();
+    const onVisible = () => document.visibilityState === "visible" && check();
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [load, enabled]);
+  }, [load, check, enabled]);
 
   // Toasts step aside on their own.
   useEffect(() => {
