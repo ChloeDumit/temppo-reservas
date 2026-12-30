@@ -71,6 +71,9 @@ export function OpenMatches({
           const m = done
             ? { ...match, spotsLeft: match.spotsLeft - 1, players: [...match.players, joined.name] }
             : match;
+          // Whoever the organizer brings: they take places but left no name.
+          const guests = Math.max(0, m.playersTotal - m.spotsLeft - m.players.length);
+          const circles = [m.players[0]?.slice(0, 1), ...Array<string>(guests).fill("+1"), ...m.players.slice(1).map((p) => p.slice(0, 1))];
           return (
             <li
               key={m.id}
@@ -99,12 +102,12 @@ export function OpenMatches({
 
               <div className="mt-3 flex items-center gap-2">
                 <div className="flex -space-x-1.5">
-                  {m.players.slice(0, 6).map((p, i) => (
+                  {circles.slice(0, 6).map((label, i) => (
                     <span
                       key={i}
                       className="flex size-7 items-center justify-center rounded-full border-2 border-surface bg-accent text-[11px] font-medium uppercase text-white"
                     >
-                      {p.slice(0, 1)}
+                      {label}
                     </span>
                   ))}
                   {Array.from({ length: Math.min(m.spotsLeft, 4) }).map((_, i) => (
