@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { generateToken, hashToken } from "@/lib/auth/tokens";
+import { signId, verifyId } from "@/lib/crypto/secret-box";
 import { dateKeyInZone } from "@/lib/dates";
 import type { AppointmentSource, DepositStatus } from "@/generated/prisma/enums";
 import { depositFor } from "./deposit";
@@ -144,6 +145,8 @@ export async function bookAppointment(opts: {
   /** Ask for the service's deposit. Online bookings always do; staff choose. */
   collectDeposit: boolean;
   clientNotes?: string | null;
+  /** The first booking made from this browser for this client; see client-link.ts. */
+  bookedWithId?: string | null;
   /** Staff only: book even on a block (time off, closure). */
   allowBlocked?: boolean;
   now?: Date;
@@ -246,6 +249,7 @@ export async function bookAppointment(opts: {
           holdExpiresAt: pending ? new Date(now.getTime() + studio.holdMinutes * MINUTE) : null,
           manageTokenHash: hashToken(manageToken),
           clientNotes: opts.clientNotes || null,
+          bookedWithId: opts.bookedWithId ?? null,
           addOns: {
             create: offer.addOns.map((a) => ({
               addOnId: a.id,
@@ -459,10 +463,20 @@ export async function markAppointment(opts: {
   return { ok: true as const };
 }
 
+/**
+ * The manage link's token again, for the list of upcoming bookings: the one
+ * handed out when booking is only stored hashed. The list link already opens
+ * these bookings, so this is made only for whoever holds that.
+ */
+export function manageTokenFor(appointmentId: string) {
+  return `a${signId("manage-link", appointmentId)}`;
+}
+
 /** The appointment behind a client's manage link. */
 export function findByManageToken(token: string) {
+  const id = token.startsWith("a") ? verifyId("manage-link", token.slice(1)) : null;
   return db.appointment.findUnique({
-    where: { manageTokenHash: hashToken(token) },
+    where: id ? { id } : { manageTokenHash: hashToken(token) },
     include: {
       studio: true,
       staff: { select: { id: true, name: true } },

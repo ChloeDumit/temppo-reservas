@@ -56,3 +56,25 @@ export function verifyPayload<T extends Record<string, unknown>>(token: string |
     return null;
   }
 }
+
+/**
+ * An id only this server can have put in a link: `<id>-<mac>`, with no dots,
+ * which the middleware would take for a file. It does not expire, so a purpose
+ * keeps a link for one thing from opening another.
+ */
+export function signId(purpose: string, id: string) {
+  return `${id}-${idMac(purpose, id)}`;
+}
+
+export function verifyId(purpose: string, signed: string) {
+  const [, id, mac] = /^([a-z0-9]+)-([\w-]+)$/i.exec(signed) ?? [];
+  if (!id || !mac) return null;
+  const expected = Buffer.from(idMac(purpose, id));
+  const given = Buffer.from(mac);
+  return expected.length === given.length && timingSafeEqual(expected, given) ? id : null;
+}
+
+/** 144 bits: beyond guessing, and short enough to share. */
+function idMac(purpose: string, id: string) {
+  return createHmac("sha256", key(purpose)).update(id).digest().subarray(0, 18).toString("base64url");
+}

@@ -11,6 +11,7 @@ import { availabilityQuery } from "@/lib/appointments/availability";
 import { findSlots } from "@/lib/appointments/slots";
 import { bookAppointment } from "@/lib/appointments/book";
 import { findOrCreateClient } from "@/lib/appointments/clients";
+import { bookedWithFor, rememberBooking } from "@/lib/appointments/client-link";
 import { startDepositCheckout, submitDepositTransfer } from "@/lib/appointments/payments";
 import { manageUrlFor, notifyBooked } from "@/lib/appointments/notify";
 import { bookingLocation } from "@/lib/locations";
@@ -132,6 +133,7 @@ export async function bookPublicAction(_prev: BookState, formData: FormData): Pr
   });
   if (holding >= 2) return { error: "tooManyHolds" };
 
+  const bookedWithId = await bookedWithFor(studio.id, profile.id);
   const result = await bookAppointment({
     studio,
     clientId: profile.id,
@@ -144,8 +146,10 @@ export async function bookPublicAction(_prev: BookState, formData: FormData): Pr
     source: "CLIENT_PUBLIC",
     collectDeposit: canMp || canTransfer,
     clientNotes: v.notes,
+    bookedWithId,
   });
   if (!result.ok) return { error: result.code };
+  await rememberBooking(studio.id, bookedWithId ?? result.appointmentId);
 
   await recordAudit({
     studioId: studio.id,

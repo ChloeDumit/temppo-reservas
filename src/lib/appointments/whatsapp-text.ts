@@ -46,6 +46,14 @@ export function rebookText(serviceName: string, studio: Studio, clientName: stri
   return `¡Hola ${first}! Ya va siendo hora de tu próximo ${serviceName} en ${studio.name}. ¿Reservamos? ${bookingUrl}`;
 }
 
+export function upcomingLinkText(studio: Studio, clientName: string, url: string) {
+  const first = clientName.split(" ")[0];
+  if (studio.locale === "en") {
+    return `Hi ${first}! Here are your upcoming bookings at ${studio.name}. The link is always up to date, so keep it handy: ${url}`;
+  }
+  return `¡Hola ${first}! Acá tenés tus próximas reservas en ${studio.name}. El link siempre está al día, guardalo: ${url}`;
+}
+
 /** Opens the professional's own WhatsApp with the message ready to send. */
 export function waLink(phone: string | null | undefined, text: string) {
   const international = toWhatsAppNumber(phone);

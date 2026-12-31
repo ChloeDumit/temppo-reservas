@@ -8,7 +8,9 @@ import { dateKeyInZone, formatDateTime } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import { appUrlFor } from "@/lib/brand/url";
 import { localePath } from "@/i18n/routing";
-import { rebookText, waLink } from "@/lib/appointments/whatsapp-text";
+import { clientLinkUrl } from "@/lib/appointments/client-link";
+import { CopyButton } from "@/components/app/copy-button";
+import { rebookText, upcomingLinkText, waLink } from "@/lib/appointments/whatsapp-text";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -50,6 +52,9 @@ export default async function ClientPage({ params }: { params: Promise<{ locale:
   const lastService = done[0]?.serviceName;
   const invite = lastService ? waLink(client.user.phone, rebookText(lastService, studio, client.user.name, bookingUrl)) : null;
   const chat = waLink(client.user.phone, `Hola ${client.user.name.split(" ")[0]}!`);
+
+  const linkUrl = clientLinkUrl(studio, { kind: "client", id: client.id });
+  const sendLink = waLink(client.user.phone, upcomingLinkText(studio, client.user.name, linkUrl));
 
   return (
     <>
@@ -102,6 +107,18 @@ export default async function ClientPage({ params }: { params: Promise<{ locale:
       </div>
 
       <LoyaltyPanel studio={studio} clientId={client.id} locale={locale} className="mb-5" />
+
+      <Card className="mb-5">
+        <CardHeader title={t("upcomingLink")} description={t("upcomingLinkHint")} />
+        <CardBody className="flex flex-wrap gap-2">
+          {sendLink && (
+            <ButtonLink href={sendLink} size="sm">
+              {t("sendByWhatsapp")}
+            </ButtonLink>
+          )}
+          <CopyButton value={linkUrl} label={t("copyLink")} copiedLabel={t("copied")} />
+        </CardBody>
+      </Card>
 
       <Card className="mb-5">
         <CardHeader title={t("file")} />

@@ -20,6 +20,8 @@ import { ButtonLink } from "@/components/ui/button";
 import { BrandFooter } from "@/components/brand-footer";
 import { CopyButton } from "@/components/app/copy-button";
 import { manageUrlFor } from "@/lib/appointments/notify";
+import { clientLinkToken, clientLinkUrl, deviceLinkOf, linkCovers, readClientLink } from "@/lib/appointments/client-link";
+import { Link } from "@/i18n/navigation";
 import { CancelForm, PayForm, RescheduleForm } from "./manage-forms";
 import { CelebrationBadge } from "@/components/app/celebration";
 import { Icon } from "@/components/app/icon";
@@ -35,7 +37,7 @@ export default async function ManagePage({
   searchParams,
 }: {
   params: Promise<{ locale: string; token: string }>;
-  searchParams: Promise<{ paid?: string; new?: string }>;
+  searchParams: Promise<{ paid?: string; new?: string; de?: string }>;
 }) {
   const { locale, token } = await params;
   setRequestLocale(locale);
@@ -106,7 +108,14 @@ export default async function ManagePage({
     );
   const contact = waLink(studio.whatsappNumber, t("hello", { studio: studio.name }));
   const manageUrl = manageUrlFor(studio, token);
-  const selfLink = waLink(appt.client.user.phone, t("selfMessage", { service: appt.serviceName, url: manageUrl }));
+  // Back to the list she came from, or to what this browser booked here.
+  const from = readClientLink(typeof query.de === "string" ? query.de : null);
+  const listLink = from && linkCovers(from, appt) ? from : deviceLinkOf(appt);
+  const selfText = t("selfMessage", { service: appt.serviceName, url: manageUrl });
+  const selfLink = waLink(
+    appt.client.user.phone,
+    listLink ? `${selfText}\n\n${t("selfMessageAll", { url: clientLinkUrl(studio, listLink) })}` : selfText,
+  );
   const loyalty = await syncLoyalty(studio.id, appt.clientId).catch(() => null);
   const celebrate = Boolean(query.new || query.paid === "1") && live;
   const firstName = appt.client.user.name.split(" ")[0];
@@ -238,6 +247,23 @@ export default async function ManagePage({
             )}
           </dl>
         </section>
+
+        {listLink && (
+          <Link
+            href={`/mis/${clientLinkToken(listLink)}`}
+            prefetch={false}
+            className={`${card} pressable flex items-center gap-3`}
+          >
+            <Icon name="calendar" className="size-5 shrink-0 text-accent" />
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold text-ink">{t("allUpcoming")}</span>
+              <span className="block text-sm text-muted">{t("allUpcomingHint")}</span>
+            </span>
+            <span aria-hidden className="text-xl leading-none text-muted">
+              ›
+            </span>
+          </Link>
+        )}
 
         {loyalty && <ClientLoyalty card={loyalty} studio={studio} />}
 
