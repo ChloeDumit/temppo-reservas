@@ -4,6 +4,7 @@ import { dateKeyInZone, formatTime } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import type { AgendaAppointment } from "@/app/[locale]/(app)/agenda/appointment-sheet";
 import { reminderText, waLink } from "./whatsapp-text";
+import { clientLinkUrl } from "./client-link";
 
 /*
   What the agenda and the home panel both need, so a booking opened from
@@ -28,7 +29,7 @@ export const agendaInclude = {
   },
 } as const;
 
-type Studio = { name: string; timezone: string; locale: string; currency: string };
+type Studio = { name: string; brand: string; timezone: string; locale: string; currency: string };
 
 type Row = {
   id: string;
@@ -82,8 +83,9 @@ export function toAgendaView(a: Row, studio: Studio, locale: string, now: Date):
     ...balanceOf(a, money),
     started: a.startsAt <= now,
     // The professional's own WhatsApp, message ready. Free, and how most of
-    // them already remind people — just without the typing.
-    reminderLink: waLink(client.phone, reminderText(a, studio, client.name)),
+    // them already remind people — just without the typing. With her link to
+    // everything she has booked, where she can change or cancel it.
+    reminderLink: waLink(client.phone, reminderText(a, studio, client.name, clientLinkUrl(studio, { kind: "client", id: a.clientId }))),
     callLink: client.phone ? `tel:${client.phone.replace(/[^\d+]/g, "")}` : null,
   };
 }

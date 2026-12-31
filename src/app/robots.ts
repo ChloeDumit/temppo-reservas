@@ -9,7 +9,7 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "";
   const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
   return {
-    rules: [{ userAgent: "*", allow: "/", disallow: ["/api/", "/es/m/", "/en/m/"] }],
+    rules: [{ userAgent: "*", allow: "/", disallow: ["/api/", "/es/m/", "/en/m/", "/es/mis/", "/en/mis/"] }],
     sitemap: `${proto}://${host}/sitemap.xml`,
   };
 }
